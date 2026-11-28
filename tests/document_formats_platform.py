@@ -96,6 +96,23 @@ def spawn_identity(process):
     return {'pid': process.pid, 'created': process.create_time()}
 
 
+def enrolled_worker_members(enrollment, supervised, token, *, cwd, executables, allow_redirectors):
+    """Bind the real parser to a live-enrolled OS task root, including Windows venv launchers."""
+    chain=[enrollment['actual'],*enrollment.get('ancestors',[])]
+    matches=[i for i,item in enumerate(chain) if {k:item[k] for k in ('pid','created')}==supervised]
+    assert len(matches)==1,'supervised root was not uniquely enrolled'
+    members=chain[:matches[0]+1]
+    assert len(members)==1 or allow_redirectors,'unexpected parser launcher on this platform'
+    assert len({item['pid'] for item in members})==len(members),'cyclic worker ancestry'
+    for item in members:
+        assert document_worker_token(item['argv'])==token,'worker task arguments differ'
+        assert same_existing_path(item['cwd'],cwd),'worker task directory differs'
+        assert any(same_existing_path(item['exe'],candidate) for candidate in executables),'undeclared worker executable'
+    for child,parent in zip(members,members[1:]):
+        assert child['parent_pid']==parent['pid'],'worker ancestor chain is discontinuous'
+    return members
+
+
 def same_existing_path(left, right):
     try:
         return os.path.samefile(left, right)

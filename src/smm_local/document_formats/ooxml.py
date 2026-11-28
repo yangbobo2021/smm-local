@@ -30,8 +30,10 @@ class Package:
                 if len(infos)>MAX_MEMBERS:raise ValueError('容器成员超过10000')
                 self.files={};total=0
                 for info in infos:
-                    name=info.filename
-                    if not name or name.startswith(('/','\\')) or '\\' in name or ':' in name or any(p in {'.','..'} for p in name.rstrip('/').split('/')) or name in self.files or stat.S_ISLNK(info.external_attr>>16):raise ValueError('不安全或重复的容器成员路径')
+                    # Validate original ZIP spelling before platform-specific
+                    # separator normalization or NUL truncation can hide it.
+                    name=info.orig_filename
+                    if name!=info.filename or not name or name.startswith(('/','\\')) or '\\' in name or ':' in name or any(p in {'.','..'} for p in name.rstrip('/').split('/')) or name in self.files or stat.S_ISLNK(info.external_attr>>16):raise ValueError('不安全或重复的容器成员路径')
                     if info.flag_bits&1:raise ValueError('加密容器不支持')
                     if info.is_dir():continue
                     chunks=[]

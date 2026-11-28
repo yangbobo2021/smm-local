@@ -191,7 +191,7 @@ def main():
         event('semantic-comparison', before=before, after=now)
 
     def guards():
-        return {str(p.relative_to(state)): {'sha256': sha(p.read_bytes()),
+        return {p.relative_to(state).as_posix(): {'sha256': sha(p.read_bytes()),
             'bytes_base64': base64.b64encode(p.read_bytes()).decode()}
             for p in sorted(state.rglob('*guard.json')) if p.is_file()}
 
@@ -415,8 +415,9 @@ def main():
     remote=connect_db(hub_path);assert_semantic(remote,oracle['semantic']['hub'])
     if not restored:
         current_guards=guards()
-        for name,value in oracle['guards'].items():assert current_guards.get(name)==value,name
         added=set(current_guards)-set(oracle['guards'])
+        event('guard-comparison',before=oracle['guards'],after=current_guards,added=sorted(added))
+        for name,value in oracle['guards'].items():assert current_guards.get(name)==value,name
         assert added <= ({'hub/smm-hub.sqlite3.documents-guard.json'} if args.generation=='006' else set())
     assert federation.hub_config(db)==oracle['config']
     for item in oracle['conversations']:

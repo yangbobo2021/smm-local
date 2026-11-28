@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import sys
 from threading import Event, Thread
 import time
 from urllib.parse import parse_qs, urlsplit
@@ -28,6 +29,8 @@ from test_document_formats_management import Creator
 from test_document_formats_retry import keep
 from test_document_formats_installed_minimum import assert_complete_source_text
 from test_hub_documents_contracts import w
+from document_formats_platform import process_identity,enrolled_worker_members
+from document_formats_exit_observer import waiting_for_owned_exit
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -69,7 +72,12 @@ def worker_observer(tmp_path,monkeypatch,archive_root):
                     actual={'pid':process.pid,'created':process.create_time(),'argv':process.cmdline(),
                         'exe':process.exe(),'cwd':process.cwd(),'parent_pid':process.ppid()}
                     assert all(actual[k]==start[k] for k in actual),(actual,start)
-                    assert parent_stamp['pid'] in {p.pid for p in process.parents()}
+                    ancestors=[];ancestor=process.parent()
+                    while ancestor is not None:
+                        ancestors.append({**process_identity(ancestor),'cwd':ancestor.cwd(),'parent_pid':ancestor.ppid()})
+                        if ancestor.pid==parent_stamp['pid']:break
+                        ancestor=ancestor.parent()
+                    assert ancestors and {k:ancestors[-1][k] for k in ('pid','created')}==parent_stamp
                     assert actual['argv'][actual['argv'].index('--task-token')+1]==token
                     originals={}
                     for directory in (archive_root/'.documents',archive_root/'.document-snapshots/raw'):
@@ -79,7 +87,7 @@ def worker_observer(tmp_path,monkeypatch,archive_root):
                                     st=original.stat();body=original.read_bytes()
                                     originals[str(original)]={'sha256':sha(body),'bytes':len(body),
                                         'mtime_ns':st.st_mtime_ns,'inode':st.st_ino}
-                    value={'actual':actual,'reported':start,'parent':parent_stamp,'at':time.monotonic(),
+                    value={'actual':actual,'reported':start,'parent':parent_stamp,'ancestors':ancestors,'at':time.monotonic(),
                         'originals_before_parser':originals}
                     pending=control/('enrolled-'+token+'.pending');pending.write_text(json.dumps(value), encoding='utf-8')
                     pending.replace(control/('enrolled-'+token+'.json'));enrolled[token]=value
@@ -171,16 +179,20 @@ def worker_proof(c,entry,raw,observer):
     task=c.db.db_path.parent/'.document-snapshots/tasks'/token
     supervision=json.loads((task/'supervision.json').read_text(encoding='utf-8'));cleanup=json.loads((task/'cleanup.json').read_text(encoding='utf-8'))
     assert supervision['token']==cleanup['token']==token and cleanup['stopped'] is True
-    assert supervision['worker']==cleanup['worker']=={'pid':parser['pid'],'created':parser['created']}
+    assert supervision['worker']==cleanup['worker']
+    members=enrolled_worker_members(observer['enrolled'][token],supervision['worker'],token,
+        cwd=task,executables=[sys.executable,getattr(sys,'_base_executable',sys.executable),psutil.Process().exe()],allow_redirectors=os.name=='nt')
+    assert {k:members[0][k] for k in ('pid','created')}=={'pid':parser['pid'],'created':parser['created']}
+    if len(members)>1:assert supervision['windows_job']['atomic'] is True
     assert not supervision.get('cleanup_error')
-    try:
-        process=psutil.Process(parser['pid'])
-        assert process.create_time()!=parser['created'] or not process.is_running() or process.status()==psutil.STATUS_ZOMBIE
-    except psutil.NoSuchProcess:pass
+    deadline=time.monotonic()+8
+    while any(waiting_for_owned_exit({k:item[k] for k in ('pid','created','argv','exe')}) for item in members):
+        assert time.monotonic()<deadline,'enrolled task member did not exit'
+        time.sleep(.01)
     for marker in c.db.db_path.parent.rglob('G13_ESCAPE_MARKER'):raise AssertionError('ZIP escaped task: '+str(marker))
     observe('security-owned-worker-proof',{'entry':entry,'checks':checks,'parser':parser,'finished':finished,
         'enrollment':observer['enrolled'][token],'events':rows,'http_calls':actual_calls,
-        'supervision':supervision,'cleanup':cleanup})
+        'supervision':supervision,'cleanup':cleanup,'owned_members':members})
 
 
 def upload(c,label,format,raw,project):

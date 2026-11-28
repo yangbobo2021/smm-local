@@ -1,0 +1,148 @@
+{
+  "schema": "smm-008-unreliable-pdf-grid-evidence-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "component_green_final_new_freeze_and_platforms_pending",
+  "basis": "Confirmed B2/B3/A4: reliable displayed grid with unusable native Unicode mapping must use local OCR rather than masking its visible cell glyphs.",
+  "confirmed_red": {
+    "tag": "unreliable-grid-red-v3",
+    "exit_code": 1,
+    "seconds": 2.1385018825531006,
+    "binding_equal": true,
+    "counts": {
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "process_sha256": "488131c992b07105c6e3995ad631eaaa21f6df071eba04674c76f1f83d90e94e",
+    "junit_sha256": "f5ac16d9c359bbd64b45f16d0260f69986a518ad5a4e7344ad7dcfc02ce45849"
+  },
+  "green": {
+    "tag": "unreliable-grid-green-v4",
+    "exit_code": 0,
+    "seconds": 15.831100225448608,
+    "binding_equal": true,
+    "counts": {
+      "tests": 43,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "process_sha256": "1167ce57ad60958efecf62080be2823b56318282ddbfad1d6ee0dbcd95042663",
+    "junit_sha256": "526269f7527bef049440c06c04e6e855bde646a344f15583f850f6f89f04c640",
+    "scope": "4 actual mapping/configuration states plus39 existing format regressions. 10 positive cell-anchor queries verify unique document/table/exact matched row+column; 2 unconfigured numeric-anchor queries reject fabricated values."
+  },
+  "independent_review": {
+    "pr43-final-candidate-code-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/pr43-final-candidate-code-review-v1.md",
+          "sha256": "50856e6bd8652d4077f044d1d53a229b56d0530b81097e35b534f3cbfe56b0d4"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/pr43-final-candidate-code-review-v1.json",
+          "sha256": "13b1d468602326f4f7f2d35721bfc60d28e6f087c6a00f6196cca0ea5c77ddab"
+        }
+      }
+    },
+    "unreliable-grid-candidate-execution-review-v3": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/unreliable-grid-candidate-execution-review-v3.md",
+          "sha256": "3d02a33434d72141957e85e4666b88277ee95e66105221cbebf356f53a86cf03"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/unreliable-grid-candidate-execution-review-v3.json",
+          "sha256": "d9e2fc3989ace55de66de5818f0180c520987957c9cdeb862b08c4c15092b3a4"
+        }
+      }
+    },
+    "pr43-final-candidate-code-review-v2": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/pr43-final-candidate-code-review-v2.md",
+          "sha256": "b8ca394931ed63f9d1c45529fa07e6a98c4e8c4ba60af4aff1c94dcc6f0281c5"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/pr43-final-candidate-code-review-v2.json",
+          "sha256": "4522a1f7edf286d527eab14b88228f9731590721ef969a10c04944169db86f88"
+        }
+      }
+    },
+    "unreliable-grid-candidate-execution-review-v4": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/unreliable-grid-candidate-execution-review-v4.md",
+          "sha256": "05bd20e6e54d2e9546380f046542a0d05a35db5512034685474da847eeed92d1"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/unreliable-grid-candidate-execution-review-v4.json",
+          "sha256": "9d5face9401aca534b3f6d0d90558acf63b485ba41d23231afdd066abe0e8611"
+        }
+      }
+    },
+    "final-unreliable-v8-registration-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/final-unreliable-v8-registration-review-v1.md",
+          "sha256": "77605b331357ea63b1e5d9b5adb7634c4604d2a8713a9f1c96a7cf96cecbec95"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/final-unreliable-v8-registration-review-v1.json",
+          "sha256": "bbb7c910703f0a6407fdbe0e27976cd0290ec56992e0931e6216aa69fab8d943"
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Latest platform carriers are not yet the repaired final version.",
+    "Old f9/a485 cancelled or completed carriers retain only their own version.",
+    "These components do not grant E/H/X or delivery passed."
+  ],
+  "private_originals_root": ".acceptance-local/008/completion-20261128",
+  "spec_sha256": "99f0acc008f5be8201c12ff1a620457a17e4e79754131b23e829f76f38fa7986",
+  "fixture_boundary": "Two source-authored PDFs embed visible Vera glyphs but explicitly map their CID codes to U+FFFD; PDF display remains clear. ALPHA has four unreliable cells; BETA has two reliable native headers and two unreliable values. OCR configured and unconfigured are distinct states. No new third-party dependency.",
+  "natural_design": {
+    "manual_sha256": "063149cb63284a1a28ec577b06714e4c7732d02489f0e8c0b0ebb4d3b02b605a",
+    "draft_directory": "final-native-unreliable-v7",
+    "status": "v7_designed_v10_full_matched_not_executed",
+    "earlier_v8_match_receipts_sha256": "5a164b6692e651e239961b3c86b614668e0fb2486b5bb64828ec050898e49069",
+    "match_receipts_sha256": "8285e1a370501b69aad5f6bb8775cf2e307392861f43b3a440666743a9ee1f29"
+  },
+  "green_v3_before_positive_cell_search": {
+    "tag": "unreliable-grid-green-v3",
+    "exit_code": 0,
+    "seconds": 15.637133598327637,
+    "binding_equal": true,
+    "counts": {
+      "tests": 43,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "process_sha256": "791786e0256b6d302f9165b866c873f8c099984a3fee542262f7c9773ff96ef3",
+    "junit_sha256": "ea62ac2be5c1adb9e534426b4a791fa479dec905cb1ed71719f76173eee33703"
+  },
+  "package_build": {
+    "status": "build_exit_0",
+    "wheels": {}
+  },
+  "package_build_v3_before_raw_name_repair": {
+    "status": "build_exit_0",
+    "wheels": {
+      ".acceptance-local/008/completion-20261128/final-package-build-v3/wheels/smm_local-0.4.0-py3-none-any.whl": {
+        "bytes": 212699,
+        "sha256": "e571b6bcef8699fad550c4a7492fdc32672894c5fc72306ebd54bcc42ade3ffd"
+      },
+      ".acceptance-local/008/completion-20261128/final-package-build-v3/wheels/smm_hub-0.4.0-py3-none-any.whl": {
+        "bytes": 203960,
+        "sha256": "e1b3386060d01a4ba5bbeb326174886d783d5198e020cbbd2d937a6c014eb3e2"
+      }
+    }
+  }
+}

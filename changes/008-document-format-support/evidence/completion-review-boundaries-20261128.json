@@ -304,8 +304,17 @@
       }
     },
     "review-ocr-preflight-deadline-execution-review-v2": {
-      "status": "pending",
-      "files": {}
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/review-ocr-preflight-deadline-execution-review-v2.md",
+          "sha256": "17bb58e8a962859cc476e446ac2924e75c72019b0c4370104f42c290df0d2a39"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/review-ocr-preflight-deadline-execution-review-v2.json",
+          "sha256": "1f2c8fdcc6253d432045c61f0a888e5e9ad78b32ab7e969d0b493a16f7328be7"
+        }
+      }
     }
   },
   "version_policy": "Each run retains its exact before/after bindings and frozen source. Concurrent unrelated source changes are not hidden or relabeled; current final carrier must freeze and rerun.",
@@ -334,7 +343,8 @@
     "scenes": 12,
     "all_match_coverage": "full",
     "private_receipt_index": ".acceptance-local/008/completion-20261128/final-native-boundary-v5/rematch-v6-receipts.json",
-    "receipt_index_sha256": "dda5beb8bb69816c5e4a353f297ab669a247927e82c66e1b592ef6d6500036ed"
+    "receipt_index_sha256": "dda5beb8bb69816c5e4a353f297ab669a247927e82c66e1b592ef6d6500036ed",
+    "superseded_by": "v7 design/v8 matches after independent bad-text-mapping grid finding, see completion-unreliable-pdf-grid-20261128.json"
   },
   "package_build": {
     "status": "build_exit_0",

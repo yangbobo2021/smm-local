@@ -19,11 +19,17 @@ def packed(files,extra=None):
         for name,raw in files.items():archive.writestr(name,raw.encode() if isinstance(raw,str) else raw)
         if extra is not None:
             name,raw,link=extra
+            # ZipInfo(name) normalizes os.sep on Windows. Preserve the source
+            # witness verbatim so the parser actually receives the unsafe name.
+            info=ZipInfo(name);info.filename=info.orig_filename=name
             if link:
-                info=ZipInfo(name);info.create_system=3;info.external_attr=(stat.S_IFLNK|0o777)<<16
-                archive.writestr(info,raw)
-            else:archive.writestr(name,raw)
-    return out.getvalue()
+                info.create_system=3;info.external_attr=(stat.S_IFLNK|0o777)<<16
+            archive.writestr(info,raw)
+    result=out.getvalue()
+    if extra is not None:
+        with ZipFile(BytesIO(result)) as archive:
+            assert archive.infolist()[-1].orig_filename==extra[0], 'security witness path was normalized'
+    return result
 
 
 def word_cases(owner,canary,url):

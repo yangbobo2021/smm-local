@@ -116,7 +116,7 @@ class Run:
         label,receipt,argv=self.argv(product,'serve','hub')
         output=(self.evidence/(label+'.stdout')).open('wb');errors=(self.evidence/(label+'.stderr')).open('wb')
         process=subprocess.Popen(argv,cwd=self.root,env=self.env,stdout=output,stderr=errors)
-        self.servers.append(process);stamp=None;members=[]
+        self.servers.append(process);stamp=None;members=[];termination_requests=[]
         try:
             deadline=time.monotonic()+15
             while time.monotonic()<deadline:
@@ -148,7 +148,8 @@ class Run:
                     for member in reversed(members):
                         try:
                             p=psutil.Process(member['pid'])
-                            if p.create_time()==member['created']:p.terminate()
+                            if p.create_time()==member['created']:
+                                p.terminate();termination_requests.append({k:member[k] for k in ('pid','created')})
                         except psutil.NoSuchProcess:pass
                 else:process.terminate()
             forced=False
@@ -181,11 +182,13 @@ class Run:
                         if p.create_time()==member['created']:p.kill()
                     except psutil.NoSuchProcess:pass
             for suffix in ('stdout','stderr'):keep(label+'.'+suffix,(self.evidence/(label+'.'+suffix)).read_bytes())
-            record(label+'-server-stop',{'stamp':stamp,'members':members,'exit':process.returncode,'forced':forced,'remaining':remaining})
+            record(label+'-server-stop',{'stamp':stamp,'members':members,'exit':process.returncode,'forced':forced,'remaining':remaining,'termination_requests':termination_requests})
             assert not remaining and not forced
             # Uvicorn's normal signal exit is platform/version dependent; no
             # acceptance by launcher exit alone, actual serving identities end.
-            assert process.returncode in ({0,1} if os.name=='nt' else {0,-15,143}),process.returncode
+            expected={0,1} if os.name=='nt' else {0,-15,143}
+            if os.name=='nt' and termination_requests:expected.add(15)  # psutil's explicit TerminateProcess(SIGTERM).
+            assert process.returncode in expected,process.returncode
             assert receipt.exists()
             data=json.loads(receipt.read_text(encoding='utf-8'));assert data['product_root']==str(product.resolve())
             baseline=data['guard_selftest_event_count']

@@ -20,6 +20,20 @@ def inside(char,rect):
     return rect[0]<=x<=rect[2] and rect[1]<=y<=rect[3]
 
 
+def usable(text):return '(cid:' not in text and '\ufffd' not in text
+
+
+def native_cells(table,page):
+    cells={}
+    for ri,row in enumerate(table.rows,1):
+        for ci,rect in enumerate(row.cells,1):
+            cell=page.filter(lambda item,rect=rect:item.get('object_type')!='char' or inside(item,rect))
+            cells[(ri,ci)]=[{'text':line['text'],'bbox':box((line['x0'],line['top'],line['x1'],line['bottom']),page),
+                'glyph_boxes':[box((ch['x0'],ch['top'],ch['x1'],ch['bottom']),page) for ch in line['chars'] if str(ch.get('text','')).strip()]}
+                for line in cell.extract_text_lines(strip=True,return_chars=True) if line['text'].strip() and usable(line['text'])]
+    return cells
+
+
 def grid(table):
     rows=table.rows
     if not rows:return None
@@ -81,7 +95,7 @@ def native_image_regions(document,number,page,images,native_boxes):
 
 
 def parse(raw,raw_sha,profile,*,config=None):
-    builder=Builder('pdf',raw_sha,{**profile,'pdf_pipeline':'guarded-native-local-ocr-v3'});partial=False;unsupported=False;ocr_pages=0
+    builder=Builder('pdf',raw_sha,{**profile,'pdf_pipeline':'guarded-native-local-ocr-v4'});partial=False;unsupported=False;ocr_pages=0
     # Geometric candidates are not an exhaustive semantic layout detector.
     # Disclose the table boundary even when no supported grid was found;
     # discovered non-grid instances still carry their own partial coverage.
@@ -100,23 +114,31 @@ def parse(raw,raw_sha,profile,*,config=None):
                 if original.cropbox!=original.bbox:page=original.crop(original.cropbox,strict=False)
                 base={'page':number,'page_width':page.width,'page_height':page.height,'rotation':original.rotation,'method':'native'}
                 chars=page.chars
-                unreliable=any('(cid:' in str(char.get('text','')) or '\ufffd' in str(char.get('text','')) for char in chars)
-                ready=[];events=[]
+                unreliable=any(not usable(str(char.get('text',''))) for char in chars)
+                ocr_deadline=time.monotonic()+30 if unreliable else None
+                ready=[];events=[];unreliable_tables=[];cell_cache={}
                 for found in page.find_tables():
                     values=grid(found)
                     if values is None:
                         partial=True;unsupported=True;builder.coverage['units'].append({**base,'kind':'table','bbox':box(found.bbox,page),'status':'unsupported','reason':'表格不在完整单页矩形网格范围'})
                     else:
+                        if any(not usable(text) for row in values for text in row):
+                            unreliable_tables.append(found);cell_cache[found]=native_cells(found,page)
+                            # Preserve reliable fragments on OCR failure, but
+                            # never publish replacement glyphs as native words
+                            # or claim their unknown cells are genuinely blank.
+                            values=[[text if usable(text) else ('\n'.join(line['text'] for line in cell_cache[found][(ri,ci)]) or None)
+                                for ci,text in enumerate(row,1)] for ri,row in enumerate(values,1)]
                         ready.append(found);events.append((found.bbox[1],found.bbox[0],'table',found,values))
                 outside=page.filter(lambda item:item.get('object_type')!='char' or not any(inside(item,t.bbox) for t in ready))
                 for line in outside.extract_text_lines(strip=True,return_chars=True):
                     if not line['text'].strip():continue
-                    if '(cid:' in line['text'] or '\ufffd' in line['text']:continue
+                    if not usable(line['text']):continue
                     events.append((line['top'],line['x0'],'text',line,None))
                 native_boxes=[box(t.bbox,page) for t in ready]
                 native_boxes.extend(box((v['x0'],v['top'],v['x1'],v['bottom']),page) for _,__,kind,v,___ in events if kind=='text')
                 regions=[box((image['x0'],image['top'],image['x1'],image['bottom']),page) for image in page.images]
-                prepared=None;ocr_deadline=None
+                prepared=None
                 if regions and native_boxes and not unreliable:
                     ocr_deadline=time.monotonic()+30
                     # Grid geometry alone does not prove that a cell's raster
@@ -133,23 +155,20 @@ def parse(raw,raw_sha,profile,*,config=None):
                         if 'ocr' not in builder.profile:builder.profile['ocr']=component_profile(config or {})
                         if ocr_pages>50:raise PageFailure('PDF超过50个需OCR页')
                         mixed=[];mixed_tables=[]
-                        if not unreliable:
-                            for table in ready:
-                                bounds=box(table.bbox,page)
-                                if not any(bounds[0]<r[2] and bounds[2]>r[0] and bounds[1]<r[3] and bounds[3]>r[1] for r in regions):continue
-                                cells={}
-                                for ri,row in enumerate(table.rows,1):
-                                    for ci,rect in enumerate(row.cells,1):
-                                        cell=page.filter(lambda item,rect=rect:item.get('object_type')!='char' or inside(item,rect))
-                                        cells[(ri,ci)]=[{'text':line['text'],'bbox':box((line['x0'],line['top'],line['x1'],line['bottom']),page)} for line in cell.extract_text_lines(strip=True,return_chars=False) if line['text'].strip()]
-                                first=table.rows[0].cells
-                                mixed.append({'bbox':bounds,'xs':[box(rect,page)[0] for rect in first]+[box(first[-1],page)[2]],
-                                    'ys':[box(row.cells[0],page)[1] for row in table.rows]+[box(table.rows[-1].cells[0],page)[3]],'cells':cells})
-                                mixed_tables.append(table)
+                        for table in ready:
+                            bounds=box(table.bbox,page)
+                            if table not in unreliable_tables and not any(bounds[0]<r[2] and bounds[2]>r[0] and bounds[1]<r[3] and bounds[3]>r[1] for r in regions):continue
+                            cells=cell_cache.get(table)
+                            if cells is None:cells=native_cells(table,page)
+                            first=table.rows[0].cells
+                            mixed.append({'bbox':bounds,'xs':[box(rect,page)[0] for rect in first]+[box(first[-1],page)[2]],
+                                'ys':[box(row.cells[0],page)[1] for row in table.rows]+[box(table.rows[-1].cells[0],page)[3]],'cells':cells})
+                            mixed_tables.append(table)
                         dedup=native_boxes
                         if mixed_tables:
                             dedup=[box(t.bbox,page) for t in ready if t not in mixed_tables]
-                            dedup.extend(box((ch['x0'],ch['top'],ch['x1'],ch['bottom']),page) for ch in chars if str(ch.get('text','')).strip())
+                            dedup.extend(box((ch['x0'],ch['top'],ch['x1'],ch['bottom']),page) for _,__,kind,line,___ in events if kind=='text' for ch in line['chars'] if str(ch.get('text','')).strip())
+                            dedup.extend(rect for table in mixed for fragments in table['cells'].values() for line in fragments for rect in line['glyph_boxes'])
                         recognized,unit=page_events(decoded,number,page,config or {},native_boxes=dedup,regions=regions if not unreliable else None,prepared_image=prepared,deadline=ocr_deadline,native_tables=mixed)
                         if mixed_tables:events=[event for event in events if event[2]!='table' or event[3] not in mixed_tables]
                         events.extend((y*page.height+page.bbox[1],x*page.width+page.bbox[0],kind,value,values) for y,x,kind,value,values in recognized)
@@ -173,8 +192,10 @@ def parse(raw,raw_sha,profile,*,config=None):
                         for ri,row in enumerate(values,1):
                             for ci,text in enumerate(row,1):
                                 location={**base,'bbox':box(value.rows[ri-1].cells[ci-1],page)}
-                                span=builder.add(text,location)
-                                table['cells'].append({'row':ri,'column':ci,'text':text,'type':'string','row_span':1,'column_span':1,'location':span or location})
+                                span=builder.add(text,location) if text is not None else None
+                                cell={'row':ri,'column':ci,'text':text,'type':'string' if text is not None else 'unrecognized','row_span':1,'column_span':1,'location':span or location}
+                                if text is None:cell['reason']='文字映射不可可靠使用，OCR未完成'
+                                table['cells'].append(cell)
                 if page.images:builder.coverage['excluded'].append('image_semantics')
                 original.close()
         builder.coverage['decoded_bytes']=budget['decoded_bytes']
