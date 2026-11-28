@@ -1,0 +1,74 @@
+{
+  "schema": "smm-008-processed-domain-acceptance-v1",
+  "status": "passed_scoped_development_component",
+  "problem": "A hard Hub exit after byte validation but before domain acceptance permanently protected an unqualified result and could block legitimate uploads at the shared 256MiB ceiling.",
+  "fix": [
+    "Processed byte completion durably marks pending acceptance; these unaccepted nonces remain subject to the existing24h TTL.",
+    "Only successful authoritative domain staging is followed by permanent acceptance. Repeated accepted commits cannot downgrade to pending.",
+    "Actual domain stages, publications, shared active transfers, authorized failed captures, live kernel pins and foreign/ambiguous owners retain the existing conservative protections.",
+    "Default raw-only and old006/007 committed transfer semantics are preserved; expired/rejected/retired identities cannot be accepted or revived."
+  ],
+  "red": {
+    "id": "processed-hard-exit-red-v2",
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "seconds": 3.55,
+    "cause": "Actual SIGKILL after real inner commit, same Hub/store/epoch restart; exclusive aged result remained charged and fresh1B request failed at exact shared ceiling. Only task-owned created_at was aged; no real25h wait."
+  },
+  "green": {
+    "id": "processed-hard-exit-safety-v1",
+    "passed": 7,
+    "skipped": 0,
+    "seconds": 51.65,
+    "cases": [
+      "Unqualified conflict hard-exit followed by exact-capacity admission/reclamation and old begin/part/commit rejection",
+      "First/replacement valid bundle hard-exit before domain staging, young original nonce resumes",
+      "First/replacement valid domain stage hard-exit before acceptance bookkeeping; aged pending nonce expires but stage bytes survive real GC/admission and fresh identity succeeds",
+      "First/replacement accepted replay hard-exit; accepted flag never downgraded and original nonce remains valid after25h fixture age"
+    ],
+    "checks": "Actual enrolled PID/ctime/argv and SIGKILL→connection failure→same Hub/epoch restart. Domain tables, physical bytes+promises, live alias and current failed CID/receipt checked. Full independent source text/locations/tables/info/raw and future references after complete publication; real no-source/no-processing/no-external-work controls and cleanup."
+  },
+  "regression": {
+    "id": "processed-domain-regression-v1",
+    "passed": 51,
+    "skipped": 0,
+    "seconds": 82.18,
+    "includes": [
+      "7 low-level pending/accepted/raw-only/invalid-marker controls",
+      "2 normal rejected processed-capacity cases",
+      "2 ordinary real transport TTL/resume cases",
+      "36 expiry/CAS/error/retry controls",
+      "2 raw-only expiry cases",
+      "2 late-result removal cases (32 targets)"
+    ]
+  },
+  "reviews": {
+    "processed-hard-exit-red-execution-review-v1": {
+      ".md": "1d0d788afcc121659f487cc384366c087aabdfae94ed59043deb6f5a14894da8",
+      ".json": "52e11151bc64d614d260d1d560fd2ca45268847d6eb8b15e8673774ff5262450"
+    },
+    "processed-domain-acceptance-candidate-review-v1": {
+      ".md": "953d24fec644b1df81442bccbca80706f263a9cddf6edf7b355b668db407ec7b",
+      ".json": "5d69b8c40b04efd875cbb8068ae13c3f9eeb9fef14458ca623d91c68cb0c255b"
+    },
+    "processed-hard-exit-green-execution-review-v1": {
+      ".md": "d0a66521bf063b9e0b8490fc32045f690e55e4850bd6ea3e946a2245ffbc6f83",
+      ".json": "6a3f7742bb8486432d656c70c9fd87ad6cdbeb80791fe6e18d5d09fef30dd5e8"
+    },
+    "processed-domain-regression-execution-review-v1": {
+      ".md": "182cd2e98e636406d5aa5447fcbbf7f7f050745ee88ced7cafcb88f967998532",
+      ".json": "4e4ac5496364d7bf436fb41da09821af06e64c2925a0a0a6d72badfb85dacdfb"
+    }
+  },
+  "source_bindings": {
+    "src/smm_local/document_transfers.py": "11afd2be9001cb89da5d25181fa9eb9a759f0e9fce7b8f6006ff6202a24191aa",
+    "src/smm_hub/processed_documents.py": "2c55a487810256c89a9edf07a196851a8fd1cda39e2a6aff03c420de00cd3d33"
+  },
+  "limits": [
+    "Source macOS localhost component, not installed/native cross-OS or final R008.",
+    "No precise kill at rejection→retirement-marker or power-loss/fsync claim.",
+    "Legacy unflagged experimental008 committed states remain conservative; they are not silently migrated or declared recovered.",
+    "Selected51 regression does not replace full protocol/platform final matrix."
+  ]
+}

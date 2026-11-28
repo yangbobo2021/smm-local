@@ -72,7 +72,9 @@ def _states(snapshots):
 
 
 def _expired(snapshots, folder, state, now):
-    return _expired_marker(snapshots, folder.name).exists() or (not state.get('committed') and now - state['created_at'] >= TRANSFER_TTL)
+    return _expired_marker(snapshots, folder.name).exists() or (
+        (not state.get('committed') or state.get('pending_acceptance') is True)
+        and now - state['created_at'] >= TRANSFER_TTL)
 
 
 def reclaim_expired(snapshots):
@@ -164,7 +166,7 @@ class BlobTransfers:
         state = json.loads(raw)
         if set(state['blobs']) != self.kinds:
             raise ValueError('传输不属于此原件或成套接收入口')
-        if not state.get('committed') and time.time() - state['created_at'] >= TRANSFER_TTL:
+        if (not state.get('committed') or state.get('pending_acceptance') is True) and time.time() - state['created_at'] >= TRANSFER_TTL:
             atomic_json(marker, {'expired': True})
             raise TransferExpired('传输已过期，请用新的提交身份重新传输')
         return folder, state
@@ -264,6 +266,20 @@ class BlobTransfers:
             self._load(transfer_id)
             atomic_json(marker, {'rejected': True})
 
+    def accept(self, transfer_id):
+        """Confirm domain acceptance after its authoritative transaction exits.
+
+        A crash before this bookkeeping leaves a bounded pending nonce. The
+        committed domain stage independently protects its shared content until
+        a fresh valid transfer can finish; an expired nonce never revives.
+        """
+        with control_lock(self.snapshots.root / 'capacity.lock'):
+            folder, state = self._load(transfer_id)
+            if state.get('committed') is not True:
+                raise ValueError('传输尚未完整提交，不能确认接受')
+            state.update(accepted=True, pending_acceptance=False)
+            atomic_json(folder / 'state.json', state)
+
     def part(self, transfer_id, kind, offset, raw, expected_sha):
         if kind not in {'raw', 'results'} or type(offset) is not int or offset < 0 or offset % BLOCK_LIMIT:
             raise ValueError('传输块类型/起点无效')
@@ -299,7 +315,7 @@ class BlobTransfers:
                     os.fsync(output.fileno())
             return self._status(transfer_id, folder, state)
 
-    def commit(self, transfer_id, validator):
+    def commit(self, transfer_id, validator, *, pending_acceptance=False):
         with control_lock(self.snapshots.root / 'capacity.lock'):
             folder, state = self._load(transfer_id)
             raw = self._read_blob(folder, 'raw', state['blobs']['raw'])
@@ -317,5 +333,7 @@ class BlobTransfers:
                     os.replace(part, target)
                     self.snapshots._own_blob(kind,item['sha256'],created=True)
             state['committed'] = True
+            if pending_acceptance and state.get('accepted') is not True:
+                state['pending_acceptance'] = True
             atomic_json(folder / 'state.json', state)
             return state['binding'], value

@@ -85,15 +85,19 @@ class ProcessedDocuments:
         binding = self.transfers.binding(transfer_id)
         self._allowed(binding)
         # Hash/schema checks and blob I/O happen before the short publication lock.
-        binding, result = self.transfers.commit(transfer_id, self._validate_finished)
+        binding, result = self.transfers.commit(transfer_id, self._validate_finished, pending_acceptance=True)
         try:
-            return self._stage(binding)
+            staged = self._stage(binding)
         except ValueError:
             # The body is complete, but no domain stage was accepted. Revoke
             # this nonce durably; never delete potentially shared blobs here.
             # Both the Hub guard and SQLite transaction have already exited.
             self.transfers.retire(transfer_id)
             raise
+        # Domain acceptance has committed and its locks have exited. Failure
+        # to persist this receipt must not retire the valid accepted stage.
+        self.transfers.accept(transfer_id)
+        return staged
 
     def _stage(self, binding):
         value = binding['document']

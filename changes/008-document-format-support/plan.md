@@ -518,3 +518,11 @@ Admin端实际collection固定原全集，完整原件SHA/bytes/link metadata与
 2026-11-29 result晚到第一组补证：Local/Hub×新CID/同CID新AID四格，每格普通/全局×ready/partial×首次未发布/有旧发布×双目标，共64target+8control。真实结果门后建立公共上传或CLI重处理heir；旧caller释放后核新latest/ticket/payload不被清除，再完整发布读回。独立origin/V-P/raw-text-resultSHA、所有source Word锚点/单元格位置与partial原生页几何、全表/原件info及实际字节和旧ref拒绝均核。初v1长PDF锚点越页准备失败保留，旧弱元数据候选needs_revision保留；v2独立预期与位置强化，冻结345源码4passed0skip126.71秒、独立候选及另执行审通过。明确112门为服务caller、16为真实Local CLI，不冒全为服务worker；后续TTL五产品变化及追加规范结果保全不倒装到该冻结运行。remove/source/暂停等组另验。入口evidence/completion-post-result-heirs-20261129.json。
 
 2026-11-29 processed TTL保存快照恢复修复：真实ACK后注入客户端中断，非OS断网；同一source两cold>1MiB目标及gamma旧发布，一cold raw半传自有时钟老化25h，两fresh CLI旧版固定HTTP400/pending。live续尾完整读回通过。最终red-v3同test/hook，1pass1fail11.89秒；green-v3仅5产品差异，2真实HTTP+36安全控共38passed0skip21.57秒，349源码前后等，独审v2限定passed。严格TTL ValueError子类/Hub异常handler保detail字符串+additivecode，普通错误不触发重试也不fallthrough后台任务；生产传输只识别processed路由HTTP400有界确码。锁内核Hub/config/generation/control/dirty/source submission/sequence/signature CAS，持久新source提交/单调seq；锁外对同spool至多重试一次，不refresh/重新处理/改授权，final ACK再核当前nonce和seq。真实CID/AID/P不变，规范producer原字节固定保存，改后同HOOK本轮1正5负与业务baseline，避免只空日志自证。早green-v2缺原件/自证意见保留insufficient，不覆盖；旧pytest临时档案由默认三轮自动淘汰，改显式任务basetemp且规范字节保存至run附件。第一cold各格过期不冒两目标各自过期，hard-crash未闭环。README增加普通sync恢复入口及冲突查看方式。入口evidence/completion-processed-transfer-recovery-20261129.json。
+
+### 成套接收在字节完成后的硬退出窗口补验
+
+在正常拒绝后回收之外，新增实际任务 Hub 的硬退出：真实原件与结果完成内层校验、尚未执行领域暂存时精确终止已登记的服务进程，保留同库/HID/epoch重启。红灯确认未被领域接受的独占结果因 committed 标记永久占额，精确256MiB物理与预约总额下新增1B仍被拒绝。实现仅为 processed 增加持久 pending acceptance；领域事务退出后才确认 accepted，重复成功提交不可降级，原raw-only及006/007语义不变。既有合法stage、发布、连续授权候选、共享传输及活跃pin继续保护字节。
+
+实际7项硬退出补验通过：坏绑定在TTL后回收并拒绝旧begin/part/commit；first/replacement两模式各验证领域前、领域已提交但记账/ACK前、已接受重复提交三个合法窗口。后两种使用任务自有25h时间戳输入和真实准入GC，检查stage保护或原nonce长期有效；完整发布后按独立原件/文本/全表/定位/原引用读回。另51项相关回归通过（0 skip），包括低级标志/失效围栏、普通发送端TTL恢复、raw-only过期、拒绝容量和32个晚结果移除目标。开发组件证据与独立意见摘要见 evidence/completion-processed-domain-acceptance-20261128.json 及 completion-post-result-removal-20261128.json。
+
+此补验证明限定的源树macOS/真实localhost服务窗口，不冒称最终包、三平台或全部SC7/R008通过。没有精确kill于拒绝到失效标记之间，不作断电/fsync保证；旧无flag的实验008 committed状态保守保留，不声称已迁移。全协议及最终平台仍在后续固定版本验收中核对。
