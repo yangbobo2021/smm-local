@@ -127,7 +127,9 @@ class ManagedDocumentUploads:
     def commit(self,upload_id,body):
         binding=self.transfers.binding(upload_id)
         with self.snapshots.pin([('raw',binding['sha256'])]):
-            return self._commit(upload_id,body)
+            result=self._commit(upload_id,body)
+            self.transfers.accept(upload_id)
+            return result
     def _commit(self,upload_id,body):
         binding=self.transfers.binding(upload_id)
         if not isinstance(body,dict):raise ValueError('提交上下文无效')
@@ -145,7 +147,15 @@ class ManagedDocumentUploads:
                 prior=self._prior(c,binding,fingerprint)
                 if prior is not None:return prior
                 self._target(c,binding)
-        _,raw=self.transfers.commit(upload_id,lambda b,raw,result:raw)
+        _,raw=self.transfers.commit(upload_id,lambda b,raw,result:raw,pending_acceptance=True)
+        try:return self._install_raw(binding,raw,fingerprint)
+        except ValueError:
+            # Domain rejection happens after byte validation. Fence this
+            # nonce only after all library/DB locks have unwound; canonical
+            # bytes remain protected by other captures, live owners and pins.
+            self.transfers.retire(upload_id)
+            raise
+    def _install_raw(self,binding,raw,fingerprint):
         with self._hold(),control_lock(self.library.lock):
             self._check(binding)
             with self.db.connect() as c:

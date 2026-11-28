@@ -291,7 +291,7 @@ def run(db,request,task_directory):
                 if os.name=='nt':
                     state['windows_job']={'atomic':True,'controller_ticks':creation_ticks(kernel().GetCurrentProcess()),
                         'worker_ticks':creation_ticks(child._handle)}
-                atomic_json(lease,state);atomic_json(root/'supervision.json',state)
+                atomic_json(lease,state,shared_readers=True);atomic_json(root/'supervision.json',state)
                 if os.name!='nt':
                     watchdog=subprocess.Popen(module_command(__package__+'.document_supervisor','--watch',str(root/'supervision.json')),stdin=subprocess.DEVNULL,stdout=output,stderr=watch_errors,cwd=root,start_new_session=True)
                 state['gate_open']=True;atomic_json(root/'supervision.json',state)
@@ -321,7 +321,7 @@ def run(db,request,task_directory):
                         active=c.execute('SELECT a.capture_id,s.latest_attempt,g.revision AS current_revision,a.config_revision FROM document_processing_attempts a JOIN document_snapshot_state s ON s.document_pk=(SELECT document_pk FROM document_captures WHERE id=a.capture_id) JOIN document_processing_config g ON g.singleton=1 WHERE a.id=?',(token,)).fetchone()
                         authorized=c.execute('SELECT 1 FROM document_capture_authorizations a JOIN document_sources s ON s.id=a.source_id AND s.revision=a.revision WHERE a.capture_id=? AND a.active=1',(active['capture_id'],)).fetchone() if active else None
                     if active is None or active['latest_attempt']!=token or active['config_revision']!=active['current_revision'] or authorized is None:raise ValueError('处理目标、配置或采集授权已失效')
-                    state.update(peak_rss=peak,children=known);atomic_json(lease,state)
+                    state.update(peak_rss=peak,children=known);atomic_json(lease,state,shared_readers=True)
                     time.sleep(.05)
                 require_running(db)
                 if child.returncode:raise ValueError('原生解析失败: '+log.read_text(encoding='utf-8',errors='replace')[-2000:])

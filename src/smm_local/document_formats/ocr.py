@@ -108,15 +108,8 @@ def component_profile(config):
     return {'executable':executable,'version':probe['component']['version'],'language_data':languages,'languages':config['languages'],'pipeline':'grid3-body11-otsu-connected-v3'}
 
 
-def page_events(document,number,page,config,*,native_boxes=(),regions=None):
-    started=time.monotonic();deadline=started+30
-    if not all(config.get(k) for k in ('ocr_executable','ocr_data_dir','languages')):raise PageFailure('缺少本地OCR配置或语言')
-    engine=Path(config['ocr_executable']);data=Path(config['ocr_data_dir'])
-    if not engine.is_absolute() or not data.is_absolute():raise PageFailure('OCR配置须为绝对路径')
-    if not {'eng','chi_sim'}.issubset(config['languages'].split('+')):raise PageFailure('OCR配置缺少eng/chi_sim')
-    for language in config['languages'].split('+'):
-        path=data/(language+'.traineddata')
-        if not path.is_file():raise PageFailure('OCR语言缺失: '+language)
+def render_page(document,number):
+    """Bounded local rasterization; it neither probes nor starts OCR."""
     import pypdfium2
     with pypdfium2.PdfDocument(document) as pdf:
         rendered=pdf[number-1];width,height=rendered.get_size();scale=300/72
@@ -126,8 +119,32 @@ def page_events(document,number,page,config,*,native_boxes=(),regions=None):
         finally:bitmap.close();rendered.close()
     width,height=image.size
     if width*height>PIXELS:raise PageFailure('OCR页面位图超过1600万像素')
+    return image
+
+
+def page_events(document,number,page,config,*,native_boxes=(),regions=None,prepared_image=None,deadline=None,native_tables=()):
+    started=time.monotonic() if deadline is None else deadline-30
+    deadline=started+30
+    if time.monotonic()>=deadline:raise PageFailure('OCR单页布局/渲染超过30秒')
+    if not all(config.get(k) for k in ('ocr_executable','ocr_data_dir','languages')):raise PageFailure('缺少本地OCR配置或语言')
+    engine=Path(config['ocr_executable']);data=Path(config['ocr_data_dir'])
+    if not engine.is_absolute() or not data.is_absolute():raise PageFailure('OCR配置须为绝对路径')
+    if not {'eng','chi_sim'}.issubset(config['languages'].split('+')):raise PageFailure('OCR配置缺少eng/chi_sim')
+    for language in config['languages'].split('+'):
+        path=data/(language+'.traineddata')
+        if not path.is_file():raise PageFailure('OCR语言缺失: '+language)
+    image=prepared_image if prepared_image is not None else render_page(document,number)
+    width,height=image.size
     tables=grids(image);clean=image.copy();draw=ImageDraw.Draw(clean)
     def pixel(rectangle):return [rectangle[0]*width,rectangle[1]*height,rectangle[2]*width,rectangle[3]*height]
+    # A usable native grid remains authoritative when only some cells need
+    # OCR. Do not infer a second table from the raster or mask its empty cells.
+    for native in native_tables:
+        bounds=pixel(native['bbox'])
+        tables=[t for t in tables if not (t['box'][0]<bounds[2] and t['box'][2]>bounds[0] and t['box'][1]<bounds[3] and t['box'][3]>bounds[1])]
+        tables.append({'box':bounds,'xs':[x*width for x in native['xs']],
+            'ys':[y*height for y in native['ys']],'native':native})
+    tables.sort(key=lambda table:(table['box'][1],table['box'][0]))
     # Areas with usable native content are white before OCR; they cannot be
     # emitted a second time, including native tables beneath image overlays.
     for rectangle in native_boxes:draw.rectangle(pixel(rectangle),fill='white')
@@ -147,7 +164,7 @@ def page_events(document,number,page,config,*,native_boxes=(),regions=None):
     # separate remaining-ink block; no per-cell processes or guessed columns.
     crops=[];outside=clean.copy();outside_draw=ImageDraw.Draw(outside)
     for table in tables:
-        x0,y0,x1,y1=table['box'];bounds=(max(0,x0-4),max(0,y0-4),min(width,x1+5),min(height,y1+5))
+        x0,y0,x1,y1=table['box'];bounds=(max(0,math.floor(x0-4)),max(0,math.floor(y0-4)),min(width,math.ceil(x1+5)),min(height,math.ceil(y1+5)))
         crops.append(bounds);outside_draw.rectangle((x0-4,y0-4,x1+4,y1+4),fill=255)
     if body_box:=ImageChops.invert(outside).getbbox():
         crops.append((max(0,body_box[0]-8),max(0,body_box[1]-8),min(width,body_box[2]+8),min(height,body_box[3]+8)))
@@ -184,8 +201,23 @@ def page_events(document,number,page,config,*,native_boxes=(),regions=None):
                 bounds=(xs[c],ys[r],xs[c+1],ys[r+1]);selected=[]
                 for index,word in enumerate(words):
                     if contains(bounds,word['left']+word['width']/2,word['top']+word['height']/2):selected.append(word);used.add(index)
-                value=text(selected)
-                cells.append({'row':r+1,'column':c+1,'text':value,'type':'string' if selected else 'empty','row_span':1,'column_span':1,'location':location(bounds,selected)})
+                native=table.get('native',{}).get('cells',{}).get((r+1,c+1),[])
+                if native:
+                    # Keep source order even when native and raster fragments
+                    # share a cell. Native fragments are never OCR'd again.
+                    fragments=[{'text':v['text'],'left':v['bbox'][0]*width,'top':v['bbox'][1]*height,
+                        'width':(v['bbox'][2]-v['bbox'][0])*width,'height':(v['bbox'][3]-v['bbox'][1])*height} for v in native]
+                    fragments.extend(selected);lines=[]
+                    for fragment in sorted(fragments,key=lambda item:(item['top'],item['left'])):
+                        line=next((line for line in lines if min(line[0]['top']+line[0]['height'],fragment['top']+fragment['height'])-max(line[0]['top'],fragment['top'])>min(line[0]['height'],fragment['height'])/2),None)
+                        if line is None:line=[];lines.append(line)
+                        line.append(fragment)
+                    merged=[{**word,'line':index} for index,line in enumerate(lines) for word in sorted(line,key=lambda item:item['left'])]
+                    value=text(merged)
+                else:value=text(selected)
+                loc=location(bounds,selected)
+                if native and not selected:loc={k:v for k,v in loc.items() if k!='confidence'};loc['method']='native'
+                cells.append({'row':r+1,'column':c+1,'text':value,'type':'string' if value else 'empty','row_span':1,'column_span':1,'location':loc})
         if any(cell['text'] for cell in cells):events.append((table['box'][1]/height,table['box'][0]/width,'ocr-table',{'rows':len(ys)-1,'columns':len(xs)-1,'location':location(table['box'],words),'cells':cells},None))
     lines={}
     for index,word in enumerate(words):

@@ -2,6 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 import tempfile
+import time
 import pdfplumber
 from ..document_results import Builder
 from .pdf_guard import intermediate
@@ -34,8 +35,53 @@ def grid(table):
     return values
 
 
+def native_image_regions(document,number,page,images,native_boxes):
+    """Keep uncovered raster ink; never infer coverage from a header alone.
+
+    Inspect the displayed pixels, including masks/clipping/transforms. Only
+    uniform regions or pixels covered by the existing native deduplication
+    boxes can be excluded without starting/probing OCR.
+    """
+    from PIL import ImageDraw
+    from .ocr import render_page,PageFailure
+    import pypdfium2
+    regions=[box((image['x0'],image['top'],image['x1'],image['bottom']),page) for image in images]
+    remaining=[];excluded=[]
+    for rect in regions:
+        if any(a<=rect[0] and b<=rect[1] and c>=rect[2] and d>=rect[3] for a,b,c,d in native_boxes):excluded.append(rect)
+        else:remaining.append(rect)
+    if not remaining:return remaining,excluded,None
+    try:raster=render_page(document,number)
+    except (PageFailure,pypdfium2.PdfiumError):return remaining,excluded,None
+    try:
+        width,height=raster.size;unknown=[]
+        for rect in remaining:
+            bounds=tuple(max(0,min(width if i%2==0 else height,round(v*(width if i%2==0 else height)))) for i,v in enumerate(rect))
+            if bounds[2]<=bounds[0] or bounds[3]<=bounds[1]:unknown.append(rect);continue
+            crop=raster.crop(bounds)
+            try:
+                w,h=crop.size;corners={crop.getpixel(point) for point in ((0,0),(w-1,0),(0,h-1),(w-1,h-1))}
+                if len(corners)==1:
+                    draw=ImageDraw.Draw(crop);background=next(iter(corners))
+                    for a,b,c,d in native_boxes:
+                        if a<rect[2] and c>rect[0] and b<rect[3] and d>rect[1]:
+                            # A source glyph and a resampled image may fall
+                            # on adjacent device pixels at300dpi. Cover that
+                            # one-pixel quantization fringe, not a whole line
+                            # or table that might contain unread scan text.
+                            draw.rectangle([a*width-bounds[0]-1,b*height-bounds[1]-1,c*width-bounds[0]+1,d*height-bounds[1]+1],fill=background)
+                uniform=all(a==b for a,b in crop.getextrema())
+            finally:crop.close()
+            (excluded if uniform else unknown).append(rect)
+        prepared=raster if unknown else None
+        if prepared is not None:raster=None
+        return unknown,excluded,prepared
+    finally:
+        if raster is not None:raster.close()
+
+
 def parse(raw,raw_sha,profile,*,config=None):
-    builder=Builder('pdf',raw_sha,{**profile,'pdf_pipeline':'guarded-native-local-ocr-v2'});partial=False;unsupported=False;ocr_pages=0
+    builder=Builder('pdf',raw_sha,{**profile,'pdf_pipeline':'guarded-native-local-ocr-v3'});partial=False;unsupported=False;ocr_pages=0
     # Geometric candidates are not an exhaustive semantic layout detector.
     # Disclose the table boundary even when no supported grid was found;
     # discovered non-grid instances still carry their own partial coverage.
@@ -55,7 +101,6 @@ def parse(raw,raw_sha,profile,*,config=None):
                 base={'page':number,'page_width':page.width,'page_height':page.height,'rotation':original.rotation,'method':'native'}
                 chars=page.chars
                 unreliable=any('(cid:' in str(char.get('text','')) or '\ufffd' in str(char.get('text','')) for char in chars)
-                need_ocr=bool(page.images) or unreliable or (not chars and bool(page.curves))
                 ready=[];events=[]
                 for found in page.find_tables():
                     values=grid(found)
@@ -68,21 +113,52 @@ def parse(raw,raw_sha,profile,*,config=None):
                     if not line['text'].strip():continue
                     if '(cid:' in line['text'] or '\ufffd' in line['text']:continue
                     events.append((line['top'],line['x0'],'text',line,None))
+                native_boxes=[box(t.bbox,page) for t in ready]
+                native_boxes.extend(box((v['x0'],v['top'],v['x1'],v['bottom']),page) for _,__,kind,v,___ in events if kind=='text')
+                regions=[box((image['x0'],image['top'],image['x1'],image['bottom']),page) for image in page.images]
+                prepared=None;ocr_deadline=None
+                if regions and native_boxes and not unreliable:
+                    ocr_deadline=time.monotonic()+30
+                    # Grid geometry alone does not prove that a cell's raster
+                    # text is present in its native text layer.
+                    text_boxes=[box((ch['x0'],ch['top'],ch['x1'],ch['bottom']),page) for ch in chars
+                        if str(ch.get('text','')).strip() and ch['x1']>ch['x0'] and ch['bottom']>ch['top']]
+                    regions,excluded,prepared=native_image_regions(decoded,number,page,page.images,text_boxes)
+                    for region in excluded:builder.coverage['units'].append({**base,'kind':'image','bbox':region,'status':'excluded','reason':'像素无未覆盖变化；不作图像语义理解'})
+                need_ocr=bool(regions) or unreliable or (not chars and bool(page.curves))
                 if need_ocr:
                     from .ocr import page_events,PageFailure,component_profile
                     ocr_pages+=1
                     try:
                         if 'ocr' not in builder.profile:builder.profile['ocr']=component_profile(config or {})
                         if ocr_pages>50:raise PageFailure('PDF超过50个需OCR页')
-                        native_boxes=[box(t.bbox,page) for t in ready]
-                        native_boxes.extend(box((v['x0'],v['top'],v['x1'],v['bottom']),page) for _,__,kind,v,___ in events if kind=='text')
-                        regions=[box((image['x0'],image['top'],image['x1'],image['bottom']),page) for image in page.images] if page.images else None
-                        recognized,unit=page_events(decoded,number,page,config or {},native_boxes=native_boxes,regions=regions)
+                        mixed=[];mixed_tables=[]
+                        if not unreliable:
+                            for table in ready:
+                                bounds=box(table.bbox,page)
+                                if not any(bounds[0]<r[2] and bounds[2]>r[0] and bounds[1]<r[3] and bounds[3]>r[1] for r in regions):continue
+                                cells={}
+                                for ri,row in enumerate(table.rows,1):
+                                    for ci,rect in enumerate(row.cells,1):
+                                        cell=page.filter(lambda item,rect=rect:item.get('object_type')!='char' or inside(item,rect))
+                                        cells[(ri,ci)]=[{'text':line['text'],'bbox':box((line['x0'],line['top'],line['x1'],line['bottom']),page)} for line in cell.extract_text_lines(strip=True,return_chars=False) if line['text'].strip()]
+                                first=table.rows[0].cells
+                                mixed.append({'bbox':bounds,'xs':[box(rect,page)[0] for rect in first]+[box(first[-1],page)[2]],
+                                    'ys':[box(row.cells[0],page)[1] for row in table.rows]+[box(table.rows[-1].cells[0],page)[3]],'cells':cells})
+                                mixed_tables.append(table)
+                        dedup=native_boxes
+                        if mixed_tables:
+                            dedup=[box(t.bbox,page) for t in ready if t not in mixed_tables]
+                            dedup.extend(box((ch['x0'],ch['top'],ch['x1'],ch['bottom']),page) for ch in chars if str(ch.get('text','')).strip())
+                        recognized,unit=page_events(decoded,number,page,config or {},native_boxes=dedup,regions=regions if not unreliable else None,prepared_image=prepared,deadline=ocr_deadline,native_tables=mixed)
+                        if mixed_tables:events=[event for event in events if event[2]!='table' or event[3] not in mixed_tables]
                         events.extend((y*page.height+page.bbox[1],x*page.width+page.bbox[0],kind,value,values) for y,x,kind,value,values in recognized)
                         builder.coverage['units'].append(unit)
                     except PageFailure as exc:
                         partial=True;builder.coverage['errors'].append({'page':number,'method':'ocr','reason':str(exc),'region':'uncovered'})
                         builder.coverage['units'].append({**base,'method':'ocr','status':'failed','reason':str(exc)})
+                    finally:
+                        if prepared is not None:prepared.close()
                 else:builder.coverage['units'].append({**base,'status':'ready' if chars or ready else 'empty'})
                 for _,__,kind,value,values in sorted(events,key=lambda event:(event[0],event[1])):
                     if kind=='ocr-text':builder.add(value['text'],value['location'])

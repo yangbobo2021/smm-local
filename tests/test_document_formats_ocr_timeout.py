@@ -28,7 +28,13 @@ def material(key, native):
     text = key + ' OCR TIMEOUT';draw = ImageDraw.Draw(image)
     assert draw.textbbox((0, 0), text, font=font)[2] < 560
     draw.text((25, 105), text, font=font, fill='black')
-    canvas.drawImage(ImageReader(image), 0, 0, width=144, height=72);canvas.showPage();canvas.save()
+    canvas.drawImage(ImageReader(image), 0, 0, width=144, height=72)
+    if native:
+        # The scanned page itself has usable native content, so this reaches
+        # the preflight-raster/reused-image deadline path, not only a native
+        # preceding page followed by an otherwise pure scan.
+        canvas.setFont('Helvetica',9);canvas.drawString(8,60,key+'HEADER')
+    canvas.showPage();canvas.save()
     return stream.getvalue(), text
 
 
@@ -82,6 +88,11 @@ def test_real_page_timeout_preserves_native_content_and_saved_capture_retry(tmp_
         assert call['error'] == 'TimeoutExpired' and call['actual_returncode'] == -9
         assert call['child']['token'] == token and call['child']['stopped_status'] == psutil.STATUS_STOPPED
         assert 25 < call['timeout'] <= 30
+        page_budget=call['page_budget']
+        assert page_budget['deadline']==page_budget['started']+30
+        assert page_budget['prepared_image_supplied']==item['native']
+        if item['native']:
+            assert page_budget['prepared_image_reused'] and page_budget['outer_deadline']==page_budget['deadline']
         assert call['timeout'] - .3 <= call['finished_at'] - call['started_at'] <= call['timeout'] + 3
         assert call['started_at'] <= call['child']['stopped_at'] < call['finished_at']
         try:
@@ -92,6 +103,9 @@ def test_real_page_timeout_preserves_native_content_and_saved_capture_retry(tmp_
             assert row['latest_attempt']['status'] == 'partial' and (row['version'], row['processing_version']) == (1, 1)
             value = snapshot(row, item['raw'])['text']
             assert key + 'NATIVE' in value['text'] and normalized(item['ocr_text']) not in normalized(value['text'])
+            assert value['text'].count(key+'HEADER')==1
+            header=value['text'].index(key+'HEADER')
+            assert any(loc['start']<=header<loc['end'] and loc['page']==2 and loc['method']=='native' for loc in value['locations'])
             assert any(e['page'] == 2 and '30' in e['reason'] for e in value['coverage']['errors'])
         else:
             assert row['latest_attempt']['status'] == 'failed' and row['published_snapshot'] is None

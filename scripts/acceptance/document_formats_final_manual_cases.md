@@ -259,15 +259,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_uploads.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_uploads.py`、`tests/test_document_formats_upload_obsolete_ui.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC1/creator-web-native-upload
 
-操作与输入：On each creator, actually create ordinary/global projects from empty state; ordinary uses real file chooser, global uses real DataTransfer drop. Upload every format, wait for actual source API terminal status and rendered document-specific UI. Capture selected/drop events, request/response bytes by SHA, complete truth and PNG/trace. Verify each distinct document belongs only to selected project, V/P1 ready and original hash matches frozen input; every rendered status/details corresponds to its actual ID/CID/AID. Files are captured/processing until ready, never claim searchable merely on upload receipt. Read every document by project via real HTTP and compare independent content/table/raw truth; browser search/table/download are separate TC. 在各项目第一轮三份发布后，以相同显示名再次选择或拖入三份不同原件；逐全部新旧目标检查独立身份、完整项目ID集合、旧正文/全表/原件/版本/捕获与处理状态保持。同项目列表全集必须恰为六份，另一个未关联项目搜索不得召回本份；不能仅筛选自身ID后忽略错误跨项目命中。所有原文/table/original-info等实际读取面分别核独立完整origin、V/P/格式/原SHA。失败分支在Playwright仍运行时保留截图/trace并记录清理是否完成。 对每份核实际uploads begin项目/身份/SHA/长度、全部原始分块序号/边界/摘要及commit；控制真实后台任务在合法捕获后暂候，逐全部目标核发布前V/P0、无published/原件ref、UI pending/processing且不声称ready，解除屏障后正常处理。后台调度屏障只影响合成测试的开始时机，不替换解析/结果或响应。检查失败取证与观察器正负自检；保留所有已存在目标的完整适用状态。 在普通/全局项目刚选中尚无资料时核网页列表ID全集为空；每轮处理屏障内与发布后从全部真实DOM行提取ID，要求完整集合、数量与唯一性严格等于该项目本轮累积的上传收据ID，不筛除外项目或重复行。第二轮新资料仍pending/processing时逐第一轮旧资料核完整状态/详情及独立全文、全表、原件仍可读取。两项目均完成后再次切换并分别核六份完整网页ID，禁止残留另一项目。
+操作与输入：On each creator, actually create ordinary/global projects from empty state; ordinary uses real file chooser, global uses real DataTransfer drop. Upload every format, wait for actual source API terminal status and rendered document-specific UI. Capture selected/drop events, request/response bytes by SHA, complete truth and PNG/trace. Verify each distinct document belongs only to selected project, V/P1 ready and original hash matches frozen input; every rendered status/details corresponds to its actual ID/CID/AID. Files are captured/processing until ready, never claim searchable merely on upload receipt. Read every document by project via real HTTP and compare independent content/table/raw truth; browser search/table/download are separate TC. 在各项目第一轮三份发布后，以相同显示名再次选择或拖入三份不同原件；逐全部新旧目标检查独立身份、完整项目ID集合、旧正文/全表/原件/版本/捕获与处理状态保持。同项目列表全集必须恰为六份，另一个未关联项目搜索不得召回本份；不能仅筛选自身ID后忽略错误跨项目命中。所有原文/table/original-info等实际读取面分别核独立完整origin、V/P/格式/原SHA。失败分支在Playwright仍运行时保留截图/trace并记录清理是否完成。 对每份核实际uploads begin项目/身份/SHA/长度、全部原始分块序号/边界/摘要及commit；控制真实后台任务在合法捕获后暂候，逐全部目标核发布前V/P0、无published/原件ref、UI pending/processing且不声称ready，解除屏障后正常处理。后台调度屏障只影响合成测试的开始时机，不替换解析/结果或响应。检查失败取证与观察器正负自检；保留所有已存在目标的完整适用状态。 在普通/全局项目刚选中尚无资料时核网页列表ID全集为空；每轮处理屏障内与发布后从全部真实DOM行提取ID，要求完整集合、数量与唯一性严格等于该项目本轮累积的上传收据ID，不筛除外项目或重复行。第二轮新资料仍pending/processing时逐第一轮旧资料核完整状态/详情及独立全文、全表、原件仍可读取。两项目均完成后再次切换并分别核六份完整网页ID，禁止残留另一项目。 另在两端真实浏览器批传两个Word并持住真实后台处理；分别移除批次首项/第二项，随后放开其仍合法同批资料，再选择新文件上传；保留独立旧已发布对照。
 
-预期与完整观察：[SC1/creator-web-native-upload] Both UI input paths successfully enter creator-native chunk upload and processing for all twelve targets per creator. Current file format, processing status and V/P, published snapshot and latest candidate/retry information are discoverable; previous targets remain unchanged. Same-name files retain separate identities; Local projects remain default-off for Hub document sync. Existing TXT behavior remains covered by compatibility tests. 每端分别保存普通/全局项目上传完成画面，应可见所选项目、各自三份文件名/格式、真实处理状态与版本；保存实际选择/拖入和分块请求轨迹，HTTP逐份核独立正文/表格/原件真值。 同项目第二轮同名上传保留第一轮全部三份原件及资格，不按项目/名称覆盖，也不因第一次新上传改变旧表、处理版本或来源身份。 列表不能漏非首份、重复某份或串入其他项目；待处理阶段不清除或改写已发布旧资料的真实状态和读取资格。
+预期与完整观察：[SC1/creator-web-native-upload] Both UI input paths successfully enter creator-native chunk upload and processing for all twelve targets per creator. Current file format, processing status and V/P, published snapshot and latest candidate/retry information are discoverable; previous targets remain unchanged. Same-name files retain separate identities; Local projects remain default-off for Hub document sync. Existing TXT behavior remains covered by compatibility tests. 每端分别保存普通/全局项目上传完成画面，应可见所选项目、各自三份文件名/格式、真实处理状态与版本；保存实际选择/拖入和分块请求轨迹，HTTP逐份核独立正文/表格/原件真值。 同项目第二轮同名上传保留第一轮全部三份原件及资格，不按项目/名称覆盖，也不因第一次新上传改变旧表、处理版本或来源身份。 列表不能漏非首份、重复某份或串入其他项目；待处理阶段不清除或改写已发布旧资料的真实状态和读取资格。 移除项显示等价终态或退出结果行；合法同批任务保持原CID/AID并可完成，上传控件重新可用且新上传成功，全部原文/表/原件及旧对照保持。观察器须反控pending/processing/publishing/成功搭配删除detail，接受等价移除文案与行消失。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 
@@ -319,15 +319,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_xlsx.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_xlsx.py`、`tests/test_document_formats_review_boundaries.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC3/xlsx-cells
 
-操作与输入：经公开来源API刷新两文件；对每类含有效检索词的字符串、数值、布尔、错误、日期、缓存/无缓存公式逐格查询，核各自文档及源sheet/A1定位。空字符串公式无有效检索词，只核结构/缓存不虚构可检索词。对更新样本真实改动全部三个表的非首格并重新refresh，重搜新ref再逐全部坐标/类型/新值核验，同时核另一资料旧ref及原件不变。
+操作与输入：经公开来源API刷新两文件；对每类含有效检索词的字符串、数值、布尔、错误、日期、缓存/无缓存公式逐格查询，核各自文档及源sheet/A1定位。空字符串公式无有效检索词，只核结构/缓存不虚构可检索词。对更新样本真实改动全部三个表的非首格并重新refresh，重搜新ref再逐全部坐标/类型/新值核验，同时核另一资料旧ref及原件不变。 另用两份独立XLSX显式声明空白A1:C2合并、仅D5有独立锚点；无A1值节点，保留真实稀疏语义。
 
-预期与完整观察：[SC3/xlsx-cells] 两份身份独立，全部三个表和实际单元格集合/唯一性、坐标、类型、隐藏状态、合并跨度逐项与独立真值相同；更新后无另一格或表混用，原字节与mtime保持。 仅索引string，或首次全量正确但后续仅刷新首表首格的错误实现必须失败；原件下载及源SHA/mtime分别按更新前和明确写入新源后的独立基准核对。
+预期与完整观察：[SC3/xlsx-cells] 两份身份独立，全部三个表和实际单元格集合/唯一性、坐标、类型、隐藏状态、合并跨度逐项与独立真值相同；更新后无另一格或表混用，原字节与mtime保持。 仅索引string，或首次全量正确但后续仅刷新首表首格的错误实现必须失败；原件下载及源SHA/mtime分别按更新前和明确写入新源后的独立基准核对。 按独立源范围核空白合并仍可从表结构恢复，非空值恰一次且坐标唯一，不要求填满空白矩形或指定唯一编码。
 
 ### SC3/xlsx-formulas
 
@@ -349,15 +349,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_pdf_mixed.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_pdf_mixed.py`、`tests/test_document_formats_review_boundaries.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC4/pdf-mixed-regions
 
-操作与输入：通过实际配置CLI与公开来源API采集两份PDF；逐份按项目搜索、扩读完整内容；按独立真值核全文CER≤1%、每页原生页眉唯一、原生与OCR方法及页/区域、全部表格与格值/坐标/跨度/首内容行上下文，并逐格项目搜索核对应位置。实际下载保存原件核字节/SHA/mtime；查询阶段禁止源文件读取且观察器事件不增加。检查每份实际OCR输入/输出均来自已通过guard的该源，只发生在混合页且输入已遮住原生页眉，纯原生第三页没有OCR。 在read全部文字/表定位、table视图及全部单元格、每次search命中位置分别核对应页真实宽高；用仅后续页宽或高改错、两观察面同错的拒错自检验证。观察器在finally/测试teardown复制原events、每次实际输入PNG、stdout TSV及stderr到持久证据目录，即使业务断言失败也保存；同次自检日志/输入输出也保留。
+操作与输入：通过实际配置CLI与公开来源API采集两份PDF；逐份按项目搜索、扩读完整内容；按独立真值核全文CER≤1%、每页原生页眉唯一、原生与OCR方法及页/区域、全部表格与格值/坐标/跨度/首内容行上下文，并逐格项目搜索核对应位置。实际下载保存原件核字节/SHA/mtime；查询阶段禁止源文件读取且观察器事件不增加。检查每份实际OCR输入/输出均来自已通过guard的该源，只发生在混合页且输入已遮住原生页眉，纯原生第三页没有OCR。 在read全部文字/表定位、table视图及全部单元格、每次search命中位置分别核对应页真实宽高；用仅后续页宽或高改错、两观察面同错的拒错自检验证。观察器在finally/测试teardown复制原events、每次实际输入PNG、stdout TSV及stderr到持久证据目录，即使业务断言失败也保存；同次自检日志/输入输出也保留。 另核两份单页2×2闭合原生网格，表头原生、下一行两格为清晰扫描值；独立冻结表头/值、整页原件和实际本地OCR。
 
-预期与完整观察：[SC4/pdf-mixed-regions] 两份均完整ready、无错误，页序与表内行优先顺序匹配独立源；原生页眉不重复且框位正确、扫描正文与两张分离表均保留，不将OCR平铺文字冒充结构；三张表ID唯一、行列/全部格值/框及读取/检索对应。CER≤1%，关键锚点和金额逐格精确；每个OCR正文非空白码点被正确页/区域定位覆盖；原件与mtime不变，查询读取零回源/新OCR，纯原生页无OCR。 每个返回位置的page_width/page_height均匹配独立源页面尺寸，不能仅比例框正确；早停也保留实际OCR调用和guard原件。
+预期与完整观察：[SC4/pdf-mixed-regions] 两份均完整ready、无错误，页序与表内行优先顺序匹配独立源；原生页眉不重复且框位正确、扫描正文与两张分离表均保留，不将OCR平铺文字冒充结构；三张表ID唯一、行列/全部格值/框及读取/检索对应。CER≤1%，关键锚点和金额逐格精确；每个OCR正文非空白码点被正确页/区域定位覆盖；原件与mtime不变，查询读取零回源/新OCR，纯原生页无OCR。 每个返回位置的page_width/page_height均匹配独立源页面尺寸，不能仅比例框正确；早停也保留实际OCR调用和guard原件。 单一2×2结构保留全部四格，heading/表头native、扫描值ocr，各词恰一次且行优先次序正确；不以整表框抹掉扫描格或重OCR原生表头，原件不变。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 
@@ -367,7 +367,7 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_pdf_native.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_pdf_native.py`、`tests/test_document_formats_review_boundaries.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
@@ -379,9 +379,9 @@
 
 ### SC4/pdf-native-no-ocr
 
-操作与输入：在子进程启动被独立audit禁止/记录且没有配置OCR的环境执行相同原生PDF采集、读取与检索。
+操作与输入：在子进程启动被独立audit禁止/记录且没有配置OCR的环境执行相同原生PDF采集、读取与检索。 另核两份带均匀装饰图且全部正文/表格原生的PDF，以及两份完整扫描底图加可靠完整原生文字层的PDF；不配置OCR且审计禁止其调用。
 
-预期与完整观察：[SC4/pdf-native-no-ocr] 两份完整成功，全部页/表为native、无OCR覆盖或缺失；audit实际启动记录中OCR调用为0，不能吞错后伪报native。
+预期与完整观察：[SC4/pdf-native-no-ocr] 两份完整成功，全部页/表为native、无OCR覆盖或缺失；audit实际启动记录中OCR调用为0，不能吞错后伪报native。 均完整ready且原生正文/全部格值/次序和原件准确，无OCR启动/探测；不因无未覆盖文字的图片产生依赖缺失或partial。
 
 ### SC4/pdf-native-grid
 
@@ -559,15 +559,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_upload_restart.py`、`tests/test_document_formats_upload_restart_c1.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_upload_restart.py`、`tests/test_document_formats_upload_restart_c1.py`、`tests/test_document_formats_managed_acceptance.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC7/managed-restart
 
-操作与输入：四份各先传一块，正常停止实际服务并确认进程/监听退出；重启同档案，按原submission/binding开始，核相同upload_id与准确已收块，再补剩余块。commit写入真实等待CID/AID，后台在屏障暂停，逐四份核V/P0、pending、published=null和无原件资格；停止实际服务并移除管理副本路径，保留已捕获raw。去掉屏障、重启同档案，逐四份等待真实处理完成，核原CID/AID不变、首次V/P1、独立正文及所有表/原件SHA，各自普通/全局项目准确。再次提交同upload恢复回执，核相同document_id/CID/AID与当前ready状态，且无重复资料；正常重启完成档案，旧有效refs仍可精确读回，查询不回源或重新处理。保存实际请求、stdout/stderr、启动PID/创建时间/清理以及原件下载。 每个项目两份不同正文/表格/原SHA但相同显示名，逐项目核全部ID集合恰为自己的两份；对每一目标核错项目不召回、实际原件逐字下载与完整独立表格行列跨度，防只首目标/同错。 逐每端两项目各两目标保留未commit半传续传、合法pending捕获恢复；每次列表核长度/唯一ID/项目全集，读独立完整源文字、规定正文顺序、全表全部单元并冻结重启前后完整结果，下载原SHA。另实际发布partial/empty-success/ready旧版本，停止后带真实等待屏障启动，给每个ready目标提交不同新CID；核旧发布+pending共存，真实再停启仍持屏障且删除/拒绝源路径，旧ref完整文本/表/原件保持。解除等待后仅合法新候选成套发布，旧ref拒绝，partial/empty仍保持；再次真实稳定重启逐份原ref内容不变且零解析、无源打开。旧text/table/original-info/download拒绝逐请求完整业务状态不变；最终稳定重启和读取启用真实禁止处理/子进程守卫，先核全程无事件再以独立正负控制确认守卫有效。空文档按已有original-info/原件契约及text_length=0验证，不制造无效的[0,0)正文请求。 所有前置状态在每次重启均核latest_attempt保留：未变partial/empty及初始ready整项与重启前逐字段相同；replacement在等待重启、恢复完成及稳定重启均核原提交回执的CID/AID、冻结config_revision、created_at保持，终态只允许原pending转ready并写finished_at，发布CID必须是同一原候选。DOCX正文source-defined全部12单元从首段title起顺序正确；移首段、交换、重复、遗漏或多字均拒绝。 原始四DOCX首次pending亦在屏障下冻结完整latest_attempt，独立核默认config_revision=0及非空created_at；恢复及稳定重启核CID/AID/config_revision/created_at逐字段保留，正文profile配置同为0；新增状态矩阵为配置1，不能代替默认配置0的核对。
+操作与输入：四份各先传一块，正常停止实际服务并确认进程/监听退出；重启同档案，按原submission/binding开始，核相同upload_id与准确已收块，再补剩余块。commit写入真实等待CID/AID，后台在屏障暂停，逐四份核V/P0、pending、published=null和无原件资格；停止实际服务并移除管理副本路径，保留已捕获raw。去掉屏障、重启同档案，逐四份等待真实处理完成，核原CID/AID不变、首次V/P1、独立正文及所有表/原件SHA，各自普通/全局项目准确。再次提交同upload恢复回执，核相同document_id/CID/AID与当前ready状态，且无重复资料；正常重启完成档案，旧有效refs仍可精确读回，查询不回源或重新处理。保存实际请求、stdout/stderr、启动PID/创建时间/清理以及原件下载。 每个项目两份不同正文/表格/原SHA但相同显示名，逐项目核全部ID集合恰为自己的两份；对每一目标核错项目不召回、实际原件逐字下载与完整独立表格行列跨度，防只首目标/同错。 逐每端两项目各两目标保留未commit半传续传、合法pending捕获恢复；每次列表核长度/唯一ID/项目全集，读独立完整源文字、规定正文顺序、全表全部单元并冻结重启前后完整结果，下载原SHA。另实际发布partial/empty-success/ready旧版本，停止后带真实等待屏障启动，给每个ready目标提交不同新CID；核旧发布+pending共存，真实再停启仍持屏障且删除/拒绝源路径，旧ref完整文本/表/原件保持。解除等待后仅合法新候选成套发布，旧ref拒绝，partial/empty仍保持；再次真实稳定重启逐份原ref内容不变且零解析、无源打开。旧text/table/original-info/download拒绝逐请求完整业务状态不变；最终稳定重启和读取启用真实禁止处理/子进程守卫，先核全程无事件再以独立正负控制确认守卫有效。空文档按已有original-info/原件契约及text_length=0验证，不制造无效的[0,0)正文请求。 所有前置状态在每次重启均核latest_attempt保留：未变partial/empty及初始ready整项与重启前逐字段相同；replacement在等待重启、恢复完成及稳定重启均核原提交回执的CID/AID、冻结config_revision、created_at保持，终态只允许原pending转ready并写finished_at，发布CID必须是同一原候选。DOCX正文source-defined全部12单元从首段title起顺序正确；移首段、交换、重复、遗漏或多字均拒绝。 原始四DOCX首次pending亦在屏障下冻结完整latest_attempt，独立核默认config_revision=0及非空created_at；恢复及稳定重启核CID/AID/config_revision/created_at逐字段保留，正文profile配置同为0；新增状态矩阵为配置1，不能代替默认配置0的核对。 另对两端真实HTTP进程在原字节commit后但领域登记前、领域事务落盘但accept记账前、accept后响应前分别按实际PID/ctime/argv核身份并hard kill；不启动内容处理伪造结果。
 
-预期与完整观察：[SC7/managed-restart] 未commit传输可恢复确切块位置，不把重启当成功或重做新资料；已合法捕获且仍有授权的等待任务由创建端启动后从保存字节续办，不能永远pending或打开已删除副本/外部路径。丢失或重放提交回执不会增加资料、改CID/AID或把已ready报告为未处理；完成后普通重启不重解析已发布资料，旧有效ref和原件维持。只涵盖等待状态，不以本例认领正在运行任务终止/恢复、全部异常预算/资源/恶意输入、HTTP TLS、浏览器或E/H/X。 全部适用目标而非首个正确；partial/empty/旧发布加pending均能重启保留，同一原件文本与表格前后逐字逐结构相同，待办不丢且不得借源路径重扫。
+预期与完整观察：[SC7/managed-restart] 未commit传输可恢复确切块位置，不把重启当成功或重做新资料；已合法捕获且仍有授权的等待任务由创建端启动后从保存字节续办，不能永远pending或打开已删除副本/外部路径。丢失或重放提交回执不会增加资料、改CID/AID或把已ready报告为未处理；完成后普通重启不重解析已发布资料，旧有效ref和原件维持。只涵盖等待状态，不以本例认领正在运行任务终止/恢复、全部异常预算/资源/恶意输入、HTTP TLS、浏览器或E/H/X。 全部适用目标而非首个正确；partial/empty/旧发布加pending均能重启保留，同一原件文本与表格前后逐字逐结构相同，待办不丢且不得借源路径重扫。 领域未登记的原件可随pending身份TTL回收且不造资料；领域已落盘的CID/原件与队列独立保留，重启可发布并完整读取，过期pending nonce仍拒绝；已经accept的当前回执可幂等恢复，旧独立对照不丢。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 
@@ -1623,15 +1623,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_transfer_expiry.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_transfer_expiry.py`、`tests/test_document_formats_managed_acceptance.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC10/raw-expiry-admission
 
-操作与输入：先在独立字节/声明真值等于256MiB时请求另一有效原件，确认超量拒绝；构造过期输入后，以新提交身份按真实准入入口触发回收并接收两个原本被旧错误长度承诺约束的有效小原件预约。
+操作与输入：先在独立字节/声明真值等于256MiB时请求另一有效原件，确认超量拒绝；构造过期输入后，以新提交身份按真实准入入口触发回收并接收两个原本被旧错误长度承诺约束的有效小原件预约。 另在两端两个项目中真实完成原件字节校验后，公开移除更新目标使第二次领域校验拒绝，核无新CID/提交回执；真实新准入触发回收。
 
-预期与完整观察：[SC10/raw-expiry-admission] 过期未commit承诺及无其它用途的字节可释放，不再永久堵死容量或让旧错误长度阻断新合法提交；已有内容/任务版本没有被改写。
+预期与完整观察：[SC10/raw-expiry-admission] 过期未commit承诺及无其它用途的字节可释放，不再永久堵死容量或让旧错误长度阻断新合法提交；已有内容/任务版本没有被改写。 字节commit不等于永久领域接受；被拒绝的独占原件不永久占容量；合法已发布/失败候选/共享活跃提交仍受各自授权保护。
 
 ### SC10/raw-expiry-shared-current
 
@@ -1845,15 +1845,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_guard_channels.py`、`tests/test_document_formats_platform.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_guard_channels.py`、`tests/test_document_formats_platform.py`、`tests/test_document_formats_live_json.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC12/platform-runtime-controls
 
-操作与输入：分别对parent/独立子进程执行原生和标准库fallback socketpair收发与asyncio启动，随后尝试业务socket.connect和create_connection（包括loopback）并要求阻断；保留实际非ASCII stdout/stderr字节。真实Local/Hub进程经任务nonce/档案/owner/命令/允许解释器与实际父子链登记身份，拒绝另一档案/nonce/非后代PID及变更身份；正常停止验证自己的服务进程、启动进程和端口退出，外来控制进程仍活着。对POSIX区分大小写和Windows normcase/可适用命名空间作独立已知控制，不用解析实际来源来补结果。失败时finally收集诊断和清理，不掩盖原异常。
+操作与输入：分别对parent/独立子进程执行原生和标准库fallback socketpair收发与asyncio启动，随后尝试业务socket.connect和create_connection（包括loopback）并要求阻断；保留实际非ASCII stdout/stderr字节。真实Local/Hub进程经任务nonce/档案/owner/命令/允许解释器与实际父子链登记身份，拒绝另一档案/nonce/非后代PID及变更身份；正常停止验证自己的服务进程、启动进程和端口退出，外来控制进程仍活着。对POSIX区分大小写和Windows normcase/可适用命名空间作独立已知控制，不用解析实际来源来补结果。失败时finally收集诊断和清理，不掩盖原异常。 Windows对状态快照用实际普通持有reader/共享删除reader/持续deny-read控制；真实初次创建、同路径原子替换及旧handle/新路径各字节独立核。状态读前后仍核原PID/ctime与原截止时间。
 
-预期与完整观察：[SC12/platform-runtime-controls] 合法标准库内部通信及实际服务可用；业务联网仍被拦截，源/处理观察限制不减弱；真实服务允许合法平台启动器差异但不接纳外来PID，停止仅针对本任务已核身份，源文件不改且外来控制不被杀；UTF-8日志完整可读。缺环境明确未验证，不据此认领SMM文档业务、普通用户、服务或完整E/H/X。
+预期与完整观察：[SC12/platform-runtime-controls] 合法标准库内部通信及实际服务可用；业务联网仍被拦截，源/处理观察限制不减弱；真实服务允许合法平台启动器差异但不接纳外来PID，停止仅针对本任务已核身份，源文件不改且外来控制不被杀；UTF-8日志完整可读。缺环境明确未验证，不据此认领SMM文档业务、普通用户、服务或完整E/H/X。 新lease写入与共享reader重叠时不制造监督失败；不共享删除的reader与持续拒读仍失败，不降ACL、不吞未知Winerror或重置任务预算；完整LocalService服务另由H4/H5实测。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 

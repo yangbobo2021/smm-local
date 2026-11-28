@@ -1,0 +1,352 @@
+{
+  "schema": "smm-008-review-boundaries-component-evidence-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "component_evidence_final_platform_and_native_judgment_pending",
+  "spec_sha256": "99f0acc008f5be8201c12ff1a620457a17e4e79754131b23e829f76f38fa7986",
+  "merge_authorized": false,
+  "scope": "Four clean-context review findings, hybrid native-grid/raster cells, paired Windows live-state reader/writer and observer inheritance. These component runs are not final E/H/X or delivery passes.",
+  "runs": {
+    "review-format-boundaries-green-v4": {
+      "exit_code": 0,
+      "seconds": 14.84548807144165,
+      "counts": {
+        "tests": 39,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "29ee2e38bc4448694fb3f32c9b09894e0f26afe9e9bc1e3431c4fa63a2a6145c",
+      "process_sha256": "6857cabdefde3e3d6bc02f258d2859783647e59ec235938a2ed741f3416cbbe6",
+      "private_originals": ".acceptance-local/008/completion-20261128/review-format-boundaries-green-v4"
+    },
+    "review-ocr-deadline-regression-v1": {
+      "exit_code": 0,
+      "seconds": 126.12210202217102,
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "0f563e3a05e4e862e02d25135e7091f668bffb85511f926f7a489b0cb1519fde",
+      "process_sha256": "4349eb4cd6a298f889bb15d06774a48c40b5ba9e81ff54b365d7391c976dfff0",
+      "private_originals": ".acceptance-local/008/completion-20261128/review-ocr-deadline-regression-v1"
+    },
+    "obsolete-upload-ui-green-v2": {
+      "exit_code": 0,
+      "seconds": 14.563674211502075,
+      "counts": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "ec8daf7c643c4eff93190852f82ee7ab4a6bec293ad897ed71fa8d4bb97515c0",
+      "process_sha256": "695849d6483d182ff3aa36eb7e65eda43ce1bd0378b114ad1ee5551d95873c32",
+      "private_originals": ".acceptance-local/008/completion-20261128/obsolete-upload-ui-green-v2"
+    },
+    "managed-raw-domain-green-v1": {
+      "exit_code": 0,
+      "seconds": 9.743486404418945,
+      "counts": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "0da8ca7d59812f723c5fc6cd181b01dca6f830ffa892067a704d8cd8f3991e66",
+      "process_sha256": "91cd360da02d9df5c704583285c90f92c0f783c7860805be28ae8626bf7469b4",
+      "private_originals": ".acceptance-local/008/completion-20261128/managed-raw-domain-green-v1"
+    },
+    "managed-raw-hard-exit-green-v3": {
+      "exit_code": 0,
+      "seconds": 20.416996955871582,
+      "counts": {
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "10f804664ef54ac78866bacb61c60cf9cafdca29b2c1f92729505bc8113617c9",
+      "process_sha256": "d79edabdc35e19cf6d784b7cca1354f78ce311609d70f88dadb93f5b73f165f3",
+      "private_originals": ".acceptance-local/008/completion-20261128/managed-raw-hard-exit-green-v3"
+    },
+    "live-json-lease-posix-v3": {
+      "exit_code": 0,
+      "seconds": 1.079103946685791,
+      "counts": {
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 3
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "54292d48ee4499cf85296c3313e97a00d292ce4cfa17d3b1bf7b2ab6543ac0ac",
+      "process_sha256": "a6b6a1833a57d2f9119e43d02c1ff07adea9362ed13b4b9121e25752f7eac900",
+      "private_originals": ".acceptance-local/008/completion-20261128/live-json-lease-posix-v3"
+    },
+    "watchdog-observer-deadline-v2": {
+      "exit_code": 0,
+      "seconds": 327.6991558074951,
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "0f48e87fd7aae02342d942fddce389c805114c76134b5e71d44aa1837124c6f0",
+      "process_sha256": "2d00328cf6135b0ce1f598b1e37cb7e391dea19c51151d8efa76e0e25a63d911",
+      "private_originals": ".acceptance-local/008/completion-20261128/watchdog-observer-deadline-v2"
+    },
+    "windows-live-reader-v2": {
+      "exit_code": 0,
+      "counts": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "original_zip_sha256": "6c2a7315f980b397df8bd52aa8c06e4cfd204f9721d7949cdcb619742fe614cd",
+      "source_zip_sha256": "7970acbd646c1da8ff6cf62d06e84fe8ae01120b3994313d0299ee0745c34a29",
+      "identity_scope": "Home VM76 verified, elevated SSH component only, not LocalService H1-H5",
+      "private_originals": ".acceptance-local/008/completion-20261128/windows-live-reader-v2/result.zip"
+    },
+    "review-ocr-preflight-deadline-v2": {
+      "exit_code": 0,
+      "seconds": 126.47461485862732,
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "source_binding_equal": true,
+      "junit_sha256": "ceac19701f17f40340847ea8290c372e30852c5b1fad0de961190986ac402e0d",
+      "process_sha256": "da7c131d39f9dff798818f128882e76cc1c6689b47526dee3838c3e0698ada41",
+      "private_originals": ".acceptance-local/008/completion-20261128/review-ocr-preflight-deadline-v2",
+      "scope": "Native header on the OCR page exercises prepared-image reuse and the original outer page deadline. Later test-only caller-frame release line awaits final carrier."
+    }
+  },
+  "independent_reviews": {
+    "pr43-frozen-code-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/pr43-frozen-code-review-v1.md",
+          "sha256": "6f538e821d72323dbdf66cd3439fd00ccf070f262a016cb0e908725925b08b62"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/pr43-frozen-code-review-v1.json",
+          "sha256": "801e9041d979903e48e600fef838b39588664585210c96f6a6f5e6b52ea80b61"
+        }
+      }
+    },
+    "managed-raw-domain-execution-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/managed-raw-domain-execution-review-v1.md",
+          "sha256": "8202bcbde1c5b1d06c9d28d8c2fa895216b2485ab7d9a74ddb19645467bf6d3b"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/managed-raw-domain-execution-review-v1.json",
+          "sha256": "895350e41d3d9aa9555c5a13432ab42a41b69ee1760a790ad5e50d29fd5373b0"
+        }
+      }
+    },
+    "managed-raw-hard-exit-failure-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/managed-raw-hard-exit-failure-review-v1.md",
+          "sha256": "ad13c0efa4466b283677ebf8e474433414f9e4380cdaebe81de2a3a852019706"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/managed-raw-hard-exit-failure-review-v1.json",
+          "sha256": "f7bc0d03a37fb6e9756c670c4e24dcf45b3c863258802869ceb7b9f0d541a538"
+        }
+      }
+    },
+    "managed-raw-hard-exit-execution-review-v3": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/managed-raw-hard-exit-execution-review-v3.md",
+          "sha256": "fcdb5a9aa930569fe3282c67d43f17133fa586c71d56de4d51b22e5b97f8db95"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/managed-raw-hard-exit-execution-review-v3.json",
+          "sha256": "ec7407f902abc0f83853bd613811a36e00bfe587afa90cb9bcadecc61de7ad02"
+        }
+      }
+    },
+    "review-format-boundaries-candidate-green-review-v4": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/review-format-boundaries-candidate-green-review-v4.md",
+          "sha256": "af4db346255aca1513e063f4bfba2273117b60b2012969d3dc41566731357c9b"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/review-format-boundaries-candidate-green-review-v4.json",
+          "sha256": "55745e4dd627c71d258a09c4c42f41c5b6d7c8caa2a43b3239e6628e515d5bad"
+        }
+      }
+    },
+    "obsolete-upload-ui-candidate-review-v4": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/obsolete-upload-ui-candidate-review-v4.md",
+          "sha256": "aed5044222b6289a7f8358b460035e0d57c823efb11e3c394149f78889d196b1"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/obsolete-upload-ui-candidate-review-v4.json",
+          "sha256": "21558f2bdfe070622c05824bc4d9b47e66abf0d4e71d116e914bb7e02070d56a"
+        }
+      }
+    },
+    "obsolete-upload-ui-green-v2-execution-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/obsolete-upload-ui-green-v2-execution-review-v1.md",
+          "sha256": "c53630da4479e0044f69c546f175702ccdba8932e81640d8981b81df41e2920a"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/obsolete-upload-ui-green-v2-execution-review-v1.json",
+          "sha256": "5b59f6166fc0a7214b69232c0cac56bf631b61af4b5aedbf3a390712eecfda61"
+        }
+      }
+    },
+    "scm-live-reader-failure-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/scm-live-reader-failure-review-v1.md",
+          "sha256": "ba07eec5420391511d56066f5b81c79580bf4126564551a095f474c8063682e3"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/scm-live-reader-failure-review-v1.json",
+          "sha256": "0c6bbb6d5a9dc8124382a3b3fd14f5d1c522c75738f34da75fc80a0198b2adcb"
+        }
+      }
+    },
+    "windows-live-reader-v1-failure-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/windows-live-reader-v1-failure-review-v1.md",
+          "sha256": "944605b40d5c9fb327152e90f10f66674406a44fbea181654e02e4fa54099d98"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/windows-live-reader-v1-failure-review-v1.json",
+          "sha256": "e174a910741a16aea74ba75185e6eb723240045ad369283c835feee4bb789f3a"
+        }
+      }
+    },
+    "watchdog-observer-deadline-candidate-execution-review-v2": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/watchdog-observer-deadline-candidate-execution-review-v2.md",
+          "sha256": "9b3d73f5115cb2ccb10fc5edeea4d37c06cf35ea1b960da8e075da1958d1927f"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/watchdog-observer-deadline-candidate-execution-review-v2.json",
+          "sha256": "aa257f0aeb6acce17364dee8e6792ad6125c07e78b665882d1bb70266f26d5ef"
+        }
+      }
+    },
+    "final-boundary-natural-design-review-v5": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/final-boundary-natural-design-review-v5.md",
+          "sha256": "ce1a4630288c4ffae0ba39cd8b9abe82bddee116edec27484f0aa48d94c0e23d"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/final-boundary-natural-design-review-v5.json",
+          "sha256": "0e1de5c8c545ad910dc8b07b3b1d8224be2284a119cf383a0245b9fa190229b3"
+        }
+      }
+    },
+    "windows-live-reader-v2-execution-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/windows-live-reader-v2-execution-review-v1.md",
+          "sha256": "857ebf1f401a0df5c21dcf07f9bd6a20e92bfa9417871310f0427512d2325035"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/windows-live-reader-v2-execution-review-v1.json",
+          "sha256": "bc67696e3013569914bd05241c1f3c7d3f38e88b78110dd61f01782544a4b55c"
+        }
+      }
+    },
+    "review-ocr-deadline-execution-review-v1": {
+      "status": "available",
+      "files": {
+        "md": {
+          "path": ".acceptance-local/008/completion-20261128/review-ocr-deadline-execution-review-v1.md",
+          "sha256": "f81b2156c3f2284541c85c5880648d48841e8aec0d41b270a13e03e5adcf980e"
+        },
+        "json": {
+          "path": ".acceptance-local/008/completion-20261128/review-ocr-deadline-execution-review-v1.json",
+          "sha256": "ef8548e8b913eb64df578096813618433b94350a540cde066e397179692b74a4"
+        }
+      }
+    },
+    "review-ocr-preflight-deadline-execution-review-v2": {
+      "status": "pending",
+      "files": {}
+    }
+  },
+  "version_policy": "Each run retains its exact before/after bindings and frozen source. Concurrent unrelated source changes are not hidden or relabeled; current final carrier must freeze and rerun.",
+  "confirmed_effects": {
+    "managed_raw": "Byte-only commits no longer grant permanent protection. Domain rejection fences only its nonce; current CIDs and live aliases retain their independent authority. Three actual hard-exit windows have distinct TTL outcomes.",
+    "pdf": "Complete native content with uniform decoration or a complete native layer does not require OCR; hybrid native-header/raster-value grids retain all native/ocr cells in one table within the original deadline.",
+    "xlsx": "An explicitly merged empty range survives as empty structure without fabricated cell values.",
+    "web": "Removed upload outcomes terminate independently, live batch peers finish and the next browser upload works.",
+    "windows": "Original SCM failure remains historical. MoveFileEx cannot be assumed to replace an open destination merely from share-delete. Paired ReplaceFileW lease writer plus share-delete observer passed actual mechanism controls; final actual LocalService ACL/cleanup remains pending."
+  },
+  "failure_history": [
+    "Original format/UI/domain red runs and reviewer opinions remain retained.",
+    "Hard-exit v1 wrongly expected an aged pending nonce to replay; corrected to reject the nonce while preserving domain CIDs. v3 retains original rejection responses.",
+    "Windows reader-only v1 was 1fail8pass; actual shared reader alone was insufficient.",
+    "a485 macOS/Ubuntu ordinary CI failed on inherited observer deadline signature; v1 omitted await_state deadline. Both failures retained; v2 reruns full actual business."
+  ],
+  "final_native_preparation": {
+    "status": "prepared_not_executed",
+    "manual_sha256": "e1eb5799704468fd1113e09d637ed52cf3508e1667c498794572a46bc08506e0",
+    "definitions_sha256": "16154976ac894fc68f2abcd148273bcea3e506391192896b262d6a78cba69633",
+    "original_checks": 145,
+    "unique_cases": 80,
+    "scene_case_entries": 83,
+    "design": "design-final-scN-boundaries-v5",
+    "match": "match-final-scN-boundaries-v6",
+    "scenes": 12,
+    "all_match_coverage": "full",
+    "private_receipt_index": ".acceptance-local/008/completion-20261128/final-native-boundary-v5/rematch-v6-receipts.json",
+    "receipt_index_sha256": "dda5beb8bb69816c5e4a353f297ab669a247927e82c66e1b592ef6d6500036ed"
+  },
+  "package_build": {
+    "status": "build_exit_0",
+    "wheels": {
+      ".acceptance-local/008/completion-20261128/final-package-build-v2/wheels/smm_local-0.4.0-py3-none-any.whl": {
+        "bytes": 212301,
+        "sha256": "55fc672d1db1cd7e5acff958d196ee815ccd0c53ec137a8c8e62ae4095195f43"
+      },
+      ".acceptance-local/008/completion-20261128/final-package-build-v2/wheels/smm_hub-0.4.0-py3-none-any.whl": {
+        "bytes": 203562,
+        "sha256": "51fd70e10477b4a0f5d1285e6098e07d76c8b49fc290629d72813b7e2663bbeb"
+      }
+    }
+  }
+}

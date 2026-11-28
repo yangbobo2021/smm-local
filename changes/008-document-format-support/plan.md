@@ -622,3 +622,28 @@ Windows dc4c普通CI另一失败在shutdown测试打开原子替换中的active.
 全部官方完整密文及可恢复密钥引用持久保全，逐成员SHA/type/length认证并实际打开需复核的全文/表/原件/PNG/trace。单原生attempt总量≤25MiB/64图，用本TC完整有界原件/可读全custody及精确member/trace定位承接，不截断、不只hash/bool。旧结束的冻结源码/临时档案可逐成员无损压缩；已独审的解码提取缓存仅在官方原密文远端重新核SHA/size/UID/0600并保完整manifest、恢复入口及意见后退休，CI私钥不读出或复制。最终逐需求独审与PR复审仍须另完成，用户已授权必要测试修订执行独审，停止点为更新PR #43、不得合并/发布/升级日用服务。
 
 本轮最终冻结提交推送已会触发的同HEAD C1/MIN/E-content/X载体，承接此前已定稿设计与匹配的真实执行；E-lifecycle/H-posix/H-win/具体probe再以workflow_dispatch派发。同HEAD同动作不重复启动一份仅为取得另一trigger event，所有实际run仍逐个核head/job/attempt与源/包/身份；本轮设计之前或其它HEAD的旧CI不能改标。此为触发方式分工，不减少任何场景、平台或业务操作。
+
+### 最终干净上下文复审后的文档边界修复
+
+a485129 的干净上下文 PR Review 又确认四项产品边界，本轮补修仍以原 B2/B3/B5/B7/B9 和 A3/A4/A7/A10 为依据，不改变已确认需求或额度。此前已通过的旧版本/旧组件意见保留其真实适用范围，不能代最终同版验收。
+
+- 网页原件的字节校验与领域登记分开：ManagedDocumentUploads 使用 pending acceptance，仅领域事务完成后 accept；第二次领域检查拒绝时退役本传输身份。领域已落盘的合法 CID、当前失败候选及其他活跃共享上传各自保护原件；中断发生在领域登记前时，未取得资格的独占字节可随 TTL 回收。三真实 hard-kill 窗口分别验两端；过期 pending nonce 仍拒绝，不为恢复而复活旧身份。
+- PDF 先检查显示像素中的未覆盖区域；均匀装饰图或已由可靠原生字符覆盖的底图不探测/启动 OCR。预栅格复用于确有遗漏的 OCR，保留原单页30秒绝对截止。原生网格中有扫描格时复用已有明确网格，只遮原生字符；保留原生表头/扫描格的方法及源顺序，不能把整表框涂白后丢扫描值。该处理仍限现有完整单页矩形网格，未新增图片语义或外部模型。
+- XLSX 显式空白合并保留空 master 与真实跨度，不向空白矩形补值，不重复非空单元格。
+- 两端网页批上传轮询发现资料不再属于原项目列表时，将对应项终止等待；允许显示等价移除说明或移出结果行。同批仍合法资料独立继续，结束后恢复下一次上传。没有新增“初始上传必须永远显示原 AID”的行为。
+
+组件证据包括完整39项格式回归、真实30秒OCR超时、两端首/第二项移除四组浏览器操作、三窗口真实进程退出及真实256MiB预约/共享/失败候选保护回归。精确版本、原件与独立意见登记在本轮 completion-review-boundaries 证据入口；最终 C1/E/H/X 仍须冻结后新跑，不以这些组件结果提前判定通过。
+
+### Windows 活跃状态快照读写的窄修
+
+a485129 实际 SCM 原件表明同任务 active.json 原子替换报 WinError5，任务正确失败清理后，验收程序第二次取 worker 产生 NoSuchProcess；故主动终止 worker 的业务未到。该次原件没有记录历史打开句柄的共享标志及精确读写重叠，不能宣称唯一历史根因已证明。Home VM76 的真实对照确认：普通 reader、共享删除 reader（含直接 CreateFileW 不经 CRT）持有目标时，原 os.replace 均拒绝；同目录共享 reader 配合 ReplaceFileW 时成功，旧句柄读旧完整字节、新路径读新完整字节。
+
+因此只让 document_supervisor 的两处 active lease 写入显式选择 atomic_json(shared_readers=True)：Windows 已有目标用 ReplaceFileW（flags=0，保留已有 ACL）；仅 ERROR_FILE_NOT_FOUND 回原首次创建路径，其余错误保留原 winerror 与源/目标文件名直接失败，不吞错、不等待/重跑、不放宽预算或 ACL。其他 atomic_json 调用与 POSIX 替换保持原方案。测试 live JSON 读适配器使用共享读/写/删除，仍在原 deadline 内核同一 PID/创建时间；持续拒读、错误 JSON、身份改变和证据保存超时均拒绝。Windows 实机对照含非共享删除 reader 对新写路径仍真实拒绝、首次创建/更新、完整旧/新快照与持续拒读；实际 LocalService 的受限目录权限、停止清理和下一任务复用必须由新版 SCM H4/H5 验证，普通管理员组件不代替服务。
+
+实现依据：[Microsoft ReplaceFileW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew)、[文件移动与替换](https://learn.microsoft.com/en-us/windows/win32/fileio/moving-and-replacing-files)及上述实际 Windows 对照；不将 FILE_SHARE_DELETE 单独视为所有 rename API 都可覆盖已打开目标的保证。
+
+### 观察器继承接口及最终自然设计增补
+
+a485129 普通 CI 的 macOS/Ubuntu 看守用例在准备资料时出现 SocketCreator.entries 的旧签名 TypeError，未到业务故障注入。仅让该子类沿用基类原 deadline 和完整 files/library 比较，并由既有 await_state 将自己的原截止传入；仍保存跨请求过渡、持续不一致仍失败，不改产品或测试目标。第一次只改签名而漏传 await_state deadline 的失败保留；修后需两端完整原业务复验。
+
+前述最终自然设计 v3 的80 TC/145检查身份和原义继续保留。新 v5 只给相应七个自然 owner 增补上述已复现边界及实际观察步骤，更新单一 manual source、设计和 source/match 绑定，经独立候选复审后再启动最终新版载体。原有正文不变的表述仅对应 v3→v4 页头定稿，本轮七项增补以本节及 v5 实际差异为准，不把前版执行覆盖回填到新代码。

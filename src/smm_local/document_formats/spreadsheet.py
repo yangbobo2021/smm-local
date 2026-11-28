@@ -180,6 +180,18 @@ def parse(raw,raw_sha,profile):
                         cell.update(text=None,merged_into={'row':r,'column':c})
             if cell['text']:cell['location']=builder.add(cell['text'],cell['location'])
             table['cells'].append(cell)
+        anchors={(cell['row'],cell['column']) for cell in table['cells']}
+        for row,col,end_row,end_col in merged:
+            if (row,col) in anchors:continue
+            # An explicit merge is structure even when its master has no
+            # value/formula (or no XML c node). Preserve one empty master;
+            # never enumerate the rectangle or synthesize repeated values.
+            table['cells'].append({'row':row,'column':col,'text':'','type':'empty',
+                'row_span':end_row-row+1,'column_span':end_col-col+1,
+                'row_hidden':row in hidden_rows,'column_hidden':any(a<=col<=b for a,b in hidden_columns),
+                'sheet_state':state,'location':{**location,'coordinate':letters(col)+str(row)}})
+            anchors.add((row,col))
+        table['cells'].sort(key=lambda cell:(cell['row'],cell['column']))
         builder.coverage['units'].append({**location,'method':'native','status':'ready'})
     excluded=set(builder.coverage['excluded'])
     for root in package.xml_cache.values():

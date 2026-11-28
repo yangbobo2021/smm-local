@@ -41,6 +41,17 @@ def install():
         argv = args[0] if args else kwargs.get('args')
         if not image_call(argv): return original_run(*args, **kwargs)
         started = time.monotonic();before = len(children);outcome = {}
+        frame=sys._getframe(1)
+        while frame is not None:
+            if frame.f_code.co_name=='page_events' and Path(frame.f_code.co_filename).parts[-2:]==('document_formats','ocr.py'):
+                values=frame.f_locals;outer=frame.f_back
+                outcome['page_budget']={'started':values['started'],'deadline':values['deadline'],
+                    'prepared_image_supplied':values['prepared_image'] is not None,
+                    'prepared_image_reused':values['prepared_image'] is not None and values['image'] is values['prepared_image'],
+                    'outer_deadline':outer.f_locals.get('ocr_deadline') if outer is not None else None}
+                break
+            frame=frame.f_back
+        frame=outer=values=None  # Do not retain caller frames or page bitmaps.
         try:
             result = original_run(*args, **kwargs)
             body = result.stdout or b''

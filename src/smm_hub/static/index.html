@@ -83,7 +83,11 @@
     const pending=outcomes.filter(o=>o.documentId);if(!pending.length)return;
     while(true){
       const rows=await send('/documents/library?project_id='+encodeURIComponent(projectId));let waiting=false;
-      for(const o of pending){const row=rows.find(r=>r.id===o.documentId),stage=row?.publication_pending?'publishing':(row?.latest_attempt?.status||'pending');
+      for(const o of pending){
+        if(o.obsolete)continue;
+        const row=rows.find(r=>r.id===o.documentId);
+        if(!row){o.obsolete=true;o.status='已移除或移出原项目';o.detail='项目 #'+projectId+' · 文档 '+o.documentId+' · 不再等待此资料';continue;}
+        const stage=row.publication_pending?'publishing':(row.latest_attempt?.status||'pending');
         o.status=({publishing:'等待发布',ready:'成功',partial:'部分完成',failed:'失败','empty-success':'空内容成功'})[stage]||stage;
         o.detail='项目 #'+projectId+' · 文档 '+o.documentId+' · '+stage+' · 版本 '+(row?.version??0)+' / 处理版本 '+(row?.processing_version??0);
         if(!['ready','partial','failed','empty-success'].includes(stage))waiting=true;

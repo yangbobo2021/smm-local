@@ -44,14 +44,10 @@ class SocketCreator(Creator):
         entry=await_state(self,{'id':receipt['document_id']},entry['latest_attempt']['status'])
         return uid,receipt,entry
 
-    def entries(self):
-        # Separate HTTP requests may straddle a background state transition.
-        files=self.request('GET','/documents/files').json()
-        library=self.request('GET','/documents/library').json()
-        assert len(files)==len({e['id'] for e in files})
-        assert len(library)==len({e['id'] for e in library})
-        assert {e['id'] for e in files}=={e['id'] for e in library}
-        return {e['id']:e for e in library}
+    def entries(self,deadline=None):
+        # Share the base observer's original upload deadline and full
+        # files/library snapshot comparisons instead of overriding its API.
+        return super().entries(deadline)
 
 
 def capture(client,item,raw):
@@ -70,7 +66,7 @@ def capture(client,item,raw):
 def await_state(client,item,status,seconds=15):
     deadline=time.monotonic()+seconds
     while True:
-        entry=client.entries()[item['id']]
+        entry=client.entries(deadline)[item['id']]
         if entry['latest_attempt']['status']==status:
             if status not in {'ready','partial','empty-success'}:return entry
             published=entry['published_snapshot']
