@@ -511,3 +511,10 @@ Admin端实际collection固定原全集，完整原件SHA/bytes/link metadata与
 
 
 2026-11-29 常规Windows CI采证修复：035 run46161772059只有test_managed_hub_atomic_role_directories_and_existing_acl_safety失败，原Get-Acl模块autoload在读权限前失败，具体PSModulePath根因未确定，667passed/110skip不冒全通过。只将测试descriptor替换为独立GetNamedSecurityInfoW读取owner/group/DACL+SDDL并finally释放两处分配，保存15份真实描述符；原权限/hardlink/rename/junction/UNC断言全部保留，产品ACL不改。Home VM76真实Admin冻结66文件原件21成员，15passed0skip3.05秒、before/after相等并独审通过；明确此为elevated SSH组件，不替标准账户E、LS H或全C1/最终平台CI。随后processed两产品变化不倒装进该冻结组件版本。入口evidence/completion-windows-acl-observation-20261129.json。
+
+2026-11-29 上述40项协议/TTL冻结回归已完成独立执行复审，逐件读取19095附件及343源码绑定，结果限定passed；不含未选的17结构变体、并发、断电、跨OS或新wheel实装。本轮服务原件解码缓存已在复审句柄关闭、私有官方密文重新核SHA/size/UID/mode后退休两份可重建大ZIP，原件密文、canonical恢复入口、manifest、bounded view和意见均保留，私钥不读出或传远端；这不删除权威证据。
+
+
+2026-11-29 result晚到第一组补证：Local/Hub×新CID/同CID新AID四格，每格普通/全局×ready/partial×首次未发布/有旧发布×双目标，共64target+8control。真实结果门后建立公共上传或CLI重处理heir；旧caller释放后核新latest/ticket/payload不被清除，再完整发布读回。独立origin/V-P/raw-text-resultSHA、所有source Word锚点/单元格位置与partial原生页几何、全表/原件info及实际字节和旧ref拒绝均核。初v1长PDF锚点越页准备失败保留，旧弱元数据候选needs_revision保留；v2独立预期与位置强化，冻结345源码4passed0skip126.71秒、独立候选及另执行审通过。明确112门为服务caller、16为真实Local CLI，不冒全为服务worker；后续TTL五产品变化及追加规范结果保全不倒装到该冻结运行。remove/source/暂停等组另验。入口evidence/completion-post-result-heirs-20261129.json。
+
+2026-11-29 processed TTL保存快照恢复修复：真实ACK后注入客户端中断，非OS断网；同一source两cold>1MiB目标及gamma旧发布，一cold raw半传自有时钟老化25h，两fresh CLI旧版固定HTTP400/pending。live续尾完整读回通过。最终red-v3同test/hook，1pass1fail11.89秒；green-v3仅5产品差异，2真实HTTP+36安全控共38passed0skip21.57秒，349源码前后等，独审v2限定passed。严格TTL ValueError子类/Hub异常handler保detail字符串+additivecode，普通错误不触发重试也不fallthrough后台任务；生产传输只识别processed路由HTTP400有界确码。锁内核Hub/config/generation/control/dirty/source submission/sequence/signature CAS，持久新source提交/单调seq；锁外对同spool至多重试一次，不refresh/重新处理/改授权，final ACK再核当前nonce和seq。真实CID/AID/P不变，规范producer原字节固定保存，改后同HOOK本轮1正5负与业务baseline，避免只空日志自证。早green-v2缺原件/自证意见保留insufficient，不覆盖；旧pytest临时档案由默认三轮自动淘汰，改显式任务basetemp且规范字节保存至run附件。第一cold各格过期不冒两目标各自过期，hard-crash未闭环。README增加普通sync恢复入口及冲突查看方式。入口evidence/completion-processed-transfer-recovery-20261129.json。

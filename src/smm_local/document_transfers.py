@@ -13,6 +13,21 @@ BLOCK_LIMIT = 1024 * 1024
 TRANSFER_TTL = 24 * 60 * 60
 
 
+class TransferExpired(ValueError):
+    """A TTL-expired transmission may be retried with a fresh submission."""
+
+
+def _invalid_transfer(marker):
+    with marker.open('rb') as source:
+        raw = source.read(4097)
+    if len(raw) > 4096:
+        raise ValueError('传输失效记录无效')
+    value = json.loads(raw)
+    if isinstance(value, dict) and set(value) == {'expired'} and value['expired'] is True:
+        raise TransferExpired('传输已过期，请用新的提交身份重新传输')
+    raise ValueError('传输提交已失效，请查看当前文档与同步状态后重新提交')
+
+
 def _regular(path, directory=False):
     value = path.lstat()
     expected = stat.S_ISDIR if directory else stat.S_ISREG
@@ -134,7 +149,7 @@ class BlobTransfers:
         folder = self._folder(transfer_id)
         marker = _expired_marker(self.snapshots, transfer_id)
         if marker.exists():
-            raise ValueError('传输已过期，请用新的提交身份重新传输')
+            _invalid_transfer(marker)
         if folder.is_symlink():
             raise ValueError('传输目录不能经过链接')
         _regular(folder, directory=True)
@@ -151,7 +166,7 @@ class BlobTransfers:
             raise ValueError('传输不属于此原件或成套接收入口')
         if not state.get('committed') and time.time() - state['created_at'] >= TRANSFER_TTL:
             atomic_json(marker, {'expired': True})
-            raise ValueError('传输已过期，请用新的提交身份重新传输')
+            raise TransferExpired('传输已过期，请用新的提交身份重新传输')
         return folder, state
 
     def _read_blob(self, folder, kind, item):
@@ -199,8 +214,9 @@ class BlobTransfers:
         folder = self._folder(transfer_id)
         with control_lock(self.snapshots.root / 'capacity.lock'):
             reclaim_expired(self.snapshots)
-            if _expired_marker(self.snapshots, transfer_id).exists():
-                raise ValueError('传输已过期，请用新的提交身份重新传输')
+            marker = _expired_marker(self.snapshots, transfer_id)
+            if marker.exists():
+                _invalid_transfer(marker)
             if folder.exists():
                 saved_folder, state = self._load(transfer_id)
                 if state['binding'] != binding or state['blobs'] != blobs:

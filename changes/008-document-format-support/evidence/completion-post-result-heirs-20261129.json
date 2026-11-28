@@ -1,0 +1,39 @@
+{
+  "schema": "smm-008-post-result-heir-evidence-v1",
+  "date": "2026-11-29",
+  "status": "passed_scoped_frozen_execution",
+  "evidence_id": "late-result-heirs-final-v1",
+  "passed": 4,
+  "skipped": 0,
+  "pytest_seconds": 126.71,
+  "source_binding_count": 345,
+  "targets": 64,
+  "controls": 8,
+  "matrix": "Local/Hub × new capture/new attempt; each ordinary/global × ready/partial × no prior publication/prior publication × two independent targets.",
+  "checks": [
+    "Hold only after real processing completed and canonical result SHA was persisted; verify actual caller PID/creation time/argv and owned process tree.",
+    "A public fresh upload or explicit saved reprocess creates the heir CID/AID/ticket before the old result is released. The old caller cannot publish over the heir or clear its pending operational payload.",
+    "Independently expected archive/device/Hub origin, V/P, raw/text/result SHA and format are checked on search/text/table/info. Source-derived Word paragraph/cell paths and partial PDF source geometry, full cell values/dimensions/spans, actual original bytes and old-reference rejection checked.",
+    "Actual services exited normally without forced cleanup. 112 gates were service callers and16 were Local CLI callers, not all claimed as native-service workers."
+  ],
+  "reviews": {
+    "late-result-heir-candidate-review-v1": {
+      ".md": "f301816b6a78822e1caeeed1eefdbdb1933926a406add7d927c2949656cfb5bd",
+      ".json": "1158b7395c7fee7017dc688f11063a60b9ffb02ee2133c82f0c946959d4b9b8d"
+    },
+    "late-result-heir-candidate-review-v2": {
+      ".md": "c1f1d67110be4ebf328a63ad2f72bce22701be9ec82699391f23bdec5645c645",
+      ".json": "42748c67cab928f05d8300b6b1e02929d34119293e036d6728e452a46ef4696b"
+    },
+    "late-result-heirs-execution-review-v1": {
+      ".md": "edad7859ce4c10190e693ff72cda8c49fbb6a1dbdf1be0aa822f6a13b0444d58",
+      ".json": "151bf3dc353beb494c1dae2d81e0c8189e53952bcfb178f4ccc5645a1e244f3b"
+    }
+  },
+  "history": "Initial preparation failed because a diagnostic anchor exceeded the synthetic PDF page; shorter independent labels kept all states/targets. Candidate v1 needs_revision for identity/location oracles remains unchanged; v2 adds independent expectations and checks.",
+  "limits": [
+    "Frozen version only: later five TTL product changes and additional result-custody output are not retrospectively part of the345-file run. Current-version CI is still required.",
+    "No removal/last-source/source revision/pause, whole SC7/SC8, formal native passed record or R008 claim.",
+    "Failure during exceptional cleanup and a final all-controls reread after the last heir were not separately fault-tested."
+  ]
+}

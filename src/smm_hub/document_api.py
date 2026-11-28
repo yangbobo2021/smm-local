@@ -4,10 +4,14 @@ from importlib.resources import files
 import hmac, json
 from fastapi import BackgroundTasks, Body, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from ._archive import DocumentGuard
+from ._archive import DocumentGuard, DocumentTransferExpired
 
 
 def install(app, documents, token):
+    @app.exception_handler(DocumentTransferExpired)
+    async def expired_transfer(_request, error):
+        return JSONResponse({'detail': str(error), 'code': 'document_transfer_expired'}, status_code=400)
+
     @app.middleware("http")
     async def boundary(request: Request, call_next):
         if not (request.method == "GET" and request.url.path == "/"):
@@ -36,6 +40,10 @@ def install(app, documents, token):
     def invoke(fn, *args, **kw):
         try:
             return fn(*args, **kw)
+        except DocumentTransferExpired:
+            # Preserve exceptional control flow: an expired upload must not
+            # fall through and enqueue a background processing action.
+            raise
         except (OSError, ValueError, TypeError) as exc:
             raise HTTPException(400, str(exc)) from exc
 

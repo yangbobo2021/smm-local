@@ -28,9 +28,29 @@ BATCH_SIZE = 100
 
 
 class HubUnavailable(RuntimeError):
-    def __init__(self, message, *, status=None):
+    def __init__(self, message, *, status=None, code=None):
         super().__init__(message)
         self.status = status
+        self.code = code
+
+
+def _processed_transfer_expiry(error, route):
+    if error.code != 400 or not route.startswith('/documents/processed/'):
+        return None
+    try:
+        raw = error.read(4097)
+    except (OSError, http.client.HTTPException):
+        return None
+    if len(raw) > 4096:
+        return None
+    try:
+        value = json.loads(raw)
+    except (ValueError, UnicodeError):
+        return None
+    if (isinstance(value, dict) and value.get('code') == 'document_transfer_expired'
+            and isinstance(value.get('detail'), str) and value['detail']):
+        return HubUnavailable(value['detail'], status=400, code='document_transfer_expired')
+    return None
 
 
 def hub_config(db: Archive) -> dict:
@@ -51,6 +71,9 @@ def _request(config: dict, route: str, payload: dict | None = None) -> dict | li
                 raise HubUnavailable("汇总服务返回了无效数据")
             return data
     except HTTPError as exc:
+        expired = _processed_transfer_expiry(exc, route)
+        if expired is not None:
+            raise expired from exc
         if exc.code == 401:
             raise HubUnavailable("汇总服务拒绝连接凭证", status=exc.code) from exc
         if exc.code == 403:
@@ -85,6 +108,9 @@ def _request_binary(config, route, raw=None, *, method='PUT', payload=None, head
                 return value
             return body
     except HTTPError as exc:
+        expired = _processed_transfer_expiry(exc, route)
+        if expired is not None:
+            raise expired from exc
         raise HubUnavailable('Hub二进制传输返回HTTP ' + str(exc.code), status=exc.code) from exc
     except (OSError, ValueError, http.client.HTTPException) as exc:
         raise HubUnavailable('无法连接Hub原件传输') from exc

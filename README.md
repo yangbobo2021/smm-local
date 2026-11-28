@@ -64,6 +64,8 @@ smm documents read --reference <搜索结果的reference>
 
 按[008使用指南](TRIAL_GUIDE.md#wordexcelpdf008开发中尚未发布)在独立环境安装同一次构建的wheel，配置所在端OCR并检查真实执行身份。状态、表格窗口、准确原件下载，以及失败后从最新保存候选重试的命令都有完整示例。网页检索后可读取提取文本、按命中或指定行列查看表格，并核对/下载采集原件；合法空白文档从项目资料列表下载。网页上传不是已可检索，需区分处理中、ready、partial、failed和空内容成功；引用绑定成套快照及资格，新版成功后重新检索取得新引用。
 
+文档同步中断后，可以继续运行 `smm documents sync`，从已保存的原件和处理结果恢复；过期暂存会自动重新传输。无需重新刷新来源或修改项目同步选择，Hub 仍只接收结果并建索引。权限、规则或文档版本冲突会保留为错误，需先查看 `smm documents sync-status`。
+
 首版不支持图片、.doc/.xls、宏、公式重算或密码文件解密。Excel公式与文件中缓存值分别展示；PDF表格的强承诺范围为单页水平完整矩形网格、无跨行列合并。具体格式/覆盖边界及尚未完成的验收见[008规格](changes/008-document-format-support/spec.md)、[实施计划](changes/008-document-format-support/plan.md)和[脱敏证据目录](changes/008-document-format-support/evidence/)，不把普通CI成功当作完整平台交付结论。
 
 ## 多台电脑共用档案

@@ -460,8 +460,27 @@ class DocumentSync:
             raise federation.HubUnavailable('Hub未确认成套原件/处理结果')
         return True
 
+    def _renew_expired_manifest(self, config, info, key, control, manifest, signature, dirty_generation):
+        # Retry identity is metadata, not new upload authorization. The caller
+        # keeps its already frozen spool; no source reading occurs under here.
+        with self.guard.hold():
+            if not self._current(config, info, key, control, dirty_generation, locked=True):
+                return False
+            row = deepcopy(self._rows(config, info['hub_id'])[key])
+            entry = row['sources'].get(manifest['source_id'])
+            if (not entry or entry.get('signature') != signature
+                    or entry.get('submission_id') != manifest['submission_id']
+                    or entry.get('sequence') != manifest['sequence']
+                    or entry.get('published') == signature):
+                return False
+            entry.update(submission_id=uuid4().hex, sequence=entry['sequence'] + 1, published=None)
+            row['dirty'] = True
+            self._save(config, info['hub_id'], key, row)
+            return True
+
     def _publish(
-        self, config, info, key, control, source, files, spools, dirty_generation
+        self, config, info, key, control, source, files, spools, dirty_generation,
+        *, renew_expired=True
     ):
         hub_id = info["hub_id"]
         sid = source["id"]
@@ -516,8 +535,16 @@ class DocumentSync:
             if not self._current(config, info, key, control, dirty_generation):
                 return False
             if file.get('schema') == 'processed_documents_v1':
-                if not self._stage_processed(config, info, key, control, manifest, file, spools[file['document_id']], dirty_generation):
-                    return False
+                try:
+                    if not self._stage_processed(config, info, key, control, manifest, file, spools[file['document_id']], dirty_generation):
+                        return False
+                except federation.HubUnavailable as exc:
+                    if exc.code != 'document_transfer_expired' or exc.status != 400 or not renew_expired:
+                        raise
+                    if not self._renew_expired_manifest(config, info, key, control, manifest, signature, dirty_generation):
+                        return False
+                    return self._publish(config, info, key, control, source, files, spools,
+                                         dirty_generation, renew_expired=False)
                 continue
             body = {
                 k: file[k]
@@ -601,6 +628,8 @@ class DocumentSync:
                 latest["generation"] == control["generation"]
                 and latest["sequence"] == control["sequence"]
                 and current.get("signature") == signature
+                and current.get('submission_id') == manifest['submission_id']
+                and current.get('sequence') == manifest['sequence']
             ):
                 current["published"] = signature
                 latest["error"] = None
