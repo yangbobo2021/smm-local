@@ -1,0 +1,38 @@
+{
+  "schema": "smm-008-source-raw-budget-v1",
+  "status": "passed_scoped_raw_budget_components",
+  "finding": "New-format source raw quota was enforced at128MiB but reported the legacy16MiB limit; diagnostic now names128MiB. Legacy text/candidate rules remain the same.",
+  "runs": {
+    "red": "new-source-raw-budget-red-v2:2fail4.37s; both140MiB source prechecks fail with wrong16MiB diagnostic",
+    "green": "new-source-raw-budget-green-v1:2pass0skip4.48s; full tail verifies no newcapture/attempt, continuous-source oldfull survives,12exclusive oldrefs text/table/info/raw all withdraw and positive control unchanged",
+    "literal": "new-source-exact-budget-v2:2pass0skip6.77s; actual6x20+8MiB=128MiB complete7-source positive; lastfile+1 then sameCID savedretry ready/newAID/capture0/attempt+1 without sourcebody reads or directory enumeration, fresh whole-source precheck refuses128MiB+1 and withdraws all7 oldrefs, independent control preserved"
+  },
+  "preserved_history": [
+    "raw red-v1 incorrectly accessed metadata absent for pre-capture failure; preserved as facility error, not product red.",
+    "literal-v1 compared refreshed captured_at with old value; independent review confirms all other fields unchanged, so only that target top-level field now allows a valid nondecreasing ISO time. Controls still compare complete objects.",
+    "Failed/red task stores losslessly tar+member-SHA archived after review; raw attachments remain."
+  ],
+  "reviews": {
+    "new-source-budget-red-execution-review-v1": {
+      ".md": "da983319574aef48c583baf60dba7660361daa17898afcdad04c43565a133121",
+      ".json": "1e21f0a1fcf26cc455466fe666fc384ac76a9e2ec820e5e1ef3f8e81b2e92d72"
+    },
+    "new-source-budget-green-execution-review-v1": {
+      ".md": "f71e847c845b0c4320fa0b67e21c8e0c3cd15ce3ee20d2cd211cd98265abc8e2",
+      ".json": "0635bbfe1ab7a18148789aa9b6b2e28b8ee7b47b59edbea3fe67b6128b952f69"
+    },
+    "source-budget-exact-candidate-review-v2": {
+      ".md": "99e0bebf34b2d45c372e4822a3a080b97918327766bd87aa46369af89644f418",
+      ".json": "b2cd45cd526ac3e9877942c91dc85e96dadde83e6921b9c90c4dd6f902911f4c"
+    },
+    "source-budget-exact-failure-review-v1": {
+      ".md": "519db07c20febd326d902e5acdf301ea92acfec433ab68c8381708cc2e788f05",
+      ".json": "708f3415935b279635fee0a1c72a2e18ba64cf60dd413132e0af7a55e7880b14"
+    },
+    "source-budget-exact-execution-review-v1": {
+      ".md": "19e581f1d1fab1925cb52e3f1f6191f83ce6e2db7a27c6e34f5bf3ed9927f5e5",
+      ".json": "cab36067b19515e40d6fe22984b8c388bc643948486506c7dda238fac8304fdb"
+    }
+  },
+  "limits": "Not source result128MiB, installed/crossOS/native145-check or wholeR008 pass. Separate actual source-result boundary and final matrix still required."
+}

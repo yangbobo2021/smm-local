@@ -400,8 +400,10 @@ class Documents:
             else:walk(root)
         except OSError as exc:
             return {'error':'目录枚举失败: '+str(exc),'counts':counts,'files':[]}
-        if counts['candidates']>CANDIDATE_LIMIT or counts['billed_bytes']>SOURCE_LIMIT or counts.get('new_raw_bytes',0)>128*MIB:
+        if counts['candidates']>CANDIDATE_LIMIT or counts['billed_bytes']>SOURCE_LIMIT:
             return {'error':'来源超过1000候选或16MiB累计预算','counts':counts,'files':[]}
+        if counts.get('new_raw_bytes',0)>128*MIB:
+            return {'error':'来源新格式原件累计超过128MiB','counts':counts,'files':[]}
         for item in candidates:
             if item['error'] is None:
                 try:
