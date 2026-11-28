@@ -552,3 +552,8 @@ Local/Hub旧结果发布后的source revision、仅refresh_id变化的空枚举�
 ### 来源原件预算与保存原件重试补证
 
 真实140MiB新增格式原件整源拒绝的红灯发现仅为诊断错误：实际128MiB门正确执行，却共用旧16MiB文案。窄修拆开新格式错误提示，旧1000候选/16MiB行为保持。相同测试红2fail4.37秒→绿2pass0skip4.48秒，尾部核无新capture/attempt、连续重叠来源可读、独占资格退出所有view/raw、独立20MiB正控完整。另真实6×20+8MiB=128MiB全部7成员通过；仅末文件+1且未refresh时同CID保存重试成功（新AID、capture0/attempt+1），有真实父/子正文及scandir/listdir守卫自控和baseline，随后完整refresh拒绝128MiB+1并撤回七份旧ref，另一来源控制不变。2passed0skip6.77秒，独立限定通过。首轮目标captured_at比较设施失败保留，修订只允许其合法刷新，正文/结构/版本等其它字段及控制整对象严格。入口 evidence/completion-source-raw-budget-20261128.json；处理结果累计128MiB另行验收，不拿本组代替。
+
+
+### 暂停上传不取消合法本机处理补证
+
+Local/Hub两个真实HTTP进程，普通/全局×ready/partial×双目标共8份：真实新结果门内按所展示generation暂停项目上传，本机仍正常V2/P2；Hub旧版完整可读。核从服务启动到暂停期全部真实发送CAS原字节及暂停前Hub raw/results/transfers库存，冷新原件/规范结果/摘要/全文/锚点均未提前发送或缓存。独立允许Q真实发送自身新raw/result并在Hub完整读回，证明wire非空；恢复前删全部源文件并开父/子源读守卫，恢复后8份真实raw/result都见于wire，Hub全文/全表/定位/覆盖/原件与源真值完整一致，旧ref全部失效。直接parser/OPC/scan/processor/import十路负控+正常JSON/file正控、已有processing/Popen双负控和源读自控都有同进程baseline；业务零新增事件，两server正常退出。1passed0skip34.10秒，独立限定passed。入口 evidence/completion-post-result-pause-20261128.json；共享P/Q推进/离线撤回再资格另验，不以本组冒称。

@@ -1,0 +1,40 @@
+{
+  "schema": "smm-008-post-result-upload-pause-v1",
+  "status": "passed_scoped_component",
+  "run": "post-result-pause-v1",
+  "passed": 1,
+  "skipped": 0,
+  "seconds": 34.1,
+  "targets": 8,
+  "controls": 2,
+  "independent_allowed_wire_control": 1,
+  "checks": [
+    "Real Local and Hub HTTP processes. Ordinary/global ready/partial with two independent targets each: actual new result held, project upload disabled with displayed generation, local V2/P2 still publishes fully. Hub old V1 remains readable.",
+    "All startup-before-pause plus paused HTTP send CAS bytes checked against all8 cold raw/canonical/SHA/fulltext/anchors. Real pre-pause Hub raw/results/transfer inventory has no cold object/binding. Existing names/old identifiers are already authorized and are not falsely forbidden.",
+    "Independent allowed Q sends its own actual new raw and canonical result; receiver reads exact complete bundle. Resume after source deletion uses captured raw/results only; all8 actual raw/canonical observed on real wire, Hub full text/alltables/location/coverage/raw match independent source truth, old refs all fail.",
+    "Direct parser/OPC/scan/processor/import guards have10 actual same-service negative controls plus positive JSON/file; existing processing/spawn and actual source-open controls retained. No business guard log delta, both servers exit normally."
+  ],
+  "actual_evidence_counts": {
+    "wire_events": 695,
+    "whole_remote_reads": 33,
+    "table_reads": 126,
+    "old_read_refs_rejected": 28,
+    "old_original_refs_rejected": 8
+  },
+  "reviews": {
+    "post-result-pause-candidate-review-v1": {
+      ".md": "ec6ccda0115b649a0c3f3d3803c3ead52b2438fb412eb53f0b9f41d35c0ed8c0",
+      ".json": "77b4e30105c8c19754afcf893a816867f4b7b3191b015c55bc819363b25074b0"
+    },
+    "post-result-pause-candidate-review-v2": {
+      ".md": "91d8e4092c1fff66be3470d1e1023380b7dd9753f5794b1a2c35115d467200ea",
+      ".json": "c41e0c8042a91d1b5e324e313b1d588112c6f5c98b6de2a48db1756827c4d54b"
+    },
+    "post-result-pause-execution-review-v1": {
+      ".md": "27589697049604b2a9c63ca2e42e3926aae7eb5f1618ac3a59298db831b6bb97",
+      ".json": "8f1ce412c3065dd04e45fc0c99b92047dbecc68da50af91fcdad599c9f0bef12"
+    }
+  },
+  "history": "Candidatev1 lacked cold prior-cache/wire and direct-parser guard coverage; those are closed in v2 before real execution. Execution additionally binds Hub internal IDs across views and independently guarantees Hub cleanup in nested finally. Earlier review unchanged.",
+  "limits": "Ordinary source component only. Does not close shared P/Q partial update/offline withdrawal/requalification chain, installed/E/H/X or formalR008/145 checks."
+}
