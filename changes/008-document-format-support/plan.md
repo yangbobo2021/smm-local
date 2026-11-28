@@ -532,3 +532,11 @@ Admin端实际collection固定原全集，完整原件SHA/bytes/link metadata与
 复用真实处理结果门和路径来源公开CLI/API：两份原来源都已实际refresh并连续授权同CID，处理新profile后撤一份而保留另一份。实际红灯发现Hub wrapper仍要求所有旧来源存在，过严拒绝合法发布。改为在Hub guard内冻结并重核原(source ID,revision)的有效交集，至少一份连续有效即可；不能以后来同ID新revision或新增投影重新授权。继续由原Snapshots检查当前CID/AID/config和完整资格；异常仅在原Hub上下文仍匹配时收尾当前精确token，不能漏收尾或伤及新任务。
 
 两端16目标（ready/partial、普通/全局、双独立资料）通过；撤一份后held旧P1仍完整可读，新V1/P2发布后旧引用退出，新结果/全表/定位/原件均核独立源真值。另两端×撤最后来源/改变原来源revision共32目标通过，有效资格不能复活、旧请求不能新建attempt，当前失败收尾及两个无关控制保持。实际Server/CLI源读取guard均有正负自控，任务路径封闭及清理经独审。证据摘要见 evidence/completion-continuous-source-publication-20261128.json。此修复恢复B5既定连续授权语义，无SPEC行为或数值调整；后续刷新标记/新待办/暂停与最终平台仍单独验收。
+
+### 资源与同profile生命周期补证：已完成子域
+
+按SPEC现有原值执行，不降低预算：真实跨sheet100000/100001非空格及完整结果16MiB竞争、含一个native页的50/51需OCR页、真实Tesseract暂停直至原30秒页超时、两个独立目标真实总300秒终止。300秒样例是明确故障停顿160秒→原Word解析→160秒，记录真实中间结果未发布、期间三次旧成套/双控制读回、原终止动作到完整监督成员/lease/临时载荷回收≤5秒，以及同CID保存字节恢复。50页真实OCR完成，51页末单元按预算partial；页码样本AI被识别为Al的旧失败保留，改清晰页标记而非修改OCR/期望。100000结构本身允许，但完整规范结果仍受16MiB限制，不能要求其一定ready或截前N格伪成功。
+
+同profile两端16目标实际验证：无变化refresh保持CID/AID且0新worker；明确retry允许新AID/1新worker，但V/P、结果和旧引用不变；旧AID拒绝后doc/current/attempt/auth/列表完整语义不变。统计同时覆盖实际CLI和Hub处理服务。最新三产品修复的既有40协议回归亦通过。各自原件/独立意见及限制见 evidence/completion-resource-lifecycle-components-20261128.json，不据此认全部SC10或正式R008通过。
+
+验证执行方法增加任务自有完整冻结源码副本，以便长预算期间继续无依赖修订；保存源文件前后SHA、实际pytest cwd/sys.path/PYTHONPATH、实际已加载模块__file__/SHA/ROOT及真实Popen启动参数。不能以指回原依赖环境的.venv链接代替运行来源证明。旧缺收据运行保留不足意见，新收据由新运行取得。原任务tmp保全改用独立唯一basetemp，结束后可在逐成员SHA/原字节核验的无损tar/gzip保全后清理冗余视图；不删原始证据。一次低余量时的SQLite磁盘I/O失败仍记录根因未定，不把相关性冒成ENOSPC结论。1GiB全树RSS、256MiB任务临时额度、同档案跨controller单槽和最终平台/正式登记继续单独完成。
