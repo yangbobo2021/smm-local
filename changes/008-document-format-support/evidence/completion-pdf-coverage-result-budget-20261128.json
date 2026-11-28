@@ -46,5 +46,27 @@
       ".json": "6e1505b140fac00afaaa8b1d5ffbcf444c03d18f37a208857ada70e508d37ca4"
     }
   },
-  "limits": "Scoped development components. PDF node observes zeroOCR/subprocess, not zero network. Original HTTP binary custody limitations remain explicit in regression review. No current installed/threeOS/E/H/X/formalR008 delivery pass is inferred."
+  "limits": "Scoped development components. PDF node observes zeroOCR/subprocess, not zero network. Original HTTP binary custody limitations remain explicit in regression review. No current installed/threeOS/E/H/X/formalR008 delivery pass is inferred.",
+  "exact_plus_one_supplement": {
+    "run": "source-result-tight-v1",
+    "passed": 2,
+    "skipped": 0,
+    "seconds": 21.78,
+    "scope": "Exact complete logical result total128MiB and128MiB+1, two independent source targets. Eight15MiB head bundles plus8MiB tail all published; actual new tail latest CID/AID/raw binds real8MiB+1 canonical blob, full bytes/text/1x1/locations, then entire source rejects with no tail publication or prefix search. All prior refs fail by qualification, preserved old published V1P1 state and independent controls full unchanged.",
+    "reviews": {
+      "source-result-tight-candidate-review-v1": {
+        ".md": "082cafa855618e0de525ad4a71dd4db38ab9be5975da06001d66389502ae62c2",
+        ".json": "003e69e2867065b47ca438fa7764ef3971bd557d7ec74f7eb530536b3aff5562"
+      },
+      "source-result-tight-candidate-review-v2": {
+        ".md": "655a006adb1aa117da17ba456caa11ee298ec34b16c336e3dd3517827a15650e",
+        ".json": "dc11694e4fe11054d6102b915100e4795d592ea46e5026adbfbd1d098244da13"
+      },
+      "source-result-tight-execution-review-v1": {
+        ".md": "ef7d54b905d5cbdd7323ebbe082421db1a48cea1e8ad81dbc439ebc1f18f04c3",
+        ".json": "3e73504d482faa2ed6a0801251fb94eaf9fa45cde4dff501c39a639014c06110"
+      }
+    },
+    "limitation": "Frozen source component only; prior128/144 run remains unchanged and is not relabeled exact+1. Current-capture result blob read and original canonical retained after first candidate gap."
+  }
 }

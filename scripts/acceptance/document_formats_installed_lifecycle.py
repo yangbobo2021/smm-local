@@ -16,6 +16,7 @@ from uuid import uuid4
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from document_formats_upload_transport import rows, wait, upload as transport_upload
 from document_formats_lifecycle_privacy import remember, inspect_default_off
+from document_formats_live_json import read_live_json
 
 
 def upload(probe, item, raw, **kwargs):
@@ -584,7 +585,10 @@ def actual_worker_exception(probe):
             parent = probe.hub_state if role == 'hub' else probe.db['a'].parent
             root = parent / '.document-snapshots/tasks'
             while True:
-                state = json.loads((root / 'active.json').read_text())
+                def current():
+                    assert matching_process(stamp) is not None,'enrolled held child exited before observation'
+                state = read_live_json(root / 'active.json',deadline,current=current,
+                    observe=lambda value:probe.save('lifecycle-fault-active-observation',value))
                 if state.get('peak_rss', 0) > 0 and stamp in state.get('children', []):
                     break
                 assert time.monotonic() < deadline

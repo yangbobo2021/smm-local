@@ -584,3 +584,41 @@ Local/Hub两个真实HTTP进程，普通/全局×ready/partial×双目标共8份
 共享P/Q组8目标（普通/全局×ready/partial×双份）真实Hub HTTP验证：P暂停、Q允许仍推进共享成套；离线撤回显示pending，重连退出所有旧读取资格。同bytes重新纳入新CID/AID而V/P保持2/2，旧引用不复活；P重新ready但仍暂停时实际sync继续拒P检索，明确允许P后才恢复。全部全文/全表/定位/原件及直接接收零处理自控、源读守卫和清理均核。1passed0skip24.16秒，独立限定passed；控制只允许合法received_at单调变化，不称整JSON绝对不变。入口 evidence/completion-shared-qualification-20261128.json。
 
 两个独立Local设备/档案向同真实Hub提交同名项目、文件及完全相同raw/result，独立origin均可召回，仅同origin本机/Hub副本合并。撤回第一origin不伤第二全部旧引用，第一重新纳入旧引用不复活，fresh集合精确。1passed0skip4.55秒，独立限定passed；对remote旧引用沿现007代理503+精确Hub400文案拒绝，再按解封inner引用核实际Hub四视图400，不改变产品HTTP规则来满足过严测试。初轮oracle失败保留。入口 evidence/completion-distinct-origins-20261128.json；本组不替基础Hub无解析依赖或六向跨OS接收。
+
+
+### 私有文档联合重排与处理版本身份补证
+
+正常两端候选各自返回后，以独立源全文/词频在并集重新计算BM25，逐候选rerank_score、完整identity顺序及rank均核，不用各端原FTS分数冒重排。真实私有Word排在共享文档之前；共享Local/Hub V1P1合并，暂停后保存原件配置变更重试为Local V1P2时，Hub V1P1仍为独立命中，各原文/完整表/信息/实际原件都绑定origin/V/P/raw/resultSHA。实际父API HTTP 76事件41载荷含shared原件/规范结果阳性，无私有原件/全文/名字/ID/SHA外发；私有与共享项目范围精确，源文件删除后读取守卫不增加。1passed0skip2.61秒，独审限定passed。入口 evidence/completion-federated-processed-ranking-20261128.json；父API wire不冒CLI/worker全流量或最终平台。
+
+
+来源处理结果精确补证：另一新运行以8×15MiB+8MiB完整规范包=128MiB全部9ID发布，仅更新尾包为实际8MiB+1，单包仍低于16MiB，但整源128MiB+1明确拒绝。当前CID/latestAID/rawSHA/bytes与实际worker resultSHA/blob全字节、独立源全文/1×1定位绑定，完整原件保留；没有把校准器期望长度当实际生产证明。旧发布V1P1成套保留但资格撤回，三独立锚点无前缀泄漏，全部旧view/raw拒绝，独立控制保持。2passed0skip21.78秒，候选v1缺实际尾包证明的意见保留，v2和执行复审限定通过。此运行补充而不重标原128/144结果，见同一脱敏入口的exact_plus_one_supplement。
+
+
+FTS新格式补验：在上述合法Local V1P2/Hub V1P1及私有Local V1P1三命中下，对两真实库分别提交FTS rebuild，documents/captures/attempts/snapshotstate四表全行严格不变，再核两正常候选独立重排及identity/reference全集；原先冻结旧ref全text/table/info/raw逐份仍可读且源读guard不增加。1passed0skip3.03秒、388源码前后绑定，独立限定passed。无新CID/AID或领域变更不冒全parse/子进程监控，也不把FTS内部索引行变化当业务状态改变。见同一脱敏入口的fts_rebuild_supplement。
+
+
+### 分开读取两个列表时的测试采证时序修订
+
+实际dc4c Ubuntu普通CI在上传准备第一次files/library先后GET跨过processing→failed时失败，尚未到真实crash门；这是观察器误要求跨请求原子一致，不能叫产品crash失败。仅upload轮询把原35秒绝对deadline传entries，完整原响应/差异保留；期限内必须取到完整一致pair，持续不一致仍拒，无deadline的其它entries仍首对严格。3个观察器正反控制+原真实Hub硬退出容量用例4passed0skip9.18秒并独审限定通过，原同库/HID/epoch、原件/表格/全文及容量/typedTTL/alias/失败候选保护完整。新实际upload没有再次straddle，过渡分支由独立正控验证，不伪称真实竞态已再次出现。第一轮负控正确拒绝后误取pytest重写消息类型的两处设施失败保留，修一行规范化而不改产品。入口 evidence/completion-observer-consistency-20261128.json；最终平台普通CI另跑。
+
+
+### 配置Hub后的真实入口范围与空白MCP引用补证
+
+审查扣除既有CLI空白/深表默认窗后，用一套Hub A↔B↔C关联、Local A/C各两独立新格式Word与Hub B两独立Word，实际Local CLI/真实stdio/Web三入口各六查询：默认all ABC、仅本机AC、A默认AB、A仅本机A、Hub根B为ABC、C默认BC。每组完整origin唯一集合及独立正文/hash/V/P严格，双向一层/第二层排除与参数桥均可区分。六真实PNG及完整trace独立打开，界面可见全文集合/数量与真实响应吻合。发现并修测试辅助方法覆盖combined为local的问题：base search增加keyword archive_mode且旧默认保持local，installed Local分支显式combined；新default-A真实调用此helper并须包含B、不含C。旧E结果不倒装combined已测。
+
+两份Local空白Word/Excel从实际files取得original_reference，真实stdio只读原件信息并核format/origin/V/P/SHA/长度/available，同一ref实际CLI下载逐字等原件。Hub空白CLI已有，不手造远端wrapper或新增空白MCP发现功能。源文件删除、child源读守卫实际自控baseline不增，两个HTTPserver正常退出/端口清理。1passed0skip10.15秒，388绑定/73实际父模块/25实际child启动，独审限定通过；v1所需浏览器1255但本机缓存1228的环境失败保留，仅已到CLI/stdio单列不补算Web。准备任务私有匹配runtime后同代码v2完整通过。入口 evidence/completion-configured-scope-entries-20261128.json；不外推全部E/H/X、会话反向MCP/Web或平台矩阵。
+
+
+Windows dc4c普通CI另一失败在shutdown测试打开原子替换中的active.json（errno13），停机动作尚未开始；现场无winerror/再次读取，不能确定内核拒绝原因或叫产品停机失败。测试shutdown及installed lifecycle的两个直接读复用已有read_live_json，在原10秒/fault绝对deadline内前后核已登记held child PID/创建身份，仅Permission/FileNotFound打开不确定性可有界再取；坏JSON、持续拒绝及身份变化仍失败，ACL/产品/任务预算不改。14passed0skip3.14秒及独审只覆盖7shutdown+7观察器控制，实际整树退出0.072466秒且原件保存/重试/旧成套/队列/cleanup均核；实际本轮打开无失败，不反推旧Windows根因。installed lifecycle本子项只有静态ready，最终包/Windows真实CI另跑，见同一observer入口的active_snapshot_supplement。
+
+### 最终原生验收的完整自然用例与载体方法
+
+沿用AT-SMM-008当前定义000003，保留145原检查、62原TC及106已分配动作/预期；39原缺口按唯一自然owner补设计，最终80唯一TC/83场景条目，三跨场景TC各保一段完整合取源，不能分variant局部覆写。已独立干净上下文审设计v3为ready（仅准备，不是正式通过）。真实长程CI观察采用已审manual方法：测试仍由现有runner真实执行，Agent逐TC检查全部已分配动作/状态/平台/原件、真实PNG/trace及退出清理，不以dispatch exit0或job绿色代业务结论。独立短自动项仍在C1实际执行，不改变产品行为或SPEC数值。
+
+单一完整步骤源为scripts/acceptance/document_formats_final_manual_cases.md；从已审v3复制仅澄清页头/运行提交引用，各TC正文与行数严格不变。先通过records.source重取真实全文/SHA/行范围并刷新inspected，登记十二场景完整设计及匹配，再冻结最终代码/测试/步骤/PLAN和本次分支提交。原件只接受该次真实run/head/job/attempt及官方digest绑定。
+
+最终载体7业务批24job：C1三OS源码，MIN三OS Python3.11独立包，E-content与E-lifecycle各三OS普通身份，H-posix实际launchd/systemd两格，H-win真实LocalService/标准客户端完整H1–H5一格，X三创建端与六不同OS接收方向九格。保留具体9成员证据探针再加1job，共8批25job。Windows保留既定Admin维护/Std业务分工及服务身份，不能改用管理员前景冒普通E/H。最终CI执行前更新原生计划，每TC收完整当前结果；不得把前版CI回填成新版本。
+
+全部官方完整密文及可恢复密钥引用持久保全，逐成员SHA/type/length认证并实际打开需复核的全文/表/原件/PNG/trace。单原生attempt总量≤25MiB/64图，用本TC完整有界原件/可读全custody及精确member/trace定位承接，不截断、不只hash/bool。旧结束的冻结源码/临时档案可逐成员无损压缩；已独审的解码提取缓存仅在官方原密文远端重新核SHA/size/UID/0600并保完整manifest、恢复入口及意见后退休，CI私钥不读出或复制。最终逐需求独审与PR复审仍须另完成，用户已授权必要测试修订执行独审，停止点为更新PR #43、不得合并/发布/升级日用服务。
+
+本轮最终冻结提交推送已会触发的同HEAD C1/MIN/E-content/X载体，承接此前已定稿设计与匹配的真实执行；E-lifecycle/H-posix/H-win/具体probe再以workflow_dispatch派发。同HEAD同动作不重复启动一份仅为取得另一trigger event，所有实际run仍逐个核head/job/attempt与源/包/身份；本轮设计之前或其它HEAD的旧CI不能改标。此为触发方式分工，不减少任何场景、平台或业务操作。

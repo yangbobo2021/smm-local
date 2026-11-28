@@ -42,16 +42,24 @@ class Creator:
         else:assert (400<=r.status_code<500) if reject else r.status_code==200,r.text
         return r
     def project(self,p):return {**self.context,'project_id':p['id'],'project_key':p['stable_key'] if self.owner=='local' else p['source_key']}
-    def entries(self):
-        files=self.request('GET','/documents/files').json();library=self.request('GET','/documents/library').json()
-        assert len(files)==len({e['id'] for e in files}) and len(library)==len({e['id'] for e in library})
-        assert {e['id'] for e in files}=={e['id'] for e in library}
-        library={e['id']:e for e in library}
-        for e in files:
-            for k in ('version','processing_version','published_snapshot','latest_attempt','retry_target'):
-                # Legacy TXT predates captured-result metadata.
-                if k in e or k in library[e['id']]:assert e.get(k)==library[e['id']].get(k)
-        return library
+    def entries(self, deadline=None):
+        while True:
+            files=self.request('GET','/documents/files').json();library=self.request('GET','/documents/library').json()
+            assert len(files)==len({e['id'] for e in files}) and len(library)==len({e['id'] for e in library})
+            assert {e['id'] for e in files}=={e['id'] for e in library}
+            library={e['id']:e for e in library}
+            mismatches=[]
+            for e in files:
+                for k in ('version','processing_version','published_snapshot','latest_attempt','retry_target'):
+                    # Separate requests can straddle a real async transition.
+                    # Retain both actual responses and require a stable pair
+                    # within the upload's original deadline, never a fresh one.
+                    if (k in e or k in library[e['id']]) and e.get(k)!=library[e['id']].get(k):
+                        mismatches.append({'id':e['id'],'field':k,'files':e.get(k),'library':library[e['id']].get(k)})
+            if not mismatches:return library
+            observe('native-management-sequential-observation-transition',{'owner':self.owner,'mismatches':mismatches})
+            assert deadline is not None and time.monotonic()<deadline,mismatches
+            time.sleep(.02)
     def comparison(self,e):
         result={'expected_version':e['version'],'expected_revision':e['source_revision'],'expected_processing_version':e['processing_version']}
         latest=e['latest_attempt'];return {**result,'capture_id':latest['capture_id'],'expected_attempt_id':latest['attempt_id']}
@@ -65,7 +73,7 @@ class Creator:
         receipt=self.request('POST','/documents/uploads/'+uid+'/commit',self.context).json()
         deadline=time.monotonic()+35
         while True:
-            entry=self.entries()[receipt['document_id']]
+            entry=self.entries(deadline)[receipt['document_id']]
             if entry['latest_attempt']['status'] in {'ready','partial','failed','empty-success'}:break
             assert time.monotonic()<deadline,entry
             time.sleep(.02)

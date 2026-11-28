@@ -598,7 +598,7 @@ class FormatProbe(Probe):
                         self.page.locator('#doc-archive-mode').select_option('combined')
                         self.page.locator('#doc-scope').select_option('project')
                         self.page.locator('#doc-root-kind').select_option('local')
-                    return super().search(project, query)
+                    return super().search(project, query, archive_mode='combined')
                 self.page.locator('#doc-archive-mode').select_option('combined')
                 self.page.locator('#doc-scope').select_option('project')
                 self.page.locator('#doc-root-kind').select_option('hub')

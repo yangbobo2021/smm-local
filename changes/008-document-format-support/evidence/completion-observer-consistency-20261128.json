@@ -1,0 +1,60 @@
+{
+  "schema": "smm-008-sequential-observation-consistency-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "passed_scoped_source_component",
+  "problem": "Two separate GETs in an upload test straddled real processing→failed transition; testing their instantaneous equality aborted before crash acceptance. No cross-request atomic snapshot is a product promise.",
+  "prior_ci": {
+    "run": 46185313109,
+    "job": 141103792232,
+    "log_sha256": "1d878af62889611603a66ac4c6e4b3211f7216e9f6f81455a22eba0223cc6a93"
+  },
+  "test_change": "Only upload polling passes its existing absolute35s deadline into entries; both original responses/mismatches retained, require complete stable pair; persistent mismatch rejects and ordinary entries with no deadline remain immediate strict. No product behavior/budget changes.",
+  "execution": {
+    "run": "sequential-observation-v2",
+    "passed": 4,
+    "skipped": 0,
+    "seconds": 9.18,
+    "scope": "Three positive/negative observer controls plus real original hard-kill/restart capacity acceptance, complete typedTTL routes, original full text/table/raw and cleanup."
+  },
+  "history": "v1 real crash and transition control passed; two negative controls correctly rejected but their following assertion assumed unrewritten AssertionError.args list; one-line message normalization fixes only controls. v1 remains2passed2fixturefailed. Actual v2 upload did not reproduce a straddle, independently scripted control proves bounded transition handling.",
+  "reviews": {
+    "sequential-entry-observation-candidate-review-v1": {
+      ".md": "0272fc9d714bdd1c7ed0cc62deca1f7874cff92c5ea22fb32a23bcf9d59ec8df",
+      ".json": "1407edc3f021bd9ea55bc14f8d2029e4721e2489575ac9cf07b8f2c3b3dd1216"
+    },
+    "sequential-entry-observation-execution-review-v1": {
+      ".md": "07d40460ad6169b2ce3d6d0626d13e592ce8a1b102478f460e2bc6bb4dc060e2",
+      ".json": "5dea958a272ffe2a2eb2897fa89a8dc192de754cee9ed4f4ecbde7dcd7ad4ecb"
+    }
+  },
+  "limits": "Frozen macOS source component, not final Linux/Windows current CI or native145 acceptance; old CI post-crash checks not retrospectively passed.",
+  "active_snapshot_supplement": {
+    "prior_ci": {
+      "run": 46185317168,
+      "job": 141103806270,
+      "log_sha256": "113a364a624fdb82374ff54867174e8a2a661edfd28a20552f34a9db33ff8085"
+    },
+    "problem": "Windows test failed opening atomically replaced active.json before it attempted the stop action. Actual errno13 known, winerror/second-read not retained; exact kernel denial cause remains undetermined.",
+    "change": "Shutdown component and installed lifecycle use existing read_live_json under their original10s/fault deadline, checking actual enrolled held child PID/creation identity before/after. Full bad JSON, persistent denial and identity change still fail. No ACL/product/time-budget changes.",
+    "run": "active-snapshot-read-v1",
+    "passed": 14,
+    "skipped": 0,
+    "seconds": 3.14,
+    "actual_scope": "7 shutdown cases +7 observation controls; real tree stop0.072466s, exact saved-capture retries/current tickets/content/raw/cleanup. Actual live read had no failed open, so original Windows denial root cause is not inferred.",
+    "reviews": {
+      "active-snapshot-read-candidate-review-v1": {
+        ".md": "0f3b784b285251308d7d6d445867438f0b224e05ffa15a8b55c857624d7c908a",
+        ".json": "1829827cee8b81a84fe9346275e34bcac93a1c7ded1bf5652b47bcee553861bb"
+      },
+      "active-snapshot-read-candidate-review-v2": {
+        ".md": "3ca10967f2de826544b5944f8ff1b8c68cf100156707b0b32a8ae19cdcd99b94",
+        ".json": "600b662e7e2797ceae5f6124a6cb741c816c54db87b54ff289ee74b694859db5"
+      },
+      "active-snapshot-read-execution-review-v1": {
+        ".md": "bd9b0ce687009b9407047a58362d0ac516ef2169a2d03a49e8465b58136ff353",
+        ".json": "5bd38229bdecbcabfd83089148cca6bc74e7022bca1009e29cc137ea269e2df6"
+      }
+    },
+    "limitation": "Installed lifecycle change static_ready_not_executed in this component run; final actual Windows and installed platform carriers still required. Earlier gate-receipt identity-shape candidate error was fixed before execution."
+  }
+}

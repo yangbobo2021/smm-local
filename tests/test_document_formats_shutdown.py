@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import threading
 import time
 from uuid import uuid4
@@ -16,6 +17,9 @@ from test_document_formats_parsers import assert_text_result, assert_table_resul
 from document_formats_platform import process_tree, matching_process
 from document_formats_exit_observer import waiting_for_owned_exit
 from test_hub_documents_contracts import w
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts/acceptance'))
+from document_formats_live_json import read_live_json
 
 
 def test_pre_stopped_creator_starts_no_worker_and_keeps_exact_retry(tmp_path, monkeypatch):
@@ -133,7 +137,10 @@ def test_inflight_creator_shutdown_reclaims_owned_tree_and_saved_capture(tmp_pat
             if records:
                 assert len(records) == 1
                 receipt = json.loads(records[0].read_text(encoding='utf-8'))
-                active = json.loads((root / 'tasks/active.json').read_text())
+                def current():
+                    assert matching_process({k:receipt[k] for k in ('pid','created')}) is not None,'enrolled held child exited before observation'
+                active = read_live_json(root / 'tasks/active.json',until,current=current,
+                    observe=lambda value:observe('shutdown-active-observation',value))
                 if any(s['pid'] == receipt['pid'] and s['created'] == receipt['created'] for s in active['children']):
                     break
             assert time.monotonic() < until and not errors, errors

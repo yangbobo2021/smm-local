@@ -57,9 +57,9 @@ class Browser:
         self.page.wait_for_load_state('networkidle');self.page.locator(selector).select_option(str(project['id']))
         expect(self.page.locator(selector)).to_have_value(str(project['id']));self.page.wait_for_load_state('networkidle')
         expect(self.page.locator(selector)).to_have_value(str(project['id']))
-    def search(self,project,query):
+    def search(self,project,query,*,archive_mode='local'):
         if self.owner=='local':
-            self.page.locator('#doc-archive-mode').select_option('local');self.page.locator('#doc-scope').select_option('project')
+            self.page.locator('#doc-archive-mode').select_option(archive_mode);self.page.locator('#doc-scope').select_option('project')
         else:self.page.locator('#hub-scope').select_option('project')
         self.project(project);self.page.locator('#'+self.prefix+'-query').fill(query)
         button=self.page.locator('#doc-search-submit' if self.owner=='local' else '#hub-search-form button')
