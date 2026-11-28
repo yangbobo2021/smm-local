@@ -1,0 +1,42 @@
+{
+  "schema": "smm-008-source-resource-fencing-v1",
+  "status": "passed_selected_components_not_full_delivery",
+  "cases": {
+    "temp_rss_and_independent_controllers": {
+      "run": "real-resource-limits-v1",
+      "passed": 4,
+      "skipped": 0,
+      "seconds": 29.15,
+      "checks": "Unmodified256MiB task-temp and1GiB whole-owned-tree RSS limits. Two independent labels each exercise complete logical-temp inventory at exact256MiB and+1, real multi-process touched memory, original termination and <=5s complete enrolled-tree/lease cleanup, full old bundles and independent controls, saved-byte recovery. A second actual CLI waits on same archive; its original worker spawn observes prior A same-identity exit and proceeds without another kick. Actual parser/module/Popen custody retained. Sparse file st_size is logical quota, not physical ENOSPC. RSS safety protection remained inactive."
+    },
+    "old_path_refresh_fences": {
+      "run": "post-result-refresh-v3",
+      "passed": 6,
+      "skipped": 0,
+      "seconds": 180.65,
+      "targets": 48,
+      "controls": 12,
+      "checks": "Local/Hub source revision change, later empty refresh without changing currentCID/AID, and later newCID/AID refresh. Actual result held before old publication; exact source/membership/project state remains and continuous T still supports old publication. Heir fresh ticket pending durable before old release, CID/AID/document/context and full ticket row preserved while new result held; then independent raw3/full text/all tables/locations/raw publish. Native current module provenance and64 real gates recorded."
+    }
+  },
+  "reviews": {
+    "resource-load-candidate-review-v2": {
+      ".md": "4ac0553d22fbddf9e522e57c008ae3335b84a1c9893fddbd6b324772b4f70088",
+      ".json": "7ff26fcd82c62369a5bf8ce332b14bc4d94d130be70659433007ef028cc08296"
+    },
+    "resource-load-execution-review-v1": {
+      ".md": "dd60b09bfb718b715f4529e226c602fd72087db8568760fff080cc96c8e9e348",
+      ".json": "dca7e2b2718b3f58c9248f695ceaafcc17f1c639929ba1c2add4ff4daf798195"
+    },
+    "post-result-refresh-v3-execution-review-v1": {
+      ".md": "2284ec49807be1eb0b973583dd53f6d4932565e90cf258f1b0fda8d03ca98a44",
+      ".json": "ed479b0e36082ddcc013963ab273f0fc8dbe799a1734cd05ab4d0269f6088bed"
+    }
+  },
+  "remaining": [
+    "Project-pause cold-wire and shared partial/offline withdrawal lifecycle.",
+    "Source raw/result128MiB boundaries; actual legacy upgrade and remaining safety/discoverability coverage.",
+    "Final exact-version platform/installed/native formal145-check delivery judgment."
+  ],
+  "limits": "These are ordinary development component executions and independent scoped reviews. No fullSC8/SC10/R008/current-native/allOS pass is inferred. Prior weak/failed versions are preserved."
+}

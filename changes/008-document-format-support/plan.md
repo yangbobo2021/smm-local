@@ -540,3 +540,10 @@ Admin端实际collection固定原全集，完整原件SHA/bytes/link metadata与
 同profile两端16目标实际验证：无变化refresh保持CID/AID且0新worker；明确retry允许新AID/1新worker，但V/P、结果和旧引用不变；旧AID拒绝后doc/current/attempt/auth/列表完整语义不变。统计同时覆盖实际CLI和Hub处理服务。最新三产品修复的既有40协议回归亦通过。各自原件/独立意见及限制见 evidence/completion-resource-lifecycle-components-20261128.json，不据此认全部SC10或正式R008通过。
 
 验证执行方法增加任务自有完整冻结源码副本，以便长预算期间继续无依赖修订；保存源文件前后SHA、实际pytest cwd/sys.path/PYTHONPATH、实际已加载模块__file__/SHA/ROOT及真实Popen启动参数。不能以指回原依赖环境的.venv链接代替运行来源证明。旧缺收据运行保留不足意见，新收据由新运行取得。原任务tmp保全改用独立唯一basetemp，结束后可在逐成员SHA/原字节核验的无损tar/gzip保全后清理冗余视图；不删原始证据。一次低余量时的SQLite磁盘I/O失败仍记录根因未定，不把相关性冒成ENOSPC结论。1GiB全树RSS、256MiB任务临时额度、同档案跨controller单槽和最终平台/正式登记继续单独完成。
+
+
+### 来源刷新围栏、真实空间/内存与跨控制端槽位补证
+
+沿用SPEC现有预算，新增Temp/RSS真实4格：精确任务临时空间256MiB及+1、单个进程各小于1GiB但登记整树真实RSS超1GiB，原终止动作到完整任务成员、lease和临时载荷回收均≤5秒；两个独立CLI在同一archive排队，第二worker真实spawn前核第一worker同身份已退出，无需再次操作即可继续。临时文件为稀疏逻辑st_size配额，不冒称物理磁盘ENOSPC。保护线程不触发，完整旧资料/独立控制及保存原件恢复均核。4passed0skip29.15秒，候选v2与实际独审限定passed。
+
+Local/Hub旧结果发布后的source revision、仅refresh_id变化的空枚举、新CID/AID刷新三动作共6格、48目标+12控制完成。Hub新待办需在释放旧结果前实际持久pending，精确payload CID/AID和完整票行在旧caller退休后保持；新结果再正常发布，另来源旧快照按其连续资格保持。6passed0skip180.65秒，新冻结包含实际模块/ROOT和Popen来源收据，独审限定通过。旧v1设施故障与v2来源/待办证据缺口保留，未倒填。入口 evidence/completion-source-resource-fencing-20261128.json；这些组件结果不代替最终平台矩阵和正式逐需求判定。
