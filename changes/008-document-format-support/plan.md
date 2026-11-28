@@ -526,3 +526,9 @@ Admin端实际collection固定原全集，完整原件SHA/bytes/link metadata与
 实际7项硬退出补验通过：坏绑定在TTL后回收并拒绝旧begin/part/commit；first/replacement两模式各验证领域前、领域已提交但记账/ACK前、已接受重复提交三个合法窗口。后两种使用任务自有25h时间戳输入和真实准入GC，检查stage保护或原nonce长期有效；完整发布后按独立原件/文本/全表/定位/原引用读回。另51项相关回归通过（0 skip），包括低级标志/失效围栏、普通发送端TTL恢复、raw-only过期、拒绝容量和32个晚结果移除目标。开发组件证据与独立意见摘要见 evidence/completion-processed-domain-acceptance-20261128.json 及 completion-post-result-removal-20261128.json。
 
 此补验证明限定的源树macOS/真实localhost服务窗口，不冒称最终包、三平台或全部SC7/R008通过。没有精确kill于拒绝到失效标记之间，不作断电/fsync保证；旧无flag的实验008 committed状态保守保留，不声称已迁移。全协议及最终平台仍在后续固定版本验收中核对。
+
+### 连续来源授权发布与撤销补验
+
+复用真实处理结果门和路径来源公开CLI/API：两份原来源都已实际refresh并连续授权同CID，处理新profile后撤一份而保留另一份。实际红灯发现Hub wrapper仍要求所有旧来源存在，过严拒绝合法发布。改为在Hub guard内冻结并重核原(source ID,revision)的有效交集，至少一份连续有效即可；不能以后来同ID新revision或新增投影重新授权。继续由原Snapshots检查当前CID/AID/config和完整资格；异常仅在原Hub上下文仍匹配时收尾当前精确token，不能漏收尾或伤及新任务。
+
+两端16目标（ready/partial、普通/全局、双独立资料）通过；撤一份后held旧P1仍完整可读，新V1/P2发布后旧引用退出，新结果/全表/定位/原件均核独立源真值。另两端×撤最后来源/改变原来源revision共32目标通过，有效资格不能复活、旧请求不能新建attempt，当前失败收尾及两个无关控制保持。实际Server/CLI源读取guard均有正负自控，任务路径封闭及清理经独审。证据摘要见 evidence/completion-continuous-source-publication-20261128.json。此修复恢复B5既定连续授权语义，无SPEC行为或数值调整；后续刷新标记/新待办/暂停与最终平台仍单独验收。

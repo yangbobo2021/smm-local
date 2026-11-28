@@ -332,23 +332,32 @@ class HubDocuments:
             with self.db.connect() as c:
                 document=c.execute('SELECT pk FROM documents WHERE id=?',(body['document_id'],)).fetchone()
                 if document is None:raise ValueError('文档不存在')
-                sources=[r[0] for r in c.execute('SELECT source_id FROM document_capture_authorizations WHERE capture_id=? AND active=1',(body['capture_id'],))]
+                sources={(r[0],r[1]) for r in c.execute('SELECT a.source_id,a.revision FROM document_capture_authorizations a JOIN document_sources s ON s.id=a.source_id AND s.revision=a.revision WHERE a.capture_id=? AND a.active=1',(body['capture_id'],))}
             if not sources:raise ValueError('当前捕获没有有效采集来源')
-            for sid in sources:self._own_source(sid)
+            for sid,revision in sources:self._own_source(sid)
             token=self.documents.snapshots.retry(*(body[key] for key in fields))
         # No Hub protection/control lock spans a parser/OCR child process.
         try:
             result=self.documents.snapshots.process(token,token['profile']['format'])
             with self.guard.hold():
                 self._context(body)
-                for sid in sources:self._own_source(sid)
+                # A removed overlapping source cannot invalidate another
+                # original, continuously valid authorization. A later revision
+                # of the same source is not that original authorization.
+                with self.db.connect() as c:
+                    current={(r[0],r[1]) for r in c.execute('SELECT a.source_id,a.revision FROM document_capture_authorizations a JOIN document_sources s ON s.id=a.source_id AND s.revision=a.revision WHERE a.capture_id=? AND a.active=1',(body['capture_id'],))}
+                continuous=sources & current
+                if not continuous:raise ValueError('保存原件已失去连续有效采集授权')
+                for sid,revision in continuous:self._own_source(sid)
                 return self.documents._publish_reprocess(token,result)
         except (OSError,ValueError,RuntimeError) as exc:
             with self.guard.hold():
                 try:
                     self._context(body)
-                    for sid in sources:self._own_source(sid)
                 except (OSError,ValueError,RuntimeError):pass
+                # The initial token was authorized as Hub-owned. Even when
+                # its last source disappeared, retire its still-current failed
+                # attempt; fail_current cannot overwrite a newer CID/AID.
                 else:self.documents.snapshots.fail_current(token,exc)
             raise
 
