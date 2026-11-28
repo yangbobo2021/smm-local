@@ -1,0 +1,218 @@
+{
+  "kind": "synthetic-encrypted-inputs-not-user-secrets",
+  "password": "SMM008-synthetic-only-password-36",
+  "generator_sha256": "f966d7b6f08194b7ad7401dbbdfb1a392f25f2e44981d147461a1c99a8d3b6b5",
+  "msoffcrypto_tool": "6.1.0",
+  "olefile": "0.47",
+  "cryptography": "50.0.2",
+  "truth": {
+    "key": "PASSWORDOFFICE008",
+    "words": [
+      "PASSWORDOFFICE008 正文 Chinese 中文证据 Ω😀",
+      "PASSWORDOFFICE008Before",
+      "PASSWORDOFFICE008HeadA",
+      "PASSWORDOFFICE008HeadB",
+      "PASSWORDOFFICE008MergedWide",
+      "PASSWORDOFFICE008Tall",
+      "PASSWORDOFFICE008SecondB",
+      "PASSWORDOFFICE008SecondD",
+      "PASSWORDOFFICE008NestedA",
+      "PASSWORDOFFICE008NestedB",
+      "PASSWORDOFFICE008Inserted",
+      "PASSWORDOFFICE008After",
+      "PASSWORDOFFICE008Header",
+      "PASSWORDOFFICE008Footer",
+      "PASSWORDOFFICE008Footnote",
+      "PASSWORDOFFICE008Endnote"
+    ],
+    "tables": [
+      [
+        [
+          1,
+          1,
+          "PASSWORDOFFICE008HeadA",
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          "PASSWORDOFFICE008HeadB",
+          1,
+          1
+        ],
+        [
+          2,
+          1,
+          "PASSWORDOFFICE008MergedWide",
+          1,
+          2
+        ]
+      ],
+      [
+        [
+          1,
+          1,
+          "PASSWORDOFFICE008Tall",
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          "PASSWORDOFFICE008SecondB",
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          "PASSWORDOFFICE008SecondD",
+          1,
+          1
+        ]
+      ],
+      [
+        [
+          1,
+          1,
+          "PASSWORDOFFICE008NestedA",
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          "PASSWORDOFFICE008NestedB",
+          1,
+          1
+        ]
+      ]
+    ],
+    "table_paths": [
+      "body/table[1]",
+      "body/table[2]",
+      "body/table[2]/row[2]/cell[2]/table[1]"
+    ],
+    "anchors": [
+      {
+        "text": "PASSWORDOFFICE008 正文 Chinese 中文证据 Ω😀",
+        "part": "word/document.xml",
+        "path": "body/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008Before",
+        "part": "word/document.xml",
+        "path": "body/paragraph[2]"
+      },
+      {
+        "text": "PASSWORDOFFICE008HeadA",
+        "part": "word/document.xml",
+        "path": "body/table[1]/row[1]/cell[1]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008HeadB",
+        "part": "word/document.xml",
+        "path": "body/table[1]/row[1]/cell[2]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008MergedWide",
+        "part": "word/document.xml",
+        "path": "body/table[1]/row[2]/cell[1]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008Tall",
+        "part": "word/document.xml",
+        "path": "body/table[2]/row[1]/cell[1]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008SecondB",
+        "part": "word/document.xml",
+        "path": "body/table[2]/row[1]/cell[2]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008SecondD",
+        "part": "word/document.xml",
+        "path": "body/table[2]/row[2]/cell[2]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008NestedA",
+        "part": "word/document.xml",
+        "path": "body/table[2]/row[2]/cell[2]/table[1]/row[1]/cell[1]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008NestedB",
+        "part": "word/document.xml",
+        "path": "body/table[2]/row[2]/cell[2]/table[1]/row[1]/cell[2]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008Inserted",
+        "part": "word/document.xml",
+        "path": "body/paragraph[3]"
+      },
+      {
+        "text": "PASSWORDOFFICE008After",
+        "part": "word/document.xml",
+        "path": "body/paragraph[4]"
+      },
+      {
+        "text": "PASSWORDOFFICE008Header",
+        "part": "word/header1.xml",
+        "path": "header/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008Footer",
+        "part": "word/footer1.xml",
+        "path": "footer/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008Footnote",
+        "part": "word/footnotes.xml",
+        "path": "footnotes/note[1]/paragraph[1]"
+      },
+      {
+        "text": "PASSWORDOFFICE008Endnote",
+        "part": "word/endnotes.xml",
+        "path": "endnotes/note[1]/paragraph[1]"
+      }
+    ],
+    "body_order": [
+      "PASSWORDOFFICE008 正文 Chinese 中文证据 Ω😀",
+      "PASSWORDOFFICE008Before",
+      "PASSWORDOFFICE008HeadA",
+      "PASSWORDOFFICE008HeadB",
+      "PASSWORDOFFICE008MergedWide",
+      "PASSWORDOFFICE008Tall",
+      "PASSWORDOFFICE008SecondB",
+      "PASSWORDOFFICE008SecondD",
+      "PASSWORDOFFICE008NestedA",
+      "PASSWORDOFFICE008NestedB",
+      "PASSWORDOFFICE008Inserted",
+      "PASSWORDOFFICE008After"
+    ],
+    "excluded": [
+      "PASSWORDOFFICE008Deleted",
+      "PASSWORDOFFICE008SeparatorExcluded"
+    ]
+  },
+  "verified": {
+    "correct_password_full_plaintext": true,
+    "agile_hmac": true,
+    "wrong_password_rejected": true,
+    "zip_all_members_decrypt_exactly": true
+  },
+  "files": {
+    "plain.docx": {
+      "bytes": 22446,
+      "sha256": "d77cb3d7ca5c0ad59ec9068ffb4a0a1a5f6785525c2c960991df0e4c0d7a93c7"
+    },
+    "password-office.docx": {
+      "bytes": 27648,
+      "sha256": "02d3678c7739aac1a43ca927cbdd3a7ca975837a7fdf274b126157d8d495e320"
+    },
+    "password-zip.docx": {
+      "bytes": 3872,
+      "sha256": "7e3b24d22f200ed4947ad51681b1d9c2bf58aa6eb4a32c9327e74ed532e278be"
+    }
+  }
+}

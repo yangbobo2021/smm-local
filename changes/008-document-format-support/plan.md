@@ -569,3 +569,18 @@ Local/Hub两个真实HTTP进程，普通/全局×ready/partial×双目标共8份
 ### 新格式真实读取中变更补证
 
 补_read_raw独立分支，区别既有TXT _read_file竞态：每次原os.read先真实返回65536B且未EOF，再对两个独立DOCX做原位改写、同长度/同旧mtime但新inode替换、真实leaf链接。三case六目标均在capture前拒绝，captures/attempts全行前后严格不变、故障窗无新worker；逐文件失败的来源仍按既有语义partial/errornull/failed2/ready0，不冒整源预算failed。所有旧text/table/info/raw拒绝；注入后的实际源lstat/mtime/SHA或链接目标与外部树保持，另一资料完整不变。显式修复并refresh后六份V2/P2全文/三全表/格/跨度/partpath/原件均与独立源真值核，旧ref不复活。3passed0skip3.48秒，独审限定通过；首轮source状态层级设施错误保留。入口 evidence/completion-raw-read-races-20261128.json。此组为共享普通POSIX组件，不冒Windows sharing/ACL、同inode恶意恢复mtime或完整安全交付通过。
+
+
+### 历史档案升级、命令发现性与安全文件补证
+
+使用不可变006/007真实历史源码（分别83b50fc、d8894d4）建立旧档案，完整保存旧引用、TXT/MD、对话、005/007授权、配置与守卫，再由当前代码升级、真实FTS重建及Hub重启读回。另以SQLite真实第三表DDL拒绝验证显式一致备份恢复；do_not_restore守卫不回滚，007按当前status绑定恢复并更新epoch，旧Hub引用不可复活。4passed0skip8.13秒，29实际隔离子进程UTF8模式/stdout与模块来源均核，独立限定passed。早两轮准备/旧引用oracle失败保留。历史源码以逐成员Gitblob/SHA固定打包，CI无需旧Git完整历史；此为迁移源组件而非最终包/平台矩阵。入口 evidence/completion-legacy-upgrade-20261128.json。
+
+发现性在Local/Hub×新/已有四状态执行38次真实CLI帮助，228正负控及完整状态不变；四篇用户文档/54本地链接与锚点实际读取。冻结器明确通过documentation root读取真实主树文档，不假定其复制了文档；末尾hash保持的原始记录不因后续PLAN链接目标变化而重写。4passed0skip6.36秒，1050实际子模块来源及UTF8参数通过独审。入口 evidence/completion-help-discovery-20261128.json。
+
+安全文件两端24真实worker覆盖17恶意见证及7阳性：宏、危险ZIP路径/链接/重复、XXE、包类型/结构错误及实际密码Office/加密ZIP明确失败，不执行宏/外链/公式。每worker同身份文件/HTTP/子进程9自控，实际合法完整正文/表/定位/原件与失败DB无发布均核；密码夹具独立正确/错误密码、Office HMAC和ZIP全成员RAM验证。2passed0skip15.89秒，独立限定passed。测试extra增加固定msoffcrypto-tool6.1.0，只用于可重复生成/独立验证密码夹具，不成为产品处理依赖或解密功能。首轮Local JSON列表转tuple设施故障保留，Hub已到范围单列。有限Python审计不冒未来原生库全内核监控，TestClient创建端不冒installed网络Hub或最终平台。入口 evidence/completion-office-security-20261128.json。
+
+### 共享暂停项目与独立设备身份补证
+
+共享P/Q组8目标（普通/全局×ready/partial×双份）真实Hub HTTP验证：P暂停、Q允许仍推进共享成套；离线撤回显示pending，重连退出所有旧读取资格。同bytes重新纳入新CID/AID而V/P保持2/2，旧引用不复活；P重新ready但仍暂停时实际sync继续拒P检索，明确允许P后才恢复。全部全文/全表/定位/原件及直接接收零处理自控、源读守卫和清理均核。1passed0skip24.16秒，独立限定passed；控制只允许合法received_at单调变化，不称整JSON绝对不变。入口 evidence/completion-shared-qualification-20261128.json。
+
+两个独立Local设备/档案向同真实Hub提交同名项目、文件及完全相同raw/result，独立origin均可召回，仅同origin本机/Hub副本合并。撤回第一origin不伤第二全部旧引用，第一重新纳入旧引用不复活，fresh集合精确。1passed0skip4.55秒，独立限定passed；对remote旧引用沿现007代理503+精确Hub400文案拒绝，再按解封inner引用核实际Hub四视图400，不改变产品HTTP规则来满足过严测试。初轮oracle失败保留。入口 evidence/completion-distinct-origins-20261128.json；本组不替基础Hub无解析依赖或六向跨OS接收。

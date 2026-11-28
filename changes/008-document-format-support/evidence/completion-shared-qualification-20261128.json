@@ -1,0 +1,26 @@
+{
+  "schema": "smm-008-completion-shared-qualification-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "passed_scoped_source_component",
+  "run": "shared-qualification-v1",
+  "passed": 1,
+  "skipped": 0,
+  "pytest_seconds": 24.141,
+  "checks": [
+    "真实Hub HTTP、普通/全局ready/partial共8目标：P暂停/Q允许推进共享包，离线撤回明确pending，重连撤回全部旧读取资格。",
+    "同bytes新CID/AID后Q可读、V/P保持2/2、旧P/Q引用不复活；P来源重新ready但仍暂停时同步也不恢复P，必须明确允许P。",
+    "逐代完整原文/全表/定位/原件与独立真值、全部旧ref拒绝、直接接收端零处理自控及sender源读守卫均核；控制仅允许合法Hub received_at单调变化。"
+  ],
+  "independent_review_sha256": {
+    "shared-qualification-candidate-review-v2": {
+      ".md": "e26a0655e0965dbdd8490ec569fc5053259d410d8b9d1313d7d177c9e8f88d60",
+      ".json": "8ca94be14c41bf82d65b53d433cc75f96d1206dcf84d3fc679bd076baadf0b04"
+    },
+    "shared-qualification-execution-review-v1": {
+      ".md": "2a697c2b0ad21247c36e1fa5029176603bd633b318eb202336b1a73e7ce47039",
+      ".json": "bc83f0ae8bffb007a07c6e8a3453d02f69204902df8c5ed810e333d6e81d803f"
+    }
+  },
+  "limits": "Source component Local TestClient + real Hub HTTP; no claim of two independent Local services or formal/native full matrix.",
+  "formal_execution_passed": false
+}

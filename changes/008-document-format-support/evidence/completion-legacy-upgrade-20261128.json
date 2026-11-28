@@ -1,0 +1,26 @@
+{
+  "schema": "smm-008-completion-legacy-upgrade-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "passed_scoped_source_component",
+  "run": "real-legacy-migration-v4",
+  "passed": 4,
+  "skipped": 0,
+  "pytest_seconds": 8.131,
+  "checks": [
+    "真实006 Local与007 Local/Hub历史源码建立旧库与引用；当前升级/实际FTS重建/Hub重启保留旧TXT/MD全文、完整对话及005/007授权、配置和守卫。",
+    "006Local/007Hub真实第三新表DDL拒绝后，使用一致备份显式恢复，原do_not_restore守卫不回滚；007恢复需当前status绑定显式恢复且epoch更新，旧Hub引用失效。",
+    "全部29实际隔离子进程UTF8模式与stdout编码核对，历史源码档案逐成员Gitblob/SHA绑定，运行不依赖CI完整Git历史。"
+  ],
+  "independent_review_sha256": {
+    "legacy-migration-candidate-review-v1": {
+      ".md": "2411d879ff8272526353c93fa86df43ea5998f75ec9d55f6ba06f6e7338eecef",
+      ".json": "e06f1e8a3259e58f76b116b80c6fcdde5e79c465456c1054fb05805d848397c2"
+    },
+    "legacy-migration-execution-review-v2": {
+      ".md": "adea6cf746a8c72be88bf71788abee5032e312c4e413380a25269b0f770fb46f",
+      ".json": "36a58828f9dfa1c7a01205d285744276ed097ea828f59b1480092d15598c4cbd"
+    }
+  },
+  "limits": "Four source-component cases, not final installed/platform acceptance. Earlier fixture/oracle failures retained in private original evidence.",
+  "formal_execution_passed": false
+}
