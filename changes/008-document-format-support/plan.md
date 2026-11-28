@@ -557,3 +557,10 @@ Local/Hub旧结果发布后的source revision、仅refresh_id变化的空枚举�
 ### 暂停上传不取消合法本机处理补证
 
 Local/Hub两个真实HTTP进程，普通/全局×ready/partial×双目标共8份：真实新结果门内按所展示generation暂停项目上传，本机仍正常V2/P2；Hub旧版完整可读。核从服务启动到暂停期全部真实发送CAS原字节及暂停前Hub raw/results/transfers库存，冷新原件/规范结果/摘要/全文/锚点均未提前发送或缓存。独立允许Q真实发送自身新raw/result并在Hub完整读回，证明wire非空；恢复前删全部源文件并开父/子源读守卫，恢复后8份真实raw/result都见于wire，Hub全文/全表/定位/覆盖/原件与源真值完整一致，旧ref全部失效。直接parser/OPC/scan/processor/import十路负控+正常JSON/file正控、已有processing/Popen双负控和源读自控都有同进程baseline；业务零新增事件，两server正常退出。1passed0skip34.10秒，独立限定passed。入口 evidence/completion-post-result-pause-20261128.json；共享P/Q推进/离线撤回再资格另验，不以本组冒称。
+
+
+### PDF表格范围说明与处理结果来源预算
+
+复杂PDF真实原生文字/定位/原件可用，但无边框未检测到网格时缺实际结果中的表格支持范围与非穷尽说明。有效窄红2fail0skip0.91秒后，仅在PDF规范coverage持久附table_structure能力和范围外unsupported/几何非穷尽说明，pipeline标v2；不伪造已发现表格实例、不将所有正文改partial。已发现非网格仍逐页框unsupported/文件partial，完整独立单页网格仍正常。相同样例绿2pass0skip1.85秒覆盖6份/8页全部源文字、位置、合法表/格、真实PNG与原件；既有native/mixed/OCR/安全4文件28pass0skip8.82秒，独审限定通过。旧快照不自动重写/解析，仅未来明确处理产生新metadata。
+
+来源处理结果预算另用真实完整Word单格：每规范结果恰16MiB，8独立路径/ID物理去重同一SHA但逻辑累计128MiB全部发布；第9份后逻辑144MiB整源拒绝、旧全部view/raw资格退出，第九份无发布。raw合计仅81KB避免混淆原件预算。源独立8388104字符全文/1×1结构及paragraph定位对每实际canonical逐字核，全部ID召回、合法首尾读/info/raw核；超大单格按16000窗限制明确拒绝不截断，撤回后旧表400原因必须是采集版本失效。2passed0skip22.74秒，独审限定通过；这不是128MiB+1结果总量实验。入口 evidence/completion-pdf-coverage-result-budget-20261128.json，保留各实际HTTP原件落盘范围及未覆盖平台，不提升为全部SPEC交付结论。

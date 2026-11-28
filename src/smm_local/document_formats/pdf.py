@@ -35,7 +35,16 @@ def grid(table):
 
 
 def parse(raw,raw_sha,profile,*,config=None):
-    builder=Builder('pdf',raw_sha,{**profile,'pdf_pipeline':'guarded-native-local-ocr-v1'});partial=False;unsupported=False;ocr_pages=0
+    builder=Builder('pdf',raw_sha,{**profile,'pdf_pipeline':'guarded-native-local-ocr-v2'});partial=False;unsupported=False;ocr_pages=0
+    # Geometric candidates are not an exhaustive semantic layout detector.
+    # Disclose the table boundary even when no supported grid was found;
+    # discovered non-grid instances still carry their own partial coverage.
+    builder.coverage['table_structure']={
+        'supported_scope':'single_page_horizontal_complete_rectangular_grid_without_merges',
+        'outside_scope_status':'unsupported',
+        'unsupported_structures':['borderless','nested','cross_page','merged','diagonal','handwritten','unreliable_segmentation'],
+        'detection':'geometric_candidates_only_not_exhaustive',
+    }
     # Worker cwd is its private, supervised task directory, never a source path.
     with tempfile.TemporaryDirectory(prefix='pdf-',dir=Path.cwd()) as directory:
         decoded=Path(directory)/'decoded.pdf';budget=intermediate(raw,decoded)
