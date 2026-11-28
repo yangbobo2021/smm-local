@@ -564,3 +564,8 @@ Local/Hub两个真实HTTP进程，普通/全局×ready/partial×双目标共8份
 复杂PDF真实原生文字/定位/原件可用，但无边框未检测到网格时缺实际结果中的表格支持范围与非穷尽说明。有效窄红2fail0skip0.91秒后，仅在PDF规范coverage持久附table_structure能力和范围外unsupported/几何非穷尽说明，pipeline标v2；不伪造已发现表格实例、不将所有正文改partial。已发现非网格仍逐页框unsupported/文件partial，完整独立单页网格仍正常。相同样例绿2pass0skip1.85秒覆盖6份/8页全部源文字、位置、合法表/格、真实PNG与原件；既有native/mixed/OCR/安全4文件28pass0skip8.82秒，独审限定通过。旧快照不自动重写/解析，仅未来明确处理产生新metadata。
 
 来源处理结果预算另用真实完整Word单格：每规范结果恰16MiB，8独立路径/ID物理去重同一SHA但逻辑累计128MiB全部发布；第9份后逻辑144MiB整源拒绝、旧全部view/raw资格退出，第九份无发布。raw合计仅81KB避免混淆原件预算。源独立8388104字符全文/1×1结构及paragraph定位对每实际canonical逐字核，全部ID召回、合法首尾读/info/raw核；超大单格按16000窗限制明确拒绝不截断，撤回后旧表400原因必须是采集版本失效。2passed0skip22.74秒，独审限定通过；这不是128MiB+1结果总量实验。入口 evidence/completion-pdf-coverage-result-budget-20261128.json，保留各实际HTTP原件落盘范围及未覆盖平台，不提升为全部SPEC交付结论。
+
+
+### 新格式真实读取中变更补证
+
+补_read_raw独立分支，区别既有TXT _read_file竞态：每次原os.read先真实返回65536B且未EOF，再对两个独立DOCX做原位改写、同长度/同旧mtime但新inode替换、真实leaf链接。三case六目标均在capture前拒绝，captures/attempts全行前后严格不变、故障窗无新worker；逐文件失败的来源仍按既有语义partial/errornull/failed2/ready0，不冒整源预算failed。所有旧text/table/info/raw拒绝；注入后的实际源lstat/mtime/SHA或链接目标与外部树保持，另一资料完整不变。显式修复并refresh后六份V2/P2全文/三全表/格/跨度/partpath/原件均与独立源真值核，旧ref不复活。3passed0skip3.48秒，独审限定通过；首轮source状态层级设施错误保留。入口 evidence/completion-raw-read-races-20261128.json。此组为共享普通POSIX组件，不冒Windows sharing/ACL、同inode恶意恢复mtime或完整安全交付通过。

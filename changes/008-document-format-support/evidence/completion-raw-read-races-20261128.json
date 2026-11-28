@@ -1,0 +1,35 @@
+{
+  "schema": "smm-008-new-format-raw-read-races-v1",
+  "status": "passed_scoped_posix_component",
+  "run": "raw-read-races-v2",
+  "passed": 3,
+  "skipped": 0,
+  "seconds": 3.48,
+  "targets": 6,
+  "checks": [
+    "Each public path refresh executes original os.read returning first65536B before a real same-inode write, same-size/restored-mtime regular replacement with different inode, or leaf symlink. No forged read/fstat return.",
+    "Six rejected captures preserve complete prior capture/attempt rows with no new worker; truthful source partial/errornull/failed2/ready0 distinguishes enumerated individual failures from whole-source budget rejection.",
+    "Each source after injected mutation retains actual inode/mode/mtime/SHA or symlink target until explicit test repair; external target bytes/mtime unchanged. Old refs text/alltables/info/raw all refuse; independent controls full unchanged.",
+    "Explicit repair/refresh creates six actual V2/P2 complete Word publications, independent source text/order/all3tables/cells/spans/partpaths and exact original raw, with old refs still refused. Actual worker/parser/module/cleanup evidence retained."
+  ],
+  "reviews": {
+    "raw-read-race-candidate-review-v1": {
+      ".md": "a6073d436817bbbb9a81bf26fdaeb71a8d46639827fb3c7736eb60ec83d4ee76",
+      ".json": "4ee8a833ee1e30158baeec45c68c1af0e890723ca85f593ac6d9fbdc9f28025c"
+    },
+    "raw-read-race-candidate-review-v2": {
+      ".md": "27ae533258a00828f122deac6a7d9d37a84a4ce0616bc3b49fdfd222fdcd9af8",
+      ".json": "8b08bb0ca2eb606650753337017e1df853d7ba268524a69129ee6e3009189ce4"
+    },
+    "raw-read-race-failure-review-v1": {
+      ".md": "e467f60276db74c979f3c6f077b320d85983da0dab2a1834e9f298db44270aff",
+      ".json": "693b24713e95dac752292822da1ad69683b03cbf4851e3715194cb050cac56ad"
+    },
+    "raw-read-race-execution-review-v1": {
+      ".md": "c7b443c4c67974c78363acdfbc036902097d3927122713281af9e462e4ea2432",
+      ".json": "7b315490bc07bdc595c5b5567dc20c8d8aa6085f04bb15619a76539daeca2fef"
+    }
+  },
+  "preserved_failure": "raw-read-races-v1 had all six genuine first-block mutations and unchanged capture/attempt rows but wrongly demanded source-wide failed instead of enumerated partial; it is a test expectation failure, not a product red. Tail not reached then.",
+  "limits": "Ordinary POSIX descriptor/inode/link component. Not Windows sharing/ACL validation, hostile same-inode writes that deliberately restore mtime, or completeG13/formal/platform delivery. External mtime before was tested in-process; no additional standalone beforemanifest is invented."
+}
