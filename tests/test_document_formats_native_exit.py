@@ -129,21 +129,25 @@ def test_cleanup_checks_stop_command_registered_during_outer_join():
     saved = []
     probe = SimpleNamespace(save=lambda label, value: saved.append((label, value)))
     def outer():
-        assert register.wait(2)
-        probe.pending_native_command_stop = threading.Thread(target=lambda: release.wait(5))
+        assert register.wait(5)
+        probe.pending_native_command_stop = threading.Thread(target=lambda: release.wait(10))
         probe.pending_native_command_stop.start()
-    probe.pending_native_stop = threading.Thread(target=outer)
-    timer = threading.Timer(.03, register.set)
+    class RegisterDuringJoin(threading.Thread):
+        def join(self, timeout=None):
+            # The ownership transition occurs after cleanup entered the outer
+            # join, independently of timer scheduling on a loaded CI host.
+            register.set()
+            return super().join(timeout)
+    probe.pending_native_stop = RegisterDuringJoin(target=outer)
     probe.pending_native_stop.start()
-    timer.start()
     try:
         with pytest.raises(RuntimeError, match='cleanup deferred without a second disable'):
-            wait_stop_calls(probe, timeout=.15)
+            wait_stop_calls(probe, timeout=2)
         assert not probe.pending_native_stop.is_alive() and probe.pending_native_command_stop.is_alive()
         assert saved[0][1]['errors'][0]['step'] == 'wait-pending_native_command_stop'
         observe('native-exit-late-command-ownership', saved)
     finally:
-        register.set();release.set();timer.cancel();timer.join(timeout=2)
+        register.set();release.set()
         probe.pending_native_stop.join(timeout=2)
         if hasattr(probe, 'pending_native_command_stop'):
             probe.pending_native_command_stop.join(timeout=2)

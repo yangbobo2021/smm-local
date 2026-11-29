@@ -1,0 +1,47 @@
+{
+  "scope": "Test-only candidate and development verification; does not award full C1, H or R008.",
+  "original_run": 46218631561,
+  "original_head": "c07751bba083fe55e60b819ffa566fe312ae25b2",
+  "original_triage_counts": [
+    {
+      "platform": "Linux",
+      "tests": 690,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 19,
+      "duration_seconds": 4080.638
+    },
+    {
+      "platform": "Windows",
+      "tests": 690,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 41,
+      "duration_seconds": 6696.083
+    },
+    {
+      "platform": "macOS",
+      "tests": 690,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 21,
+      "duration_seconds": 6193.995
+    }
+  ],
+  "failure": "macOS cleanup test outer thread was still alive at a timer-dependent 0.15-second observation; product failure not established.",
+  "repair": "Signal registration when the outer join is entered, hold the new command thread alive and retain exact child-owned cleanup deferral assertion; use bounded 2-second joins. No product/helper or product task budget changes.",
+  "local_debug": {
+    "command": "python -m pytest -q tests/test_document_formats_native_exit.py",
+    "passed": 8,
+    "failed": 0,
+    "seconds": 2.97
+  },
+  "independent_candidate_review": {
+    "session": "/root/native_exit_timing_revision_review_v2",
+    "status": "ready",
+    "test_sha256": "70d55b9c0c10f7725b3d5f8ff795859e7654d564bdb88c4eebbf745baf64063c",
+    "opinion_sha256": "831c22dd8bc729aedbb29ff6673d328ba5f1e00f8ecc7461f0ba7f0247a11434",
+    "controls": "Actual target rerun; only-first-field and pre-cached-both-fields mutants both rejected; actual cleanup gate preserved; no leaked test threads."
+  },
+  "remaining": "Re-execute affected final C1 carrier and independently read complete originals. Previous failed run remains failed."
+}
