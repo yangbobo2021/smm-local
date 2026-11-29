@@ -12,8 +12,47 @@ from pathlib import Path
 import shutil
 import subprocess
 import inspect
+import threading
 
 from document_formats_guard_primitives import AUDIT_PRIMITIVES, IDENTITY_SOURCE, actual_identity
+
+_audit_append_lock = threading.RLock()
+
+
+def append_audit_record(log, raw):
+    """Serialize each whole record, including Windows CRT EOF-seek/write."""
+    import os
+    from pathlib import Path
+    if not isinstance(raw, bytes) or not raw.endswith(b'\n'):
+        raise ValueError('audit record must be complete UTF-8 bytes ending in LF')
+    with _audit_append_lock:
+        # Same task-private parent/ACL as the existing shared log. Never
+        # continue without the lock; malformed or failed writes stay failures.
+        with Path(str(log)+'.lock').open('a+b') as lock:
+            lock.seek(0,os.SEEK_END)
+            if not lock.tell():
+                lock.write(b'\0');lock.flush()
+            lock.seek(0)
+            if os.name=='nt':
+                import msvcrt
+                msvcrt.locking(lock.fileno(),msvcrt.LK_LOCK,1)
+            else:
+                import fcntl
+                fcntl.flock(lock.fileno(),fcntl.LOCK_EX)
+            try:
+                with Path(log).open('ab',buffering=0) as out:
+                    remaining=memoryview(raw)
+                    while remaining:
+                        written=out.write(remaining)
+                        if written is None or written<=0:
+                            raise OSError('audit record write did not advance')
+                        remaining=remaining[written:]
+                    out.flush()
+            finally:
+                lock.seek(0)
+                if os.name=='nt':msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+                else:fcntl.flock(lock.fileno(),fcntl.LOCK_UN)
+
 
 def resume_task_matches(module, name, capture, argv, aid):
     if module in {'smm_local.document_processing','smm_hub._archive.document_processing'} and name in {'process','_process'}:
@@ -21,12 +60,14 @@ def resume_task_matches(module, name, capture, argv, aid):
     return '--task-token' in argv and argv[argv.index('--task-token')+1:argv.index('--task-token')+2]==[aid]
 
 
-HOOK = inspect.getsource(resume_task_matches) + r'''
+HOOK = inspect.getsource(resume_task_matches) + inspect.getsource(append_audit_record) + r'''
 import ctypes,hashlib,json,os,socket,sys,threading,time
 from pathlib import Path
+_audit_append_lock=threading.RLock()
 def phase():return Path(C['phase']).read_text(encoding='utf-8').strip()
 def emit(kind,**value):
- with Path(C['log']).open('a',encoding='utf-8') as out:out.write(json.dumps({'kind':kind,'owner':C.get('owner'),'pid':os.getpid(),'phase':phase(),'time':time.time(),'monotonic_ns':time.monotonic_ns(),**value},ensure_ascii=False,default=str)+'\n')
+ raw=(json.dumps({'kind':kind,'owner':C.get('owner'),'pid':os.getpid(),'phase':phase(),'time':time.time(),'monotonic_ns':time.monotonic_ns(),**value},ensure_ascii=False,default=str)+'\n').encode('utf-8')
+ append_audit_record(C['log'],raw)
 actor={'executable':sys.executable,'prefix':sys.prefix,'argv':sys.argv,'isolated':sys.flags.isolated,'utf8_mode':sys.flags.utf8_mode,'cwd':os.getcwd(),'path':os.environ.get('PATH')}
 actor.update(actual_identity())
 for field in ('sid','session_id','euid','egid'):

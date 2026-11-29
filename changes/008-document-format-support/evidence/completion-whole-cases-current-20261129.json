@@ -1,0 +1,1041 @@
+{
+  "scope": "81 complete scene entries/78 unique business cases/143 allocated checks formally passed; two SC12 aggregate cases and R008 pending. Historical original execution heads remain exact, re-observation/current applicability is not a new OS execution.",
+  "current_product_commit": "da06fe34f38be462ac8b22850a39b87a6c693d79",
+  "definitions_sha256": "16154976ac894fc68f2abcd148273bcea3e506391192896b262d6a78cba69633",
+  "entries": [
+    {
+      "scene": "SC1",
+      "case": "TC-008-hub-cli-service-handoff",
+      "covers": [
+        "hub-cli-service-handoff"
+      ],
+      "status": "passed",
+      "target_sha256": "2afa0e1bd6e8b36397cfcf44822a6d4b04669664c599733addb6c71d8d3eba7f",
+      "formal_review_request": "review-current-qualified-sc1-hub-cli-service-handoff-v1",
+      "formal_review_result_sha256": "34d7dfb8e588f4b5522aafa556eba640283546a4420dd37f9a17322fc4e0fe66",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-managed-native-upload",
+      "covers": [
+        "creator-native-upload",
+        "creator-entry"
+      ],
+      "status": "passed",
+      "target_sha256": "6d4e818cdd5339efabda8cf8a155a970e4600f1a314b406877084b1e9c55f2d1",
+      "formal_review_request": "review-current-qualified-sc1-managed-native-upload-v1",
+      "formal_review_result_sha256": "2b33f6c1bef6b7ea68255d51a3ea94129c248edcc1f98ad5d5e7e52ff147d609",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-native-management-fence",
+      "covers": [
+        "native-text-update-fence",
+        "native-removal-compare",
+        "projection-deny"
+      ],
+      "status": "passed",
+      "target_sha256": "b48764d1b15e0c0f8f22a39021c0984b2290210e9c123fb01db9ff86c3644e5b",
+      "formal_review_request": "review-current-qualified-sc1-native-management-fence-v1",
+      "formal_review_result_sha256": "f722b1b14d54dd7ebb9afe15c47c690010d0a40e9f668d786b28865a69cf33ab",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-path-refresh-config-finalization",
+      "covers": [
+        "path-refresh-config-terminal"
+      ],
+      "status": "passed",
+      "target_sha256": "afc1ac263a00828850a97fcb6258c90932b9fcc2fec6beef2cc1608aa1eed468",
+      "formal_review_request": "review-current-qualified-sc1-path-refresh-config-finalization-v1",
+      "formal_review_result_sha256": "e20ec3f6cfb794c4ef11bd3e30c6deabf88864ca8f9545897650d576f717ddf8",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-path-web-details",
+      "covers": [
+        "creator-path-web-details"
+      ],
+      "status": "passed",
+      "target_sha256": "56c5d2ec6b4153e6ca7ac7771bcad71a206fec94730fd483775ec873024692ff",
+      "formal_review_request": "review-current-qualified-sc1-path-web-details-v1",
+      "formal_review_result_sha256": "edc3f16c09a62ae0ebf9772d1f6d51ef06598bba2f725189f8813f171e832dcf",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-processing-config",
+      "covers": [
+        "creator-config"
+      ],
+      "status": "passed",
+      "target_sha256": "c1d320122468594c0eebc5c7cbf491e47e5f31e6830c6e89a10cbae108c55dc5",
+      "formal_review_request": "review-current-qualified-sc1-processing-config-v1",
+      "formal_review_result_sha256": "7491d92c881e1265f49978ca772db8e26aa8fd35e12982d5a4ed1fa331b4ae98",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-publication-visible-state",
+      "covers": [
+        "publication-first-state",
+        "publication-same-capture-state",
+        "publication-replacement-state"
+      ],
+      "status": "passed",
+      "target_sha256": "37b6f2b3aad6f73a22d8cf39254e614eccc05ddcc2ca8c94176191e8002783f2",
+      "formal_review_request": "review-current-qualified-sc1-publication-visible-state-v1",
+      "formal_review_result_sha256": "3158f1c2ea1f1cd30e23ecfe726be8a2ceb06bed1ab4f6ac6f4c5f378af680c9",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-upload-queue-archive-isolation",
+      "covers": [
+        "queue-archive-isolation",
+        "queue-archive-isolation-retained"
+      ],
+      "status": "passed",
+      "target_sha256": "848f130ecbe7d9286c137ce8c0986c5ee5ce66cae5f9801b3d973a67db7ebf21",
+      "formal_review_request": "review-current-qualified-sc1-upload-queue-archive-isolation-v1",
+      "formal_review_result_sha256": "5f9c623b44cd0b2f440f5686da8f1ce2cef2e789195ac863a93ef1063b185a4d",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-upload-queue-coalescing",
+      "covers": [
+        "creator-upload-queue"
+      ],
+      "status": "passed",
+      "target_sha256": "0d9b668e1396a5a7ec75e20c78b0f3ebde63429e4ba847102e4fa43336f28a88",
+      "formal_review_request": "review-current-qualified-sc1-upload-queue-coalescing-v1",
+      "formal_review_result_sha256": "df959676eab9da45469d2c92baf07978d85e776527af4f6362f4ebbc59b07178",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-web-failure-diagnostic",
+      "covers": [
+        "creator-web-failure-diagnostic"
+      ],
+      "status": "passed",
+      "target_sha256": "1b6955c2c9b28d7508e4acf18013c167792b83413227d9ea814a8427e5c18933",
+      "formal_review_request": "review-current-qualified-sc1-web-failure-diagnostic-v2",
+      "formal_review_result_sha256": "8c0d5a570833b63130e470d6f83bc0aa68cf624532abc67c723fb9a67b7a4826",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-web-native-upload",
+      "covers": [
+        "creator-web-native-upload"
+      ],
+      "status": "passed",
+      "target_sha256": "44a6fd8f399b6be2c884e58a0e7c76d5f949a8816b9d28ed245a7e7a5e469272",
+      "formal_review_request": "review-current-qualified-sc1-web-native-upload-v1",
+      "formal_review_result_sha256": "dcaf8aab2e8bd1f90bf33fd6ae0241135cd88fd803b3956f484e71f82e01d17d",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC1",
+      "case": "TC-008-stale-management-context",
+      "covers": [
+        "stale-page"
+      ],
+      "status": "passed",
+      "target_sha256": "13a1a1de820327ea3566f2094917c67fb6dfe1ae8a7f87542f0fa7fb1e3bc34e",
+      "formal_review_request": "review-current-qualified-sc1-stale-management-context-v1",
+      "formal_review_result_sha256": "90248909975b55d85f839a01a6c89f8eb988b49d425613caadf91943afde0e92",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC2",
+      "case": "TC-008-docx",
+      "covers": [
+        "docx-parts",
+        "docx-structure"
+      ],
+      "status": "passed",
+      "target_sha256": "783a90eb633ccee3cf4ae4dffb9040af9a3bb44cd2222ea9a5353db9e22aaa72",
+      "formal_review_request": "review-current-qualified-sc2-docx-v1",
+      "formal_review_result_sha256": "85253583ab562b8cf9c4745a1e2e198d3f4a1dc51efaec1fc116592c4c600edf",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC4",
+      "case": "TC-008-pdf-mixed",
+      "covers": [
+        "pdf-mixed-regions"
+      ],
+      "status": "passed",
+      "target_sha256": "3a64689e3c4080b74ffe0975be0614e3c7160cac4a1e4a2303d60d28c371eeea",
+      "formal_review_request": "review-current-qualified-sc4-pdf-mixed-v1",
+      "formal_review_result_sha256": "01300dde79866e70fcdd39489855c9fd4c42a68b77cf59bf20c83ec65a3d4eda",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC4",
+      "case": "TC-008-pdf-native",
+      "covers": [
+        "pdf-native-pages",
+        "pdf-native-no-ocr",
+        "pdf-native-grid"
+      ],
+      "status": "passed",
+      "target_sha256": "d8f1a74ac8ef494521dc44e16389e3edf90137a3a2c3dd5bb40652429f0a6398",
+      "formal_review_request": "review-current-qualified-sc4-pdf-native-v1",
+      "formal_review_result_sha256": "1bc21289b9fc5e3b42e3399410172f283cdb806b5ad74ef0c5624842b496c7b0",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC4",
+      "case": "TC-008-complex-pdf-boundary",
+      "covers": [
+        "pdf-layout-boundary"
+      ],
+      "status": "passed",
+      "target_sha256": "70f1f89c0e3300250dcd8c0138ee827ff0836df9415fd9656944d2503217eda2",
+      "formal_review_request": "review-current-qualified-sc4-complex-pdf-boundary-v1",
+      "formal_review_result_sha256": "96b4ff1205f0345025db7295d9460c76aef10c1759c31b4e64e3a954e66212c4",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC5",
+      "case": "TC-008-pdf-ocr",
+      "covers": [
+        "ocr-quality",
+        "ocr-provenance"
+      ],
+      "status": "passed",
+      "target_sha256": "9ee5f7c6e1fee9ae716a77fb28759323ba89f6b14868b198398b2bce6b0629e0",
+      "formal_review_request": "review-current-qualified-sc5-pdf-ocr-v1",
+      "formal_review_result_sha256": "f267bb30e51256d407d60faf7101355c4309c7331801104216aa293412ab436b",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC5",
+      "case": "TC-008-ocr-failure-boundaries",
+      "covers": [
+        "ocr-failure"
+      ],
+      "status": "passed",
+      "target_sha256": "25b6256eb826fa6299c3827e49b6873a867123bc5991121683c2c321d5e3ce5b",
+      "formal_review_request": "review-current-qualified-sc5-ocr-failure-boundaries-v1",
+      "formal_review_result_sha256": "a073258e93279408e757523885adc88ef01463f9a5a0832978a236e7b23a7173",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC6",
+      "case": "TC-008-direct-index",
+      "covers": [
+        "selected-complete",
+        "receiver-zero-processing",
+        "offline-original"
+      ],
+      "status": "passed",
+      "target_sha256": "bbc8070c6d639da908ef90f19fdefc024540e812a6b9496082e5e9e3de50424d",
+      "formal_review_request": "review-current-qualified-sc6-direct-index-v1",
+      "formal_review_result_sha256": "a06e6f5a57e3179bdf277ae80aa173e1a8ae286e5afcf26b3bd43912a9ce0146",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC6",
+      "case": "TC-008-base-hub-received-results",
+      "covers": [
+        "base-hub-and-offline-process"
+      ],
+      "status": "passed",
+      "target_sha256": "7d2a59aa3a0a570b6571496e014f8e9934d29f800b7a5241932ebe6495070305",
+      "formal_review_request": "review-current-qualified-sc6-base-hub-received-results-v1",
+      "formal_review_result_sha256": "a6c5890c68d6320fd735056126d25ed3aa027357900c6e5e72669da4ebedc7d8",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC6",
+      "case": "TC-008-distinct-device-origins",
+      "covers": [
+        "separate-origins"
+      ],
+      "status": "passed",
+      "target_sha256": "c9933e950431a8ef82770b0e17743f71415fcf281adcbfd2749fb0ace5fc43a1",
+      "formal_review_request": "review-current-qualified-sc6-distinct-device-origins-v1",
+      "formal_review_result_sha256": "55e3661c0bf3f35b6afd870422f52a18fabff23a1bf5c32ee3de64386e9c8024",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC7",
+      "case": "TC-008-hub-refresh-reads",
+      "covers": [
+        "hub-refresh-read-availability"
+      ],
+      "status": "passed",
+      "target_sha256": "d985f9d38b1348b86024c6ebad7aa00a6179379769e8891b12dc507f8a9faac1",
+      "formal_review_request": "review-current-qualified-sc7-hub-refresh-reads-v1",
+      "formal_review_result_sha256": "ea656e33282eef76cb216a5a6825a3d603a2a9784ee639ab054f1c2d3b56ecc0",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC7",
+      "case": "TC-008-managed-update-replay",
+      "covers": [
+        "managed-update-replay"
+      ],
+      "status": "passed",
+      "target_sha256": "1260595760bbd9a6ad9e533242608e5ec7c76f2f6cced7baaa58d050456f3e81",
+      "formal_review_request": "review-current-qualified-sc7-managed-update-replay-v1",
+      "formal_review_result_sha256": "e484fa7abaae5ef612cc069a746f57a6e09713bcce4fa6e1ca4998805f3f8a7f",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC7",
+      "case": "TC-008-managed-upload-restart",
+      "covers": [
+        "managed-restart"
+      ],
+      "status": "passed",
+      "target_sha256": "e3f05785920d95699eb5f83d4c84d6720bf80e8da8bf77a000756c7d56832766",
+      "formal_review_request": "review-current-qualified-sc7-managed-upload-restart-v1",
+      "formal_review_result_sha256": "5e264e24aec0eacebd24c55bc0ec99c819bee3f05b14b88b45581d38db50b218",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC7",
+      "case": "TC-008-processed-bundle-validation",
+      "covers": [
+        "complete-bundle",
+        "remaining-bundle-validation"
+      ],
+      "status": "passed",
+      "target_sha256": "ef1dcde116bde0f6f4b8a146cf8636e58363b5601254989309770d517774e04f",
+      "formal_review_request": "review-current-qualified-sc7-processed-bundle-validation-v1",
+      "formal_review_result_sha256": "b9f7428b1b2267e98a2b5652c1d471027821aad927f3ea81c701a694b175e152",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC7",
+      "case": "TC-008-completed-result-current-owner",
+      "covers": [
+        "remaining-late-actions",
+        "stale-atomic"
+      ],
+      "status": "passed",
+      "target_sha256": "8980f7ceb34a4f9a3d9ce10a8e278aa3a4f1ab95377fc966814e4ffebfcdaf91",
+      "formal_review_request": "review-current-qualified-sc7-completed-result-current-owner-v1",
+      "formal_review_result_sha256": "4e5e723bf98777e2f896aea89390c91df7e110edc424ceb0616283fa66bf38b7",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC7",
+      "case": "TC-008-processed-transfer-recovery",
+      "covers": [
+        "remaining-receipt-restart"
+      ],
+      "status": "passed",
+      "target_sha256": "a4208a2a436e209bfd5f50fa3c2c6bf347782443c127f0ad053da5fc01354e20",
+      "formal_review_request": "review-current-qualified-sc7-processed-transfer-recovery-v1",
+      "formal_review_result_sha256": "0c69e4e494ea2fbe3a6dd3ce91e5071cc3aec2c107b6589432ca9f27e0499841",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-active-source-removal",
+      "covers": [
+        "active-overlap-retained",
+        "active-last-auth-cancel",
+        "active-stale-replay-slot"
+      ],
+      "status": "passed",
+      "target_sha256": "18482a3c95f1fb193f375bace0277f4cdaabe5a81b09c483ce49fc6c62bd6607",
+      "formal_review_request": "review-current-qualified-sc8-active-source-removal-v1",
+      "formal_review_result_sha256": "49427d448e561453f5a94d377e6a44df713b7b3e13eba21287fe6d86bbf465fa",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-cached-inflight",
+      "covers": [
+        "cached-inflight"
+      ],
+      "status": "passed",
+      "target_sha256": "af6b29ac5b16e9d24baa92fb594a439a4b7a2af9a79eafc6f80e511fa2011870",
+      "formal_review_request": "review-current-qualified-sc8-cached-inflight-v1",
+      "formal_review_result_sha256": "6e0d94e2f3329f52f3648bdb22d69623e329794dc6eccb2b24802ed4b9021f23",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-first-failure",
+      "covers": [
+        "first-capture-failure",
+        "stale-authorization-budget",
+        "remaining-first-capture"
+      ],
+      "status": "passed",
+      "target_sha256": "33d85e975b236f5232890b068013b1599434e5c5c84127448867be80ebfacbaa",
+      "formal_review_request": "review-current-qualified-sc8-first-failure-v1",
+      "formal_review_result_sha256": "f9987ec1bfd6c2461b9b8a61fb9b76a793c2636139cf040b507b3999127ef97d",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-gc-read-sharing",
+      "covers": [
+        "metadata-read-publication"
+      ],
+      "status": "passed",
+      "target_sha256": "79ec605ac683ef860dead07ed60260acf0726b7ba35891e542c8c1e6a7ce0ea7",
+      "formal_review_request": "review-current-qualified-sc8-gc-read-sharing-v1",
+      "formal_review_result_sha256": "72b28e0c1abfedeef7220c2c49cf59782a8a1ef5aaf4c3be8c3afe02e3ec230d",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-managed-replace-retry",
+      "covers": [
+        "replacement-preserve",
+        "managed-replace-compare",
+        "remaining-web-replace"
+      ],
+      "status": "passed",
+      "target_sha256": "ff575953d4b69412046cfb9f0303656a8f5840ea9b9f04d2daf7e63e14f8e97f",
+      "formal_review_request": "review-current-qualified-sc8-managed-replace-retry-v1",
+      "formal_review_result_sha256": "895b1b1e78f87b25feb8de35ebaf94c1a2d4446fbf70c3d6a1a5e0be94cf67b4",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-refresh-missing-auth",
+      "covers": [
+        "overlap-auth",
+        "missing-last-auth",
+        "same-bytes-new-qualification"
+      ],
+      "status": "passed",
+      "target_sha256": "6057cd4aa70f90f12bc993d535caa930f901a108520d95e2d609658020d9c033",
+      "formal_review_request": "review-current-qualified-sc8-refresh-missing-auth-v1",
+      "formal_review_result_sha256": "3e2e5f948c3178457bed4afeb58ae50315b49c434f5df86d09072f20d02dc906",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-refresh-unreadable-auth",
+      "covers": [
+        "unreadable-overlap-auth",
+        "unreadable-missing-last-auth",
+        "unreadable-same-bytes-new-qualification"
+      ],
+      "status": "passed",
+      "target_sha256": "eb9b7008e1eaaae7ad377ec3fec62983204e2aab8271de66b169580a14bdd218",
+      "formal_review_request": "review-current-qualified-sc8-refresh-unreadable-auth-v1",
+      "formal_review_result_sha256": "d5423d7bea7e2d4ffbcd7f7f458b26ddaf9d9309b65c58640715ac6a9e0e9b5a",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-web-ready-management",
+      "covers": [
+        "web-ready-update",
+        "web-ready-remove"
+      ],
+      "status": "passed",
+      "target_sha256": "44ccca9c19bb377de00bda5542ef09f18ebab176eba67c2f0a4bd6466fe091b1",
+      "formal_review_request": "review-current-qualified-sc8-web-ready-management-v1",
+      "formal_review_result_sha256": "2c158f663bda6045d78f51b3cbdcd52cf470d8e358f6d341e06a276ed1c7fe8f",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-completed-result-current-owner",
+      "covers": [
+        "late-publish-after-result",
+        "remaining-active-other"
+      ],
+      "status": "passed",
+      "target_sha256": "808653031cb961a32bbe72ff7497c1e38942280086ee976a6f28d04c061a0ce6",
+      "formal_review_request": "review-current-qualified-sc8-completed-result-current-owner-v1",
+      "formal_review_result_sha256": "bfd0390ce5824e4fd1d76b8a67ab9944767d6bf0ec9d6b97c3535a63de9684d0",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-saved-snapshot-lifecycle",
+      "covers": [
+        "lifecycle-states",
+        "remaining-other-lifecycle",
+        "source-requalification"
+      ],
+      "status": "passed",
+      "target_sha256": "073615b55e4aed9414cb064a138ab4867337c5898ae268c4cb0984e6d794c99b",
+      "formal_review_request": "review-current-qualified-sc8-saved-snapshot-lifecycle-v1",
+      "formal_review_result_sha256": "925e17c0acc1a88f288051f132e1789f02b89a6fdd7aaa8992b3f3cc284650ca",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-path-refresh-config-finalization",
+      "covers": [
+        "remaining-new-file-processing"
+      ],
+      "status": "passed",
+      "target_sha256": "0c966a4115b0f431bf364f0b906d7ff57ed7a393101630be481adfa49f83962c",
+      "formal_review_request": "review-current-qualified-sc8-path-refresh-config-finalization-v1",
+      "formal_review_result_sha256": "42d0fcd8a5fbb90a6bb4406946e56d71ac2f4a8d772ec611d222b075e05e835a",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC8",
+      "case": "TC-008-new-format-source-budgets",
+      "covers": [
+        "remaining-stale-and-budget"
+      ],
+      "status": "passed",
+      "target_sha256": "b9ba060bc7ed989d5ab0268a6e5716fff24fce911d5bc0aaca811cb14ce3523b",
+      "formal_review_request": "review-current-qualified-sc8-new-format-source-budgets-v1",
+      "formal_review_result_sha256": "0903a35e601f8786f5764fb20db6761c3be609da788287d7ce6e35452c3f69b1",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-empty-original",
+      "covers": [
+        "empty-original",
+        "empty-original-bytes",
+        "empty-query-readonly",
+        "legacy-original"
+      ],
+      "status": "passed",
+      "target_sha256": "15db67d418c411ae0c0133a5ca27cce19abdb2587d751a327da1df3a40c89210",
+      "formal_review_request": "review-current-qualified-sc9-empty-original-v1",
+      "formal_review_result_sha256": "35345bb538a86debfab90bfb1224482af573e12bc0044ea4c63ccad23d244d98",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-managed-empty-original",
+      "covers": [
+        "empty-library-other-entries",
+        "managed-empty-refs"
+      ],
+      "status": "passed",
+      "target_sha256": "c6b754e40a0da20351131840bb02a79ce140989bfef0041b99e6a364da241866",
+      "formal_review_request": "review-current-qualified-sc9-managed-empty-original-v1",
+      "formal_review_result_sha256": "9f2165455bfcbc1a271deb8de2ee73a733cc3475afdf7c32748b77336d4e9a42",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-merged-column-header",
+      "covers": [
+        "merged-column-header",
+        "merged-header-budgets"
+      ],
+      "status": "passed",
+      "target_sha256": "14169cf20463aaa848bbed01bd77fa127805dc14edd68017211803c64faed694",
+      "formal_review_request": "review-current-qualified-sc9-merged-column-header-v1",
+      "formal_review_result_sha256": "d5be236db7ed77bd9b45099778f2a85e4462a45e53d7930ef5748704e448e1fb",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-processing-version-isolation",
+      "covers": [
+        "mixed-bundle-reject",
+        "processing-version-isolation"
+      ],
+      "status": "passed",
+      "target_sha256": "8dc139e96942efe2b3591284c054657121183e0bd266c62329f47630d3d225aa",
+      "formal_review_request": "review-current-qualified-sc9-processing-version-isolation-v1",
+      "formal_review_result_sha256": "c7b49cd4a3fba2f2b83611a222a0f2be16d5e4ec657f205a61aceb00c68e613f",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-reference-hub-cli",
+      "covers": [
+        "hub-cli-original",
+        "hub-cli-query-readonly",
+        "hub-cli-table",
+        "hub-cli-text"
+      ],
+      "status": "passed",
+      "target_sha256": "e3d5fa83a0fda6c47640454dec1a63411f4211af2a035537ad5e64dad58f8f01",
+      "formal_review_request": "review-current-qualified-sc9-reference-hub-cli-v1",
+      "formal_review_result_sha256": "ea1b2a5e4b13223d7a16d328e3d0d72a6cc180d37c88f6d3030ddf489d7e3e2f",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-reference-local-cli",
+      "covers": [
+        "original-bytes",
+        "query-readonly",
+        "read-window",
+        "table-context"
+      ],
+      "status": "passed",
+      "target_sha256": "cdbd93ae877ed36a3823b5ea04fe7d597c04fd44ee586d3ad22bcf0b74883666",
+      "formal_review_request": "review-current-qualified-sc9-reference-local-cli-v1",
+      "formal_review_result_sha256": "7593778430a5f7c64cba2ab8f5f95930c30af2a1b4925a2db3c21c4d3a3e67ee",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-reference-local-mcp",
+      "covers": [
+        "mcp-original-info",
+        "mcp-query-readonly",
+        "mcp-table-view",
+        "mcp-text-view"
+      ],
+      "status": "passed",
+      "target_sha256": "76eb0674a05b725805e71d9f6e91c785d3bb0f4db092092b84d6df16ce03b40d",
+      "formal_review_request": "review-current-qualified-sc9-reference-local-mcp-v1",
+      "formal_review_result_sha256": "16c066ffc2734950c549355b5e3482d07b67a71085ac13e149f0fb3c95b27b28",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-reference-web",
+      "covers": [
+        "web-original-download",
+        "web-table-view",
+        "web-text-view"
+      ],
+      "status": "passed",
+      "target_sha256": "4ed00a6a77673fd9878d5bdb96662216056062cce5fc754f3fb6a969a77efdbb",
+      "formal_review_request": "review-current-qualified-sc9-reference-web-v1",
+      "formal_review_result_sha256": "4090ae0d3037e21d727db3469691c11a29790ee822136d286133146e1f8f8bbc",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-table-context",
+      "covers": [
+        "deep-table-anchor",
+        "table-other-entries"
+      ],
+      "status": "passed",
+      "target_sha256": "13e0a609949da959815b5622002782653ac303a62875b1f5abb68e5c6d600cc2",
+      "formal_review_request": "review-current-qualified-sc9-table-context-v1",
+      "formal_review_result_sha256": "63dd9007f51bddab747f59f4d28289cc81ea1ae7fd84efd669a89f9a3e182fe1",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-table-context-bounds",
+      "covers": [
+        "table-budgets"
+      ],
+      "status": "passed",
+      "target_sha256": "4c61d44bf69c417a21ce4716e5e239c32917b49b0340103e477cdf415eec8be6",
+      "formal_review_request": "review-current-qualified-sc9-table-context-bounds-v1",
+      "formal_review_result_sha256": "b71410245cbd1475f0679561f091702f4107ba48fbdc77d06de177501b9f3e5a",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-table-multiple-hits",
+      "covers": [
+        "multi-match-window"
+      ],
+      "status": "passed",
+      "target_sha256": "66e1d9e362a87f9ac36c8addab0861e29fd578fc449125db7b1f627409608437",
+      "formal_review_request": "review-current-qualified-sc9-table-multiple-hits-v1",
+      "formal_review_result_sha256": "8bb69ffd29068d77968d62e9292100192f69231fad29b78a182970ac1df3d058",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-table-preview",
+      "covers": [
+        "preview-summary-limits"
+      ],
+      "status": "passed",
+      "target_sha256": "c17e58ec2d757164bac99aad4561e6625243240c2591fe91d7d17ed352dfafa3",
+      "formal_review_request": "review-current-qualified-sc9-table-preview-v1",
+      "formal_review_result_sha256": "c92d165ca6571cc4069f6ec542aae15262cb997128613055c24f65c99bb86a16",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-unsupported-object-empty",
+      "covers": [
+        "unsupported-object-empty"
+      ],
+      "status": "passed",
+      "target_sha256": "a71810386882c85e0daeefcf41c709b54afb782b6de146984e0e5b3aa652acbf",
+      "formal_review_request": "review-current-qualified-sc9-unsupported-object-empty-v1",
+      "formal_review_result_sha256": "3a8b46f19ead8e32369557fcfa53282dac19fe0dd366455be2fa75bb57ecb967",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-web-empty-original",
+      "covers": [
+        "web-empty-original"
+      ],
+      "status": "passed",
+      "target_sha256": "f20a3e23258d7c5e39610e2065db57099796cdc8ce1dea73fdf9c3321be8c67c",
+      "formal_review_request": "review-current-qualified-sc9-web-empty-original-v1",
+      "formal_review_result_sha256": "6d4f3463999fd775765e9690d01afd7cd07e2929e1cddd9611ceaccba144abf4",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-index-rebuild-reference-stability",
+      "covers": [
+        "reject-and-restart"
+      ],
+      "status": "passed",
+      "target_sha256": "9a4b54f06c3d8b33523a7b8d4acd77cc3a6b04471f3d369a7811a284da05053d",
+      "formal_review_request": "review-current-qualified-sc9-index-rebuild-reference-stability-v1",
+      "formal_review_result_sha256": "dab9bcd0416c2db358b6ebdf27892acaa4d5c6912da090e8792ade167f1b19bd",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-configured-document-scope",
+      "covers": [
+        "scope"
+      ],
+      "status": "passed",
+      "target_sha256": "ee61388eaae06dd72857308b9e6bcada53e56a14e75089e6467c91da59905d04",
+      "formal_review_request": "review-current-qualified-sc9-configured-document-scope-v1",
+      "formal_review_result_sha256": "e19121d476ddc313ddfe7e4d29265b017b4bc601c4eec04fd8b7496ad707fcd6",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-budgets",
+      "covers": [
+        "pdf-decoded-pixels",
+        "pdf-guard-all-paths"
+      ],
+      "status": "passed",
+      "target_sha256": "ec78277c3cb4b310ccfce9db775310ddfeb0ac8b7a4152880e6699cdee0d1e0d",
+      "formal_review_request": "review-current-qualified-sc10-budgets-v1",
+      "formal_review_result_sha256": "623831ec9c6d8ce27f06cd246e84f796488142cbcf4b0110fb9976d8278b8526",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-candidate-last-use-recovery",
+      "covers": [
+        "canonical-crash-pin",
+        "canonical-shared-last-use"
+      ],
+      "status": "passed",
+      "target_sha256": "2ab2afa3d78f48b52e06aea1936f36369a1b3fa35e85e16ca56efa9be61160f5",
+      "formal_review_request": "review-current-qualified-sc10-candidate-last-use-recovery-v1",
+      "formal_review_result_sha256": "cddc9fa1a378dd6c54fc282b2ac2b717fd56f313ac05a473d8a196de117b9cda",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-canonical-candidate-capacity",
+      "covers": [
+        "canonical-capacity-replacement",
+        "canonical-protect-current",
+        "canonical-qualification-replay"
+      ],
+      "status": "passed",
+      "target_sha256": "2546f0fb30990b7c2f0b2426bb760ace92273f7753a2b02013c8227ce7be6c10",
+      "formal_review_request": "review-current-qualified-sc10-canonical-candidate-capacity-v1",
+      "formal_review_result_sha256": "32d07b9902f70647f90aca4bce5efa894604e314becfcc5924ac3c79bbae58e8",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-literal-numeric-limits",
+      "covers": [
+        "literal-numeric"
+      ],
+      "status": "passed",
+      "target_sha256": "f4ea6a8626d92beffd77ca3f2ed8af0b0ed5b9fb0752c9a4d5d5904b6f037878",
+      "formal_review_request": "review-current-qualified-sc10-literal-numeric-limits-v1",
+      "formal_review_result_sha256": "ca3bc6cfd9c371b89d361545bf66d9c0b9a735f6917acbaee6900ca85267b519",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-live-temporary-observation",
+      "covers": [
+        "live-temp-observation"
+      ],
+      "status": "passed",
+      "target_sha256": "0e57b4d60105c38c13eb9601babc791c0762b20dda6f7fc180833a7b4f6e464d",
+      "formal_review_request": "review-current-qualified-sc10-live-temporary-observation-v1",
+      "formal_review_result_sha256": "32453f6303505f7f9b9b18a84d9bab6efe4223159cbcbf159a2feeae5e8190c3",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-managed-update-paths",
+      "covers": [
+        "managed-update-paths"
+      ],
+      "status": "passed",
+      "target_sha256": "d5de0615c2857fb907f6a08ed9896bd6d56e9a7bf81c457938e4b9322471690e",
+      "formal_review_request": "review-current-qualified-sc10-managed-update-paths-v1",
+      "formal_review_result_sha256": "ef267abe38d3b1ed0afe688e329f826739f97576f6752b4628e251e9ecac5d94",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-process-identity-observation",
+      "covers": [
+        "process-identity-observation"
+      ],
+      "status": "passed",
+      "target_sha256": "264e42383bb9b4e6a283cc9cbc11e4a61336992285afad5e68a6938689fa2030",
+      "formal_review_request": "review-current-qualified-sc10-process-identity-observation-v1",
+      "formal_review_result_sha256": "901eafe1180695b4283a075d2c6a5292522e9bb8a8c2fe72a6da33928e95fa0c",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-real-pdf-streams",
+      "covers": [
+        "other-pdf-streams",
+        "real-pdf-streams"
+      ],
+      "status": "passed",
+      "target_sha256": "e3566cf560730e8e7118553018fd735408172fa0260f54ea180b3e53946e05e6",
+      "formal_review_request": "review-current-qualified-sc10-real-pdf-streams-v1",
+      "formal_review_result_sha256": "5f46d9930414eec8aeca0226ab8682d50cd888d7231abf356baae4634e75cb7b",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-reservation-lengths",
+      "covers": [
+        "reservation-lengths"
+      ],
+      "status": "passed",
+      "target_sha256": "2fcb8b90af3f40bbf148e364786a98128fb09d9794bb48489302f9689cc695ae",
+      "formal_review_request": "review-current-qualified-sc10-reservation-lengths-v1",
+      "formal_review_result_sha256": "635265112a4468ffb63dc8a0b445b95ed14bf6c2e39d5863532d815cef5d7df2",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-staging-dedup",
+      "covers": [
+        "staging-capacity-dedup"
+      ],
+      "status": "passed",
+      "target_sha256": "4585da569f5124faf453c6ab2c44b2c1630802284ddaed71e260cb31e74549bc",
+      "formal_review_request": "review-current-qualified-sc10-staging-dedup-v1",
+      "formal_review_result_sha256": "9ef2db3a2d82f8ecf223705465cc9a3ba146bd21d3923b0843cc69d7e874312e",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-staging-plus-one",
+      "covers": [
+        "staging-capacity-plus-one"
+      ],
+      "status": "passed",
+      "target_sha256": "41e8bb0f6b8ebf77bdbae487d51afb4091a46bced32c253e7fff21b2c46fb1ab",
+      "formal_review_request": "review-current-qualified-sc10-staging-plus-one-v1",
+      "formal_review_result_sha256": "6ff75a996a71a0129e53e790a93fe824aff07f6020a50d5c3de8df4c3705ff1f",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-transfer-expiry-raw",
+      "covers": [
+        "raw-expiry-admission",
+        "raw-expiry-refill",
+        "raw-expiry-replay",
+        "raw-expiry-shared-current"
+      ],
+      "status": "passed",
+      "target_sha256": "f864cef8b082f105c1d9b96f787dfe3ef18f8c456f3a3af760190e5560ec6ef1",
+      "formal_review_request": "review-current-qualified-sc10-transfer-expiry-raw-v1",
+      "formal_review_result_sha256": "71fd8d86221e64877ec59b558f656bf5566ef125acea9c708bc495b45cacf631",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-watchdog-health",
+      "covers": [
+        "watchdog-health"
+      ],
+      "status": "passed",
+      "target_sha256": "50df4a2c744ba60b2a7d725d3d5259d39c958b0ef3ef5679b2a47930ffd7be44",
+      "formal_review_request": "review-current-qualified-sc10-watchdog-health-v1",
+      "formal_review_result_sha256": "73a6f3fc2a0a8d20fd0f64f29a4cd707692db20b6f41469c258852439434525d",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-complete-resource-boundaries",
+      "covers": [
+        "canonical-other-paths",
+        "expiry-other-paths",
+        "other-budgets",
+        "task-supervision"
+      ],
+      "status": "passed",
+      "target_sha256": "35352f21e4aa2c9b0048d7d2b7d56dc983c850088603ea70d6bc5c257d537d46",
+      "formal_review_request": "review-current-qualified-sc10-complete-resource-boundaries-v1",
+      "formal_review_result_sha256": "67a14c0e6962b3612e07efa8b71d92b3c9a424945eb5e8d552b08a46b66b36fb",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC10",
+      "case": "TC-008-finite-office-security",
+      "covers": [
+        "hostile-input"
+      ],
+      "status": "passed",
+      "target_sha256": "571415a547b0c1e48762a650eecc328077b12185d9ed6847a3e9de3e956eb5c1",
+      "formal_review_request": "review-current-qualified-sc10-finite-office-security-v1",
+      "formal_review_result_sha256": "73d299c939a641dd74d0d97dd2c8050f5c0af90cf363030043166e3cf02cc551",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC11",
+      "case": "TC-008-minimum-installed-mac",
+      "covers": [
+        "minimum-installed-mac"
+      ],
+      "status": "passed",
+      "target_sha256": "1d65522683f52a7726f081f97a73ad212f5e45dab71718a6a1e6cc75dfa9b485",
+      "formal_review_request": "review-current-qualified-sc11-minimum-installed-mac-v1",
+      "formal_review_result_sha256": "a1866d3be0ade2630dfbc2c4300d07730385e60f8880879b52dc186eb33ce76b",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC11",
+      "case": "TC-008-minimum-installed-platform",
+      "covers": [
+        "minimum-installed-platform",
+        "package-platforms"
+      ],
+      "status": "passed",
+      "target_sha256": "45cd169e7bedd5e6f280110633603b9cdda5c6479f6786bd02dc973085cf1207",
+      "formal_review_request": "review-current-qualified-sc11-minimum-installed-platform-v1",
+      "formal_review_result_sha256": "56f5e3245699f03cbb8f3bcf282a242138d44b81c37fd5d25b8387b85677e5b1",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC11",
+      "case": "TC-008-snapshot-restore-set",
+      "covers": [
+        "snapshot-restore-set"
+      ],
+      "status": "passed",
+      "target_sha256": "2b3e6905c6949560c8a6892813d84136b74113c095a65f1b9cdbfcc23367f2fb",
+      "formal_review_request": "review-current-qualified-sc11-snapshot-restore-set-v1",
+      "formal_review_result_sha256": "aaf99d8e74e0966313a960f40583d85f56c546f03dd9865afa078639a5dda7cd",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC11",
+      "case": "TC-008-help-document-discovery",
+      "covers": [
+        "discoverability"
+      ],
+      "status": "passed",
+      "target_sha256": "a72d62573dec41b962a3f7f5c6114158cd84a07d11d395ecb15a924ca4a810bb",
+      "formal_review_request": "review-current-qualified-sc11-help-document-discovery-v1",
+      "formal_review_result_sha256": "2f67d0dfebb8ce4683fab8facdc6beb65df9263d72d0574bcad78ea09dcbe9e2",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC12",
+      "case": "TC-008-evidence-recovery",
+      "covers": [
+        "evidence-recovery"
+      ],
+      "status": "passed",
+      "target_sha256": "d2d24597266cde334e672d5dbac87865db5526a13a5a2fad43fe49a8c23d47ac",
+      "formal_review_request": "review-current-qualified-sc12-evidence-recovery-v1",
+      "formal_review_result_sha256": "8afcaaefd125fe13388cc97f46b1915f86f7d7c5b03b3d2dbc9f6fd2c0b467f0",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC12",
+      "case": "TC-008-evidence-text-portability",
+      "covers": [
+        "evidence-text-portability"
+      ],
+      "status": "passed",
+      "target_sha256": "574be191573524017588ec7df5fc42a63a920e118bd6760b1401d3540e7ff372",
+      "formal_review_request": "review-current-qualified-sc12-evidence-text-portability-v1",
+      "formal_review_result_sha256": "c0441436538ea3ddc7a5e6aa5fb4532cf0955c294f5f0a0c938906fbd82b7ad6",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC12",
+      "case": "TC-008-platform-runtime-controls",
+      "covers": [
+        "platform-runtime-controls"
+      ],
+      "status": "passed",
+      "target_sha256": "8546e506c40ddeceac9ed9367459778b9a747e67a8412767be06e686e53eb247",
+      "formal_review_request": "review-current-qualified-sc12-platform-runtime-controls-v1",
+      "formal_review_result_sha256": "6f213a6c0a3e084f8b760cedcbdb1a8147dc94a9043ac2579d692b3f53f018c9",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC3",
+      "case": "TC-008-xlsx",
+      "covers": [
+        "xlsx-cells",
+        "xlsx-formulas",
+        "xlsx-dates"
+      ],
+      "status": "passed",
+      "target_sha256": "9e99af45e9d996479f17621ac5018d008f9bfb714157d69e381ed5aed2b6fc4a",
+      "formal_review_request": "review-current-whole-sc3-xlsx-v2",
+      "formal_review_result_sha256": "92e3dfc0ff25d73d70959ee8802380734cedce8b5e5123c89bb4b10203591996",
+      "reviewer": "/root/current_evidence_reuse_a_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-remote-original-routing",
+      "covers": [
+        "remote-original-readonly",
+        "remote-original-route",
+        "remote-route-other-entries"
+      ],
+      "status": "passed",
+      "target_sha256": "2ee9128afd4f7e23d2256d0edfd3abcd133eaf22ba4f3e7003b2ef226c4234b1",
+      "formal_review_request": "review-current-whole-sc9-remote-original-routing-v2",
+      "formal_review_result_sha256": "76b25a572127ef79e2b26b9192decb4aecf139d690113761bba2718a45a8c41d",
+      "reviewer": "/root/current_evidence_reuse_b_review_v1"
+    },
+    {
+      "scene": "SC9",
+      "case": "TC-008-legacy-archive-upgrade",
+      "covers": [
+        "legacy-migration-other-entries"
+      ],
+      "status": "passed",
+      "target_sha256": "d46f411785c14a8aef116f2a52b06265a93b6893b4090e5e0e0591d2f0822025",
+      "formal_review_request": "review-final-legacy430-sc9-v1",
+      "formal_review_result_sha256": "2077319c75b30f4bbe971b709e67f0f2bcbcaa80023a31aa3ce1d47a59f71359",
+      "reviewer": "/root/legacy430_whole_formal_review_v1"
+    },
+    {
+      "scene": "SC11",
+      "case": "TC-008-legacy-archive-upgrade",
+      "covers": [
+        "legacy-compat"
+      ],
+      "status": "passed",
+      "target_sha256": "e4d9e7a927fec148f739cd13d05dbbec163b0d5cd8eae620b3bb0f4c9c6caa4a",
+      "formal_review_request": "review-final-legacy430-sc11-v1",
+      "formal_review_result_sha256": "fef4e5bd4db6ca2ff3adf9c664306db58b3c394120fa5f202e38c3e569e51ee2",
+      "reviewer": "/root/legacy430_whole_formal_review_v1"
+    }
+  ]
+}

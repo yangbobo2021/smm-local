@@ -36,6 +36,8 @@ jobs:
         run: |
           mkdir -p .acceptance-local/pure-web-logs .acceptance-local/pure-web-work
           uv sync --frozen --extra test --extra documents --extra acceptance > .acceptance-local/pure-web-logs/sync.stdout 2> .acceptance-local/pure-web-logs/sync.stderr
+      - name: Check shared observer channels and append integrity before business setup
+        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py > .acceptance-local/pure-web-logs/observer.stdout 2> .acceptance-local/pure-web-logs/observer.stderr
       - name: Prepare actual independent materials
         run: uv run --frozen --no-sync python scripts/acceptance/document_formats_prepare.py prepare --work .acceptance-local/pure-web-materials --output .acceptance-local/pure-web-materials.json > .acceptance-local/pure-web-logs/materials.stdout 2> .acceptance-local/pure-web-logs/materials.stderr
       - name: Prepare actual browser

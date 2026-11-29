@@ -41,7 +41,7 @@ jobs:
           mkdir -p .acceptance-local/x-logs
           uv sync --frozen --extra test --extra documents --extra acceptance > .acceptance-local/x-logs/sync.stdout 2> .acceptance-local/x-logs/sync.stderr
       - name: Check native observer channels before expensive business setup
-        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py > .acceptance-local/x-logs/observer.stdout 2> .acceptance-local/x-logs/observer.stderr
+        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py > .acceptance-local/x-logs/observer.stdout 2> .acceptance-local/x-logs/observer.stderr
       - name: Prepare actual creator OCR and independent materials
         run: uv run --frozen --no-sync python scripts/acceptance/document_formats_prepare.py prepare --work .acceptance-local/x-materials --output .acceptance-local/x-materials.json > .acceptance-local/x-logs/materials.stdout 2> .acceptance-local/x-logs/materials.stderr
       - name: Build and independently install both products
@@ -106,7 +106,7 @@ jobs:
           mkdir -p .acceptance-local/x-logs
           uv sync --frozen --extra test --extra documents --extra acceptance > .acceptance-local/x-logs/sync.stdout 2> .acceptance-local/x-logs/sync.stderr
       - name: Check native observer channels before receiver setup
-        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py > .acceptance-local/x-logs/observer.stdout 2> .acceptance-local/x-logs/observer.stderr
+        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py > .acceptance-local/x-logs/observer.stdout 2> .acceptance-local/x-logs/observer.stderr
       - name: Prepare locked base-only receiver
         run: uv run --frozen --no-sync python scripts/acceptance/document_formats_receiver_prepare.py --work .acceptance-local/x-work > .acceptance-local/x-logs/products.stdout 2> .acceptance-local/x-logs/products.stderr
       - uses: actions/download-artifact@v4
