@@ -43,7 +43,7 @@ jobs:
       - name: Calibrate retained browser credentials before native business
         env:
           ACCEPTANCE_EVIDENCE_DIR: ${{ github.workspace }}/.acceptance-local/e-work/observer-calibration
-        run: uv run --frozen --no-sync python -m pytest -q -rA tests/test_document_formats_browser_session.py tests/test_document_formats_browser_session_integration.py > .acceptance-local/e-logs/retained-browser.stdout 2> .acceptance-local/e-logs/retained-browser.stderr
+        run: uv run --frozen --no-sync python -m pytest -q -rA tests/test_document_formats_browser_session.py tests/test_document_formats_browser_session_integration.py tests/test_document_formats_browser_session_production.py > .acceptance-local/e-logs/retained-browser.stdout 2> .acceptance-local/e-logs/retained-browser.stderr
       - name: Exercise actual native Hub with ordinary Local client
         run: uv run --frozen --no-sync python -I -X utf8 scripts/acceptance/document_formats_installed_lifecycle.py --target-config .acceptance-local/e-work/target.json --output .acceptance-local/e-work/platform --native-service > .acceptance-local/e-logs/business.stdout 2> .acceptance-local/e-logs/business.stderr
       - name: Preserve actual native service and client originals

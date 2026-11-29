@@ -32,7 +32,7 @@ def clusters(values,tolerance=3):
 
 
 def grids(image):
-    gray=image.convert('L');width,height=gray.size;data=gray.tobytes();minimum=max(40,width//8);segments=[]
+    gray=image.convert('L');width,height=gray.size;data=gray.tobytes();minimum=40;segments=[]
     for y in range(height):
         row=data[y*width:(y+1)*width];start=None
         for x,value in enumerate(row):
@@ -66,11 +66,28 @@ def grids(image):
             if len(rows)<2:continue
             top,bottom=rows[0],rows[-1]
             if bottom-top<30:continue
-            xs=clusters([x for x in range(max(0,left-3),min(width,right+4)) if vertical(x,top,bottom)])
-            if len(xs)<3 or abs(xs[0]-left)>4 or abs(xs[-1]-right)>4:continue
+            raw_xs=[x for x in range(max(0,left-3),min(width,right+4)) if vertical(x,top,bottom)]
+            xs=clusters(raw_xs)
+            if len(xs)<2 or abs(xs[0]-left)>4 or abs(xs[-1]-right)>4:continue
             # Every admitted boundary is uninterrupted across this component;
             # partial/merged grids are not converted into guessed columns.
             if any(sum(data[y*width+x]<128 for x in range(xs[0],xs[-1]+1))<(xs[-1]-xs[0]+1)*.95 for y in rows):continue
+            # A divider present for only some rows signals a merged/partial
+            # grid; omitting it would invent a narrower table.
+            radius=max(min(abs(x-boundary) for boundary in xs) for x in raw_xs)
+            padding=max(4,radius+2)
+            if any(vertical(x,a,b) for a,b in zip(rows,rows[1:])
+                   for x in range(xs[0]+padding,xs[-1]-padding)
+                   if all(abs(x-boundary)>padding for boundary in xs)):
+                continue
+            # Box-shaped printed glyphs can contain uninterrupted rules too.
+            # Require actual cell ink separated from the boundary bands. A
+            # thick one-cell glyph frame is not reliable table evidence.
+            if len(xs)==2 and len(rows)==2 and (2*radius+1)>min(xs[-1]-xs[0],bottom-top)*.06:continue
+            if not any(data[y*width+x]<128
+                       for a,b in zip(rows,rows[1:]) for y in range(a+padding,b-padding)
+                       for left_cell,right_cell in zip(xs,xs[1:]) for x in range(left_cell+padding,right_cell-padding)):
+                continue
             rect=(xs[0],rows[0],xs[-1],rows[-1])
             if any(abs(rect[0]-t['box'][0])<5 and abs(rect[1]-t['box'][1])<5 for t in tables):continue
             tables.append({'xs':xs,'ys':rows,'box':rect})
@@ -105,7 +122,7 @@ def component_profile(config):
     try:languages={name:Configuration._file_hash(Path(config['ocr_data_dir'])/(name+'.traineddata')) for name in config['languages'].split('+')}
     except (OSError,ValueError) as exc:raise PageFailure('OCR语言不可读取: '+str(exc)) from exc
     if languages!=probe.get('language_data'):raise PageFailure('OCR语言数据自探测后变化，请重新配置/检查')
-    return {'executable':executable,'version':probe['component']['version'],'language_data':languages,'languages':config['languages'],'pipeline':'grid3-body11-otsu-connected-v3'}
+    return {'executable':executable,'version':probe['component']['version'],'language_data':languages,'languages':config['languages'],'pipeline':'grid3-body11-otsu-connected-v4'}
 
 
 def render_page(document,number):

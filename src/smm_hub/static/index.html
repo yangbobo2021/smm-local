@@ -191,8 +191,9 @@
     function drawCells(parent,cells,window,headerRow=false){
       parent.replaceChildren();
       const rows=new Map(),spans=[];
-      for(const cell of cells){if(!rows.has(cell.row))rows.set(cell.row,[]);rows.get(cell.row).push(cell);}
-      for(const [number,values] of [...rows].sort((a,b)=>a[0]-b[0])){
+      for(const cell of cells){if(cell.merged_into)continue;if(!rows.has(cell.row))rows.set(cell.row,[]);rows.get(cell.row).push(cell);}
+      const orderedRows=[...rows].sort((a,b)=>a[0]-b[0]);
+      for(const [number,values] of orderedRows){
         const tr=make('tr'),axis=make('th',String(number));axis.scope='row';tr.append(axis);let column=window.column_start;
         // Each table section owns its spans. Prior rowspans already occupy
         // those grid columns; inserting a placeholder there shifts real cells.
@@ -211,7 +212,7 @@
           const start=Math.max(cell.column,window.column_start),end=Math.min(cell.column+cell.column_span,window.column_end);
           if(end<=start)continue;
           gap(start);
-          const td=make(headerRow?'th':'td');td.dataset.row=cell.row;td.dataset.column=cell.column;td.rowSpan=cell.row_span;td.colSpan=end-start;
+          const td=make(headerRow?'th':'td');td.dataset.row=cell.row;td.dataset.column=cell.column;td.rowSpan=orderedRows.filter(([row])=>row>=number&&row<cell.row+cell.row_span).length;td.colSpan=end-start;
           const value=make('button',cell.text??'');value.type='button';value.dataset.cellText='';value.className='secondary';value.onclick=()=>inspect(cell);td.append(value);tr.append(td);column=end;
           spans.push({start,end,until:cell.row+cell.row_span});
         }

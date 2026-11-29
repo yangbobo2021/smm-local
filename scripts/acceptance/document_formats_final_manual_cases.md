@@ -415,15 +415,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_ocr_body_quality.py`、`tests/test_document_formats_pdf_ocr.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_ocr_body_quality.py`、`tests/test_document_formats_pdf_ocr.py`。 本轮补充：`tests/test_document_formats_single_column_ocr.py`、`tests/document_formats_single_column_fixture.py`、`tests/test_document_formats_scan_grid_boundaries.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC5/ocr-quality
 
-操作与输入：公开CLI配置chi_sim+eng，然后公开API明确refresh；逐文件完整文本与独立源顺序真值算Levenshtein CER，仅去空白及CRLF；核全部页/表集合唯一性，逐页每格text/行列/页/区域和项目搜索精确定位。另下载每份原件逐字核对并持久化。 对两份无网格纯正文各自明确捕获、项目查询及全篇读取，按同一CER规则和预冻结关键编号/金额核对，再核逐行页码/来源区域及原件。原双页网格全部检查仍同次执行；纯正文不要求伪造网格。
+操作与输入：公开CLI配置chi_sim+eng，然后公开API明确refresh；逐文件完整文本与独立源顺序真值算Levenshtein CER，仅去空白及CRLF；核全部页/表集合唯一性，逐页每格text/行列/页/区域和项目搜索精确定位。另下载每份原件逐字核对并持久化。 对两份无网格纯正文各自明确捕获、项目查询及全篇读取，按同一CER规则和预冻结关键编号/金额核对，再核逐行页码/来源区域及原件。原双页网格全部检查仍同次执行；纯正文不要求伪造网格。 增补两创建端普通/全局各两份3×1清晰扫描表及3×2正控；同一48px印刷字体/完整网格另放入较宽页面成为280px宽/2480px页宽的窄表，仍逐源全部文字/格/页尺寸/框/关键金额/原件核对。为修改布局筛选保留不完整内分隔线不能折成少列的图像控制，及框形汉字不冒表、含文字单格框的识别控制；不把这些纯几何回归冒充完整OCR或平台业务。
 
-预期与完整观察：[SC5/ocr-quality] 每文件CER≤1%，全部预冻标题/格值与金额完全正确，两页两表每格齐全不重复不串档，OCR表格不是扁平正文，首内容行上下文明确。 两份纯正文的每一份同样CER≤1%，关键编号/金额逐字正确可被检索；标签中的LOCAL/HUB不被当作不同执行身份的证明。
+预期与完整观察：[SC5/ocr-quality] 每文件CER≤1%，全部预冻标题/格值与金额完全正确，两页两表每格齐全不重复不串档，OCR表格不是扁平正文，首内容行上下文明确。 两份纯正文的每一份同样CER≤1%，关键编号/金额逐字正确可被检索；标签中的LOCAL/HUB不被当作不同执行身份的证明。 完整清晰单列表和窄表不能因列数/页面占比被扁平化；布局识别保护普通文字，不将残缺内部边界猜成更少列。
 
 ### SC5/ocr-provenance
 
@@ -577,7 +577,7 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_processed_acceptance.py`、`tests/test_document_formats_processed_binding.py`、`tests/test_document_formats_processed_boundaries.py`、`tests/test_document_formats_processed_capacity.py`、`tests/test_document_formats_processed_crash.py`、`tests/test_document_formats_processed_manifest.py`、`tests/test_document_formats_processed_transport.py`、`tests/test_document_formats_received_validation.py`、`tests/test_document_formats_transfer_recovery.py`、`tests/test_document_formats_transfer_recovery_controls.py`、`tests/test_document_formats_uploads.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_processed_acceptance.py`、`tests/test_document_formats_processed_binding.py`、`tests/test_document_formats_processed_boundaries.py`、`tests/test_document_formats_processed_capacity.py`、`tests/test_document_formats_processed_crash.py`、`tests/test_document_formats_processed_manifest.py`、`tests/test_document_formats_processed_transport.py`、`tests/test_document_formats_received_validation.py`、`tests/test_document_formats_transfer_recovery.py`、`tests/test_document_formats_transfer_recovery_controls.py`、`tests/test_document_formats_uploads.py`。 本轮补充：`tests/test_document_formats_received_headers.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
@@ -589,9 +589,9 @@
 
 ### SC7/remaining-bundle-validation
 
-操作与输入：联合processed binding、boundaries、manifest、received-validation已审矩阵，逐nonce/捕获、摘要、正文、定位、cellID/结构与同提交异payload实际请求及不可混用状态；以全部自然矩阵原件组成一次完整当前结果，非单variant覆写。
+操作与输入：联合processed binding、boundaries、manifest、received-validation已审矩阵，逐nonce/捕获、摘要、正文、定位、cellID/结构与同提交异payload实际请求及不可混用状态；以全部自然矩阵原件组成一次完整当前结果，非单variant覆写。 增补两份旧有效发布快照与合法下一版，对header_rows字符串/数值/bool/对象/null、非整数/零/越界行数组的成套包重算全部摘要后，逐认证ASGI begin/part/commit核结构拒绝、旧ref及全文/表/搜索/原件保持。缺省/[]/合法首行及后续行数组可成套提交发布并准确读取；保存全部baseline/next/恶意包原字节、canonical结果及声明，接收端不得解析原件。另对两份非空伪合并续格去除跨度、更新全部合法摘要，逐commit要求4xx且旧引用/全文/全表/原件完整保持；合法真实横跨主格的None/空串续格可省略跨度，均能接收发布并按主格原跨度检索。ASGI不冒真实socket/TLS。
 
-预期与完整观察：[SC7/remaining-bundle-validation] 成套原件/结果完整前不可检索、读取或下载；少块、坏摘要、伪造定位/单元格、异载荷重放明确拒绝。
+预期与完整观察：[SC7/remaining-bundle-validation] 成套原件/结果完整前不可检索、读取或下载；少块、坏摘要、伪造定位/单元格、异载荷重放明确拒绝。 错误表头结构不能替掉可用快照或让后续表格/命中该表的搜索400；非空伪续格不能发布导致命中搜索HTTP500；正常元数据仍支持同一协议。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 
@@ -1145,7 +1145,7 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_views.py`。 补充叶子与方法：`tests/test_document_formats_web_feedback.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_views.py`。 补充叶子与方法：`tests/test_document_formats_web_feedback.py`。 本轮补充：`tests/test_document_formats_sparse_merge_web.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
@@ -1157,9 +1157,9 @@
 
 ### SC9/web-table-view
 
-操作与输入：逐份从命中表格上下文进入对应表，默认窗口实际含命中，不误选第一表；核真实表头/首内容行、隐藏/合并/方法/位置及完整窗口格值，改变明确行列范围后核新窗口与额度拒绝，不把两个产品输出相等代独立预期。 对当前目标格实际点击位置详情，核可见工作表/A1或部件路径/PDF页区域、提取方法及适用隐藏表/行/列标记；表格当前可见行列输入与返回窗口一致。 另在实际Chromium中对两创建端普通/全局XLSX逐点击cached/missing/empty-string公式格，以原OOXML独立真值核详情中的formula/formula_kind/formula_source/cache；可见说明必须讲清不执行或重算公式、已有缓存可能过期、缺缓存标missing，以及隐藏内容提取和标注。
+操作与输入：逐份从命中表格上下文进入对应表，默认窗口实际含命中，不误选第一表；核真实表头/首内容行、隐藏/合并/方法/位置及完整窗口格值，改变明确行列范围后核新窗口与额度拒绝，不把两个产品输出相等代独立预期。 对当前目标格实际点击位置详情，核可见工作表/A1或部件路径/PDF页区域、提取方法及适用隐藏表/行/列标记；表格当前可见行列输入与返回窗口一致。 另在实际Chromium中对两创建端普通/全局XLSX逐点击cached/missing/empty-string公式格，以原OOXML独立真值核详情中的formula/formula_kind/formula_source/cache；可见说明必须讲清不执行或重算公式、已有缓存可能过期、缺缓存标missing，以及隐藏内容提取和标注。 增补稀疏A1:A3纵向合并、完全空第2行及第3/4行后续实际值，与B2有值的密集正控；原XML分别省略/保存空续格，两端普通/全局各两独立资料。按源XML和实际DOM几何核同源列/行对齐、后续格不被rowspan挤错，点击详情保源跨度；允许紧凑省略空行，不生成巨大空白矩阵。Web3–4行/1–2列按inclusive输入，对应API[3,5)×[1,3)。采证分Local/Hub两组，每组四节点/全部目标，联合保全完整trace及相关表格原viewport PNG，原v2超25MiB的完整失败采证保留。
 
-预期与完整观察：[SC9/web-table-view] 第243行/第10列后、非首表及隐藏表均能在实际网页读回对应格值、定位和表头上下文，明确窗口与参数生效。每目标保存命中窗口/改窗画面及请求与完整响应。 公式及缓存状态从真实可见格详情可发现，用户能够分清文件已有值和重算结果；不执行公式。
+预期与完整观察：[SC9/web-table-view] 第243行/第10列后、非首表及隐藏表均能在实际网页读回对应格值、定位和表头上下文，明确窗口与参数生效。每目标保存命中窗口/改窗画面及请求与完整响应。 公式及缓存状态从真实可见格详情可发现，用户能够分清文件已有值和重算结果；不执行公式。 空源行或合法空续格表示不能使合并之外的真实格错列，元数据/原件不变；同一源跨度可按实际已显示源行映射到DOM跨度，不能把紧凑显示的物理行数误当源行数。
 
 ### SC9/web-original-download
 
@@ -1863,13 +1863,13 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：该项以所列真实平台/原件操作为主，无单一pytest替代。。 补充叶子与方法：`scripts/acceptance/document_formats_browser_session.py`、`tests/test_document_formats_browser_session.py`、`tests/test_document_formats_browser_session_integration.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：该项以所列真实平台/原件操作为主，无单一pytest替代。。 补充叶子与方法：`scripts/acceptance/document_formats_browser_session.py`、`tests/test_document_formats_browser_session.py`、`tests/test_document_formats_browser_session_integration.py`。 本轮补充：`tests/test_document_formats_browser_session_production.py`。
 
 既有载体线索：`document-formats-cross-os.yml`、`document-formats-installed-content.yml`、`document-formats-installed-lifecycle.yml`、`document-formats-minimum.yml`、`document-formats-native-posix.yml`、`document-formats-native-scm.yml`、`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC12/platform-matrix
 
-操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。 H3三平台必须在同一已认证Hub浏览器页/context保留原凭据File对象跨实际服务停止/启动；前后分别发生该同页的认证search/read/original成功，无reload、goto重建页、重新选择凭据或借另一页请求充数。前置校准须实际拒绝reload/reselect/替身页，并验证真实replay的stdio与Local浏览器不会与保留驱动冲突。
+操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。 H3三平台必须在同一已认证Hub浏览器页/context跨实际服务停止/启动，允许原凭据输入按生产行为清空FileList；用window标记、同一输入节点和后续change事件确认无重选；前后分别发生该同页的认证search/read/original成功，无reload、goto重建页、重新选择凭据或借另一页请求充数。前置校准须在真实生产Hub页面认证后FileList为空时成功，再次选择后重新清空仍应拒绝；保留reload/reselect/替身页及真实replay的stdio/Local浏览器驱动控制。
 
 预期与完整观察：[SC12/platform-matrix] C1与E1三OS、H三类真实原生服务、X1六个方向均取得本版实际完整结果与独立复审，身份/入口/逐份材料/重启/清理符合SPEC矩阵。 重启后无需重新选择凭据这一行为由真实同页前后业务原件证明，单纯旧ref可用或新页重选认证不代替本项。
 

@@ -12,9 +12,11 @@ class RetainedHubSession:
         self.url = self.page.url
         self.page.evaluate('''nonce => {
             const input = document.getElementById('credential');
-            if (!input || input.files.length !== 1) throw Error('authenticated credential file missing');
+            if (!input) throw Error('credential input missing');
             if (window.__smm008RetainedHub) throw Error('retained browser marker already exists');
-            const marker = {nonce, file: input.files[0], changes: 0};
+            // The production page clears FileList after reading the token.
+            // Observe the input node and later selections, not file retention.
+            const marker = {nonce, input, changes: 0};
             window.__smm008RetainedHub = marker;
             input.addEventListener('change', () => marker.changes++);
         }''', self.nonce)
@@ -33,13 +35,13 @@ class RetainedHubSession:
             const input = document.getElementById('credential');
             return {marker_present: Boolean(marker), nonce: marker?.nonce,
                 credential_changes: marker?.changes,
-                same_file_object: Boolean(marker && input && input.files.length === 1 && marker.file === input.files[0]),
+                same_input_element: Boolean(marker && input && marker.input === input),
                 files: Array.from(input?.files || [], f => ({name:f.name, bytes:f.size, type:f.type, last_modified:f.lastModified})),
                 url: location.href};
         }''')
         assert value['marker_present'] and value.get('nonce') == self.nonce, 'Hub document reloaded or marker changed'
-        assert value['credential_changes'] == 0 and value['same_file_object'], 'Hub credentials were selected again or replaced'
-        assert len(value['files']) == 1 and value['url'] == self.url
+        assert value['credential_changes'] == 0 and value['same_input_element'], 'Hub credentials were selected again or replaced'
+        assert len(value['files']) <= 1 and value['url'] == self.url
         if hasattr(self, 'initial'):
             assert value == self.initial, 'Authenticated Hub page identity changed'
         return value
@@ -65,7 +67,7 @@ class RetainedHubSession:
         self.browser.screenshot('authenticated-after-restart')
         self.probe.save(self.phase + '-verified', {'status': 'passed', 'before': self.before,
             'after': after, 'event_boundary': self.boundary,
-            'scope': 'Same real Hub page/context/File object, no later credential change, and authenticated UI JSON/original requests on both sides. Native service identity/restart and full content checks are recorded separately.'})
+            'scope': 'Same real Hub page/context/credential input node, no later credential selection, and authenticated UI JSON/original requests on both sides. The production page may clear its FileList after authentication. Native service identity/restart and full content checks are recorded separately.'})
 
 
 @contextmanager
