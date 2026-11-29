@@ -27,7 +27,7 @@ jobs:
           mkdir -p .acceptance-local/native-scm-logs
           uv sync --frozen --extra test --extra documents --extra acceptance > .acceptance-local/native-scm-logs/sync.stdout 2> .acceptance-local/native-scm-logs/sync.stderr
       - name: Check shared observer channels and append integrity before business setup
-        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py tests/test_document_formats_windows_stop.py > .acceptance-local/native-scm-logs/observer.stdout 2> .acceptance-local/native-scm-logs/observer.stderr
+        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py tests/test_document_formats_windows_stop.py tests/test_document_formats_live_json.py tests/test_document_formats_scm_lease_observer.py > .acceptance-local/native-scm-logs/observer.stdout 2> .acceptance-local/native-scm-logs/observer.stderr
       - name: Prepare actual task materials and installed products
         run: |
           uv run --frozen --no-sync python scripts/acceptance/document_formats_prepare.py prepare --work .acceptance-local/native-scm-materials --output .acceptance-local/native-scm-materials.json > .acceptance-local/native-scm-logs/materials.stdout 2> .acceptance-local/native-scm-logs/materials.stderr

@@ -23,6 +23,39 @@ from document_formats_windows_identity import sample_process, validate_chain
 from hub_documents_platform import now
 
 
+def sample_ocr_lease(path, deadline, *, attempt_id, worker, service, current, observe):
+    """Enroll only a complete lease for this still-current OCR chain."""
+    from document_formats_live_json import read_live_json
+    while True:
+        active = read_live_json(path, deadline, observe=observe, current=current)
+        observe({'status': 'lease_content', 'deadline': deadline, 'lease': active})
+        assert active['token'] == attempt_id
+        assert active['worker']['pid'] == worker['pid']
+        assert active['worker']['created'] == worker['created']
+        assert active['controller']['pid'] == service['pid']
+        assert abs(active['controller']['created'] - service['created']) < .001
+        assert active['windows_job']['atomic'] is True
+        assert active['windows_job']['worker_ticks'] == worker['creation_filetime']
+        assert active['windows_job']['controller_ticks'] == service['creation_filetime']
+        if time.monotonic() > deadline:
+            raise TimeoutError('OCR lease evidence exceeded its original deadline')
+        if active['gate_open'] is True:
+            current()
+            if time.monotonic() > deadline:
+                raise TimeoutError('OCR lease identity confirmation exceeded its original deadline')
+            return active
+        # The worker gate opens after the initial lease is written; the lease
+        # reflects it on the next supervisor update. Other identities or an
+        # invalid snapshot must never be treated as that startup transition.
+        assert active['gate_open'] is False
+        observe({'status': 'gate_pending', 'deadline': deadline, 'lease': active})
+        current()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('OCR lease gate was not confirmed before deadline')
+        time.sleep(min(.01, remaining))
+
+
 class FormatsAdministrator(WordAdministrator):
     def __init__(self, config, output):
         super().__init__(config, output)
@@ -30,6 +63,7 @@ class FormatsAdministrator(WordAdministrator):
         self.monitor_stop = threading.Event()
         self.monitor_thread = None
         self.ocr_records, self.ocr_errors = [], []
+        self.ocr_live_reads = []
         # Only the frozen task runtime/data become readable to LocalService;
         # protected Hub state and service-code write permissions are unchanged.
         for directory in {Path(self.materials['ocr_executable']).parent.parent,
@@ -77,12 +111,33 @@ class FormatsAdministrator(WordAdministrator):
                     assert service['creation_filetime'] == self.sampled_service['creation_filetime']
                     validate_chain(identity, parent, service, sid='S-1-5-19', session=0,
                         attempt_id=aid, ancestors=ancestors)
-                    active = json.loads((self.hub_state / '.document-snapshots/tasks/active.json').read_text())
+                    def current():
+                        fresh = psutil.Process(stamp[0])
+                        assert fresh.create_time() == stamp[1], 'OCR process creation changed'
+                        if not fresh.is_running():raise psutil.NoSuchProcess(stamp[0])
+                        fresh_worker = psutil.Process(parent['pid'])
+                        fresh_parent = sample_process(fresh_worker)
+                        assert fresh_parent['creation_filetime'] == parent['creation_filetime'], 'OCR worker kernel creation changed'
+                        assert fresh_parent['created'] == parent['created'], 'OCR worker creation changed'
+                        assert fresh.ppid() == fresh_worker.pid, 'OCR parent changed'
+                        command = fresh_worker.cmdline()
+                        assert command == worker_argv and command[command.index('--task-token') + 1] == aid, 'OCR worker command/AID changed'
+                        fresh_service = sample_process(psutil.Process(pid))
+                        assert fresh_service['creation_filetime'] == service['creation_filetime'], 'OCR service kernel creation changed'
+                    def record_read(value):
+                        self.ocr_live_reads.append({'pid': stamp[0], 'created': stamp[1],
+                            'attempt_id': aid, **value})
+                        self.save('ocr-live-json-observations', self.ocr_live_reads)
+                    active = sample_ocr_lease(self.hub_state / '.document-snapshots/tasks/active.json',
+                        time.monotonic() + 1, attempt_id=aid,
+                        worker=parent, service=service,
+                        current=current, observe=record_read)
                     assert active['worker']['pid'] == worker.pid
                     assert active['worker']['created'] == worker.create_time()
                     assert abs(active['worker']['created'] - parent['created']) < .001
                     assert active['windows_job']['atomic'] is True and active['gate_open'] is True
-                    assert process.create_time() == stamp[1] and process.is_running()
+                    assert process.create_time() == stamp[1]
+                    if not process.is_running():raise psutil.NoSuchProcess(stamp[0])
                     self.ocr_records.append({'at': now(), 'attempt_id': aid, 'ocr': identity,
                         'created': stamp[1], 'executable': process.exe(), 'argv': argv,
                         'worker': parent, 'worker_created': worker.create_time(), 'worker_argv': worker_argv,
