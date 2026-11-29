@@ -32,7 +32,7 @@ def main():
     ap.add_argument('--generation', choices=['006', '007'], required=True)
     ap.add_argument('--operation', choices=['serve', 'seed', 'verify', 'fault',
         'prepare-restore', 'restored', 'rebuild', 'fence-check', 'failure-state',
-        'recover-explicit'], required=True)
+        'recover-explicit', 'entries-verify'], required=True)
     ap.add_argument('--owner', choices=['local', 'hub'], default='local')
     ap.add_argument('--base-url', required=True)
     args = ap.parse_args()
@@ -418,7 +418,14 @@ def main():
         added=set(current_guards)-set(oracle['guards'])
         event('guard-comparison',before=oracle['guards'],after=current_guards,added=sorted(added))
         for name,value in oracle['guards'].items():assert current_guards.get(name)==value,name
-        assert added <= ({'hub/smm-hub.sqlite3.documents-guard.json'} if args.generation=='006' else set())
+        allowed = {'hub/smm-hub.sqlite3.documents-guard.json'} if args.generation=='006' else set()
+        if args.generation=='006' and args.operation=='entries-verify':
+            # The real Local Web factory constructs its document snapshot
+            # guard, unlike the old core-only verify path. All historical
+            # guards above must still be byte-identical; no arbitrary guard
+            # addition or old do-not-restore change is permitted.
+            allowed.add('local/archive.sqlite3.documents-guard.json')
+        assert added <= allowed
     assert federation.hub_config(db)==oracle['config']
     for item in oracle['conversations']:
         value=federation.read_archive(db,reference=item['hit']['reference'])

@@ -8,7 +8,7 @@ from test_hub_documents_contracts import w
 
 
 @pytest.mark.parametrize('mode', ['first', 'replacement'])
-@pytest.mark.parametrize('variant', ['chunk-sha', 'gap-offset', 'short-block', 'duplicate-block'])
+@pytest.mark.parametrize('variant', ['chunk-sha', 'gap-offset', 'short-block', 'duplicate-block', 'oversize-block'])
 def test_invalid_chunks_preserve_the_bundle_until_a_complete_legal_publish(w, tmp_path, monkeypatch, mode, variant):
     # @case-id: TC-008-processed-bundle-validation
     receiver = TransportReceiver(w, tmp_path, mode)
@@ -22,6 +22,10 @@ def test_invalid_chunks_preserve_the_bundle_until_a_complete_legal_publish(w, tm
                 assert accepted['received'][kind] == len(first)
                 assert receiver.part(started['transfer_id'], kind, 0, first) == accepted
                 raw = bytes([first[0] ^ 1]) + first[1:];offset = 0;header = sha(raw)
+            elif variant == 'oversize-block':
+                assert started['block_bytes'] == 1024**2
+                offset = 0;raw = item[kind][:1024**2 + 1];header = sha(raw)
+                assert len(raw) == 1048577
             elif variant == 'gap-offset':
                 offset = started['block_bytes'];raw = item[kind][offset:offset + started['block_bytes']];header = sha(raw)
                 assert offset > 0 and raw

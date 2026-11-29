@@ -39,14 +39,22 @@ def test_evidence_key_identity_is_independent_of_pem_file_line_endings(tmp_path,
                      {'expected_original_sha256': hashlib.sha256(expected).hexdigest(), 'canonical_public_sha256': hashlib.sha256(canonical).hexdigest(), 'header': header})
 
 
-@pytest.mark.parametrize('valid', [True, False], ids=['Windows-UTF8-BOM', 'malformed-JSON-still-rejected'])
-def test_evidence_reads_windows_json_bom_without_hiding_json_errors(bundle, tmp_path, valid):
+@pytest.mark.parametrize('variant', ['valid', 'trailing', 'middle-token', 'middle-and-trailing', 'quoted-character'], ids=['Windows-UTF8-BOM', 'malformed-JSON-still-rejected', 'malformed-middle-token-BOM', 'malformed-middle-and-trailing-BOM', 'legal-quoted-BOM-character'])
+def test_evidence_reads_windows_json_bom_without_hiding_json_errors(bundle, tmp_path, variant):
     import zipfile
     for name in ('original.json', 'cleanup.json'):
         path = bundle.source / name
         path.write_bytes(b'\xef\xbb\xbf' + path.read_bytes())
-    if not valid:
-        path = bundle.source / 'original.json'
+    valid = variant in {'valid', 'quoted-character'}
+    path = bundle.source / 'original.json'
+    if variant == 'quoted-character':
+        body = json.loads(path.read_text(encoding='utf-8-sig'))
+        body['marker'] += '\ufeff合法字符'
+        path.write_bytes(b'\xef\xbb\xbf' + json.dumps(body, ensure_ascii=False).encode('utf-8'))
+    if variant in {'middle-token', 'middle-and-trailing'}:
+        raw = path.read_bytes(); position = raw.index(b':') + 1
+        path.write_bytes(raw[:position] + b'\xef\xbb\xbf' + raw[position:])
+    if variant in {'trailing', 'middle-and-trailing'}:
         path.write_bytes(path.read_bytes() + b'\xef\xbb\xbf')
     expected_bytes = {name: (bundle.source / name).read_bytes() for name in ('original.json', 'cleanup.json')}
     envelope = tmp_path / 'windows-json.smm-evidence'
@@ -68,3 +76,9 @@ def test_evidence_reads_windows_json_bom_without_hiding_json_errors(bundle, tmp_
             E.verify(archive, metadata, bundle.key / 'private.pem', bundle.context, destination, 'cleanup.json')
         assert not destination.exists()
         assert all((bundle.source / name).read_bytes() == raw for name, raw in expected_bytes.items())
+
+    preserve_control('json-bom-' + variant, [bundle.source, envelope, archive],
+        {'variant': variant, 'valid': valid, 'metadata': metadata, 'context': bundle.context,
+         'original_bytes': {name: {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()} for name, raw in expected_bytes.items()},
+         'recovered': destination.exists(), 'rejected_as': None if valid else 'JSONDecodeError'},
+        destination if valid else None)
