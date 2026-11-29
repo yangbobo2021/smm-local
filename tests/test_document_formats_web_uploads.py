@@ -206,12 +206,58 @@ def test_web_row_observer_reopens_replaced_details_and_rejects_wrong_values(monk
                     assert len(waits)>seen and time.monotonic()-began<2
                 # Replacing the whole row must not reset the same total deadline.
                 page.set_content('<div id="'+box+'">'+markup(before)+'</div>')
-                timer=page.evaluate('''({box,html})=>setInterval(()=>document.getElementById(box).innerHTML=html,30)''',{'box':box,'html':markup(before)})
+                timer=[None]
+                watchdog_state=deepcopy(ready);watchdog_state['published_snapshot']['capture_id']='independent-watchdog'
+                def replace_after_first_wait():
+                    timer[0]=page.evaluate('''({box,html,stopHtml})=>{
+                        window.rowObserverReplacementCount=0;window.rowObserverWatchdogFired=false;
+                        const replace=()=>{document.getElementById(box).innerHTML=html;window.rowObserverReplacementCount++;};
+                        replace();const interval=setInterval(replace,30);
+                        const watchdog=setTimeout(()=>{clearInterval(interval);window.rowObserverWatchdogFired=true;
+                            document.getElementById(box).innerHTML=stopHtml;},1500);
+                        return {interval,watchdog};
+                    }''',{'box':box,'html':markup(before),'stopHtml':markup(watchdog_state)})
+                # First prove the stable unpublished row is observed. Starting
+                # replacement earlier can consume the click/stability deadline
+                # before the polling loop under test has even been reached.
+                release_after_wait[0]=replace_after_first_wait
                 seen=len(waits);began=time.monotonic()
                 try:
                     with pytest.raises((AssertionError,BrowserTimeoutError)):assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=.2)
-                finally:page.evaluate('(timer)=>clearInterval(timer)',timer)
-                assert len(waits)>seen and time.monotonic()-began<2
+                finally:
+                    release_after_wait[0]=None
+                    if timer[0] is not None:page.evaluate('(timer)=>{clearInterval(timer.interval);clearTimeout(timer.watchdog);}',timer[0])
+                assert timer[0] is not None and len(waits)>seen and time.monotonic()-began<2
+                replacements=page.evaluate('window.rowObserverReplacementCount')
+                watchdog_fired=page.evaluate('window.rowObserverWatchdogFired')
+                assert replacements>=1 and watchdog_fired is False
+                observe('web-row-replacement-after-legitimate-wait',{'owner':owner,'new_waits':len(waits)-seen,'actual_replacements':replacements,'watchdog_fired':watchdog_fired,'timeout':.2,'elapsed':time.monotonic()-began})
+                # Prove a single deadline separately from real click latency:
+                # every real, valid wait replaces the DOM and advances only
+                # this observer's clock by .6s. A 1s budget must reject the
+                # second wait; a reset-on-replacement mutant reaches the
+                # independent finite-step guard and cannot count as success.
+                from types import SimpleNamespace
+                class DeadlineResetGuard(RuntimeError):pass
+                logical_clock=[100.0];logical_waits=[];real_clock=time.monotonic
+                page.set_content('<div id="'+box+'">'+markup(before)+'</div>')
+                page.evaluate('window.rowObserverReplacementCount=0')
+                def controlled_observation(name,value):
+                    observed(name,value)
+                    if name=='web-legitimate-publication-wait':
+                        logical_waits.append(logical_clock[0])
+                        if len(logical_waits)>2:raise DeadlineResetGuard('single deadline was reset or not enforced')
+                        logical_clock[0]+=.6
+                        page.evaluate('''({box,html})=>{document.getElementById(box).innerHTML=html;window.rowObserverReplacementCount++;}''',{'box':box,'html':markup(before)})
+                logical_began=real_clock()
+                with monkeypatch.context() as clock_patch:
+                    clock_patch.setitem(globals(),'time',SimpleNamespace(monotonic=lambda:logical_clock[0]))
+                    clock_patch.setitem(globals(),'observe',controlled_observation)
+                    with pytest.raises(AssertionError):assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=1)
+                logical_replacements=page.evaluate('window.rowObserverReplacementCount')
+                assert len(logical_waits)==2 and logical_clock[0]==pytest.approx(101.2) and logical_replacements==2
+                assert real_clock()-logical_began<4
+                observe('web-row-single-deadline-controlled-clock',{'owner':owner,'wait_clock_values':logical_waits,'final_clock':logical_clock[0],'initial_deadline':101.0,'actual_replacements':logical_replacements,'finite_step_guard_triggered':False,'wall_elapsed':real_clock()-logical_began,'scope':'controlled observer clock with real DOM; not a product task clock or platform performance claim'})
                 rejected=0
                 for field in ('published_snapshot','latest_attempt','retry_target'):
                     wrong=deepcopy(ready);wrong[field]['capture_id']='foreign'

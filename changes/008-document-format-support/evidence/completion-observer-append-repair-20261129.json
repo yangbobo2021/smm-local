@@ -44,7 +44,7 @@
     "mac_v2": "10 passed, independent replay10passed",
     "single_write_mutant_v2": "4 failed /6 passed",
     "combined_preflight": "39 passed /1 Windows-specific skipped on macOS; skipped not passed",
-    "real_windows_e_scm": "pending",
+    "real_windows_e_scm": "Actual Windows11/Admin/session0 pure10calibration independentlypassed; business E/SCM separate. d8SCM CI success, full raw independentbusiness review pending.",
     "windows_v2_actual": {
       "run": 46277712201,
       "head": "29e39fe1ffb48aca783e6b438cdf307870c46bcf",
@@ -57,7 +57,15 @@
       "expected_identity": "actual writer interpreter stdout key/os.getpid/successfulThreads/count; no log-derived expectedPID or launcher equality",
       "assertions": "six unique interpreterPIDs; everyeventPID tied to its own key; exact360 unique IDs/fullpayload; actual thread errors yield child nonzero",
       "mac": "39passed1Windowsspecificskip; newindependent reviewer39passed1skip, distinct launcher/writerPID positive and4negative controls passed",
-      "actual_windows": "pending"
+      "actual_windows": {
+        "scope": "ActualWindows11/Python3.14.10 Admin=true/session0 microcontrols only, notstandardE/LocalServiceH",
+        "baseline": "1failed9passed0skip, oldPopenPIDerror preserved",
+        "green": "10passed0skip7.93s",
+        "output_zip_sha256": "ebc928eb769fbd744fa5c5e669ef4a868eb24d7af0335fc50540037f89142e47",
+        "all82member_remote_readback": "byteexact independentlyverified",
+        "full720records": "both360record sets complete; everykey singlePID/payload correct; partialprefixes remainstrictly rejected",
+        "independent_execution_report_sha256": "7b9a979fbceae939cbbe6c6433f39ecc83cf4e03b1bad30fe4601df5263d22ef"
+      }
     }
   },
   "private_independent_reports": {

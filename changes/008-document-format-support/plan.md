@@ -787,3 +787,12 @@ df4df40 的真实普通账户 OCR 补证在第九个目标恢复任务自有语�
 
 
 真实 Windows 前置校准在29e39fe首先阻止业务准备，原完整加密回收包确认360条记录的全集/唯一性已正确，唯独把 `Popen.pid` 当解释器PID导致假失败。Windows venv重定向器和其Python子进程身份不同；保留这次失败和独立P1意见。只修测试：每个真实writer通过独立stdout报告参数key、实际PID、完成的三个线程及60条记录；线程异常明确使进程失败，父端核六个实际PID唯一、逐key绑定每条日志，并保留360全集、完整正文和严格reader断言，不从被测日志取预期PID、不跳Windows。修订经独立代码/Mac候选校准复审及不同启动器PID正控、错误PID/key/重复PID/线程失败负控，随后继续真实Windows校准和E/H业务；纯组件校准或Mac模型不替代实际标准账户和LocalService服务。
+
+
+### 2026-11-30：修复网页校准驱动的跨平台假失败
+
+3cab553 Linux完整源码回归的唯一失败为网页observer自检：每30ms主动替换行在第一次合法等待观察前启动，阻止点击/稳定性准备；原692通过/1失败/19跳过与完整原件不改判。独立原字节与真实Chromium反复重放支持校准自身抢占deadline的高置信归因，不冒称恢复了旧执行被pytest.raises吞掉的内部栈；随后认证回收的da06 macOS紧凑原件也显示同节点/同行失败（708通过/1失败/21跳过），并非自动认定新产品缺陷。
+
+只修改该selfcontrol函数，`assert_ui_snapshot`、合法等待判定和所有文档上传业务函数AST保持。以第一次真实合法观察作为替换驱动的握手，保留原0.2秒调用期限、真实DOM替换计数、错误身份即时拒绝；独立1500mswatchdog触发即失败并清理两个timer。首候选独审又实际证明点击超时仍可掩盖总deadline重置，保留needs_revision；追加仅影响该observer的受控时钟与真实DOM有限步骤校准：初始101截止、100/100.6/101.2时钟，正好两次合法等待/替换后必须拒绝，第三次独立RuntimeError不能被预期AssertionError吞掉。Python标准库/Playwright时钟和产品任务预算不改，恢复模块绑定。该版本已取得独立Mac候选/反控结论，Windows/Linux新控制仍按真实CI执行，不把逻辑时钟或Mac通过当平台业务通过。
+
+Windows解释器身份修订另已在VM76真实Windows11/Python3.14.10上执行旧版1失败/9通过、新版10通过/0跳过，8份输入前后摘要不变、82份原件远端逐字一致并经另一Reviewer实审；身份为Admin/session0，只授组件校准。d8a0491实际SCM完整H流水线成功，原件按独立H1–H5复审；它不代替E普通账户或H其他平台。当前完整用例匹配保持83条目/80唯一TC/145检查，修订inspected时补实际动态writer、guard primitives及直接observer_stream测试owner，刷新真实源摘要，不改自然用例或用当前hash覆盖旧执行。
