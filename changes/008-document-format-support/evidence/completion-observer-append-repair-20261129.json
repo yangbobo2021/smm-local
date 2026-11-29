@@ -35,7 +35,7 @@
   },
   "bindings": {
     "scripts/acceptance/document_formats_protocol_guards.py": "3d66dd080ccfb1c09be07c4dd1b67df6c07e7a3f83e5fa77c325f23db12692ba",
-    "tests/test_document_formats_guard_append.py": "1da17230fa79941671480158ae2507ba61f8b69a5c7e983741691286bab95527",
+    "tests/test_document_formats_guard_append.py": "9c14fd972e249ff4261720667049277c4cbb8b52d9bd670c498048a9cfafb93b",
     "tests/test_document_formats_observer_stream.py": "98cff6b31c1182dc185fa3f5ec07dd47a1731204826d4152f1e1d2ea917f213a"
   },
   "calibration": {
@@ -44,7 +44,21 @@
     "mac_v2": "10 passed, independent replay10passed",
     "single_write_mutant_v2": "4 failed /6 passed",
     "combined_preflight": "39 passed /1 Windows-specific skipped on macOS; skipped not passed",
-    "real_windows_e_scm": "pending"
+    "real_windows_e_scm": "pending",
+    "windows_v2_actual": {
+      "run": 46277712201,
+      "head": "29e39fe1ffb48aca783e6b438cdf307870c46bcf",
+      "artifact": 15316239394,
+      "payload_sha256": "42c7ca96a67ac80e45831acf08c2f7e3b3ae26ebe5d189101769b39f63820cba",
+      "result": "1 failed /33passed /6skipped before business; 360 record identities already complete; failed only launcherPID equality",
+      "classification": "confirmed test portability error, not established writer corruption"
+    },
+    "v3_pid_revision": {
+      "expected_identity": "actual writer interpreter stdout key/os.getpid/successfulThreads/count; no log-derived expectedPID or launcher equality",
+      "assertions": "six unique interpreterPIDs; everyeventPID tied to its own key; exact360 unique IDs/fullpayload; actual thread errors yield child nonzero",
+      "mac": "39passed1Windowsspecificskip; newindependent reviewer39passed1skip, distinct launcher/writerPID positive and4negative controls passed",
+      "actual_windows": "pending"
+    }
   },
   "private_independent_reports": {
     "forensic": {
@@ -58,6 +72,11 @@
       "sha256": "49aea8e1fbbee1ac27180ec23e4c4fea10fc44f97d2ce3bac121bb8523eba40c",
       "status": "passed",
       "scope": "design and macOS candidate calibration only"
+    },
+    "v3_pid_closure": {
+      "sha256": "0572d17349da6aba5edbe32ecca275114846aec1bd08955a61f515a2bec601b0",
+      "status": "passed",
+      "scope": "code and Mac candidate calibration only; actualWindows/E/SCM stillpending"
     }
   },
   "redaction": "No credentials/private key, source database, raw trace, account/SID/host paths or personal addresses published. Full failed originals and original independent reports retained privately."

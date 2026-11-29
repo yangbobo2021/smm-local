@@ -68,30 +68,48 @@ def test_shared_writer_serializes_nonatomic_append_backend(tmp_path,monkeypatch)
 def test_real_processes_and_threads_preserve_every_record(tmp_path):
     path,_=emitter(tmp_path);prefix=emitter_source();phase=tmp_path/'phase.txt'
     script='''
-import json,sys,threading
+import json,os,sys,threading
 C=json.loads(sys.argv[1])
 exec(sys.argv[2])
 key=sys.argv[3]
+completed=[];errors=[];completion_lock=threading.Lock()
 def write_batch(thread):
- for sequence in range(20):
-  emit('concurrent-record',key=key,thread=thread,sequence=sequence,payload='中文\\n資料'*2000)
+ try:
+  for sequence in range(20):
+   emit('concurrent-record',key=key,thread=thread,sequence=sequence,payload='中文\\n資料'*2000)
+ except BaseException as error:
+  with completion_lock:errors.append(repr(error))
+ else:
+  with completion_lock:completed.append(thread)
 threads=[threading.Thread(target=write_batch,args=(n,))for n in range(3)]
 for t in threads:t.start()
 for t in threads:t.join()
+if errors:raise RuntimeError(errors)
+assert sorted(completed)==[0,1,2],completed
+print(json.dumps({'key':key,'pid':os.getpid(),'completed_threads':sorted(completed),'records':20*len(completed)}),flush=True)
 '''
     config=json.dumps({'phase':str(phase),'log':str(path),'owner':'local'})
     children=[]
     try:
         for key in range(6):children.append(subprocess.Popen([sys.executable,'-X','utf8','-c',script,config,prefix,str(key)],stdout=subprocess.PIPE,stderr=subprocess.PIPE))
-        for child in children:
+        writer_pids={}
+        for key,child in enumerate(children):
             out,err=child.communicate(timeout=25)
-            assert child.returncode==0 and not out and not err,(child.returncode,out,err)
+            assert child.returncode==0 and not err,(child.returncode,out,err)
+            identity=json.loads(out)
+            assert identity['key']==str(key) and identity['completed_threads']==[0,1,2] and identity['records']==60,identity
+            assert type(identity['pid']) is int and identity['pid']>0
+            writer_pids[str(key)]=identity['pid']
+        # Windows venv launchers can create a distinct interpreter process.
+        # These expected identities come from each interpreter's stdout,
+        # independently of the audit log under test.
+        assert len(set(writer_pids.values()))==6
         raw=path.read_bytes();assert raw.endswith(b'\n') and b'\r\n' not in raw
         actual=events(SimpleNamespace(protocol_guard_paths=[path]),require_complete=True)
         expected={(str(k),t,n)for k in range(6)for t in range(3)for n in range(20)}
         identities=[(row['key'],row['thread'],row['sequence'])for row in actual]
         assert len(identities)==len(expected) and set(identities)==expected
-        assert {row['pid']for row in actual}=={child.pid for child in children}
+        assert all(row['pid']==writer_pids[row['key']]for row in actual)
         assert all(row['payload']=='中文\n資料'*2000 and row['phase']=='read-only'for row in actual)
     finally:
         for child in children:
