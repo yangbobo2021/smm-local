@@ -315,11 +315,11 @@
 
 ## SC3 / TC-008-xlsx — Excel全部工作表与单元格、公式缓存和日期
 
-前置与数据：两份独立有效XLSX，各有visible/hidden/veryHidden三个表，实际非空/公式格涵盖共享与内联字符串、数值/布尔/错误、公式缓存有值/空字符串/缺失，日期分别用1900与1904日期制，隐藏行列、合并和只读编辑保护；独立真值定义完整坐标/类型集合。 更新样本同时改变Main非首格的数值/布尔/错误/有缓存公式/无缓存公式/日期/内联文本，以及Hidden/VeryHidden中的文字和非首布尔/数值格；保留另一文件作旧ref与原件不变负控。 本轮最终carrier在固定提交上实际运行，按本任务独立档案与冻结输入取证；Agent为派发/观察者，业务操作者是实际runner/token/服务。
+前置与数据：两份独立有效XLSX，各有visible/hidden/veryHidden三个表，实际非空/公式格涵盖共享与内联字符串、数值/布尔/错误、公式缓存有值/空字符串/缺失，日期分别用1900与1904日期制，隐藏行列、合并和只读编辑保护；独立真值定义完整坐标/类型集合。补齐五个已支持结果类型的公式完全缺少缓存节点：数值、布尔、错误、共享字符串、ISO日期，分别在两创建端普通/全局项目独立上传；每份同时保留合法现有缓存对照。另核已存在但无效的数值/布尔/共享索引/日期缓存、未知类型及布尔/共享索引/日期空缓存节点明确失败。数值空节点的既有兼容处理及真实空字符串缓存保持。 更新样本同时改变Main非首格的数值/布尔/错误/有缓存公式/无缓存公式/日期/内联文本，以及Hidden/VeryHidden中的文字和非首布尔/数值格；保留另一文件作旧ref与原件不变负控。 本轮最终carrier在固定提交上实际运行，按本任务独立档案与冻结输入取证；Agent为派发/观察者，业务操作者是实际runner/token/服务。
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_xlsx.py`、`tests/test_document_formats_review_boundaries.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_xlsx.py`、`tests/test_document_formats_review_boundaries.py`、`tests/test_document_formats_empty_formula_cache.py`、`tests/test_document_formats_missing_typed_formula_cache.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
@@ -331,9 +331,9 @@
 
 ### SC3/xlsx-formulas
 
-操作与输入：读取所有公式格的公式文本与缓存，保留URL公式但禁止执行或外链读取。
+操作与输入：读取所有公式格的公式文本与缓存，保留URL公式但禁止执行或外链读取。逐五个已支持类型核完全缺缓存时的公式/缺失状态，核合法缓存及已存在的无效缓存对照，分别确认可检索读取或明确失败未发布。
 
-预期与完整观察：[SC3/xlsx-formulas] 有缓存的数值/空字符串如实分开显示freshness=unknown，无缓存明确missing而非造值；公式没有执行或网络副作用。
+预期与完整观察：[SC3/xlsx-formulas] 有缓存的数值/空字符串如实分开显示freshness=unknown，无缓存明确missing而非造值；公式没有执行或网络副作用。完全没有缓存节点的合法公式须保留且missing/value null，不能提前验证不存在的布尔/日期/共享索引而拒绝文件；已存在的无效缓存及未知类型须失败，不冒称缺失。
 
 ### SC3/xlsx-dates
 

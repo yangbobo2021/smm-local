@@ -1,0 +1,58 @@
+{
+  "acceptance_id": "AT-SMM-008",
+  "requirement": "R008",
+  "scope": "SPEC B2/A3 supported formula missing cache; narrow repair and applicable regression only. Final platform/whole-case/R008 verdict pending.",
+  "parent_head": "3cab55362855755524fe77892c0a8f164078ed0b",
+  "defect": "A boolean/shared-string/ISO-date formula without a v cache node was rejected while validating a value that does not exist, making the whole workbook fail.",
+  "repair": "Only formulas with absent v skip those three value validators; formula and missing/null/unknown cache state are preserved. Existing invalid present caches and unknown types still reject. Numeric empty-v compatibility and a real cached empty string remain unchanged.",
+  "files": {
+    "src/smm_local/document_formats/spreadsheet.py": "d3b8994206e3d014012ee32be3eeb69e3cd373e4858b2e629e99ebe228089f55",
+    "tests/test_document_formats_missing_typed_formula_cache.py": "4bb304c5a0f41abce500c5ff88a107bd88b93a47de3d86868cfaa9726c5cdcfe"
+  },
+  "effective_red": {
+    "target": "red-final-typed-missing-cache-v2",
+    "target_sha256": "f7a4cea104818427afa1244ea5f45278bcbedcb17de2a136dab82888db368188",
+    "result": "2 failed, 21 passed",
+    "independent_review": "expected_failure, registered",
+    "review_sha256": "09b5a56bc7c82e84f131338d4831efaab7008076a7ea3ace447a2f036917a9df"
+  },
+  "green": {
+    "target": "green-final-typed-missing-cache-v1",
+    "target_sha256": "85adfb40e2eb5aa883c6a0ac30cc4b7df7b81a3351eb8a9257043bd216c443f2",
+    "result": "23 passed; additional 8 table regressions passed",
+    "independent_review": "passed, registered; narrow scope",
+    "review_sha256": "2dcb4f551c813e8f908139255cd6bdaa34acd4b0f4c0e4479f04728637537eb6",
+    "native_opinion_sha256": "f2683456d558a54dad46cc2435c82921e77fbcc7dc4f123455212e5f5174abf0"
+  },
+  "targets": {
+    "legal_absent_v": 20,
+    "invalid_present_cache_controls": 16,
+    "types": [
+      "number",
+      "boolean",
+      "error",
+      "shared string",
+      "ISO date"
+    ],
+    "creators": [
+      "Local",
+      "Hub"
+    ],
+    "projects": [
+      "ordinary",
+      "global"
+    ],
+    "controls": "Existing valid numeric/boolean/error/string caches, cached empty string, valid shared-string/date caches, and original XLSX three-sheet/date/update regressions."
+  },
+  "superseded_attempt": {
+    "target": "red-final-typed-missing-cache-v1",
+    "independent_result": "needs_revision, earliest design; mixed valid absent-v failures with unsupported typed-empty-v expectations. Not counted as an effective product red.",
+    "registration": "blocked after root advanced the active design before the v1 opinion was ready; original opinion and rejection receipt retained."
+  },
+  "build": {
+    "two_wheels": "passed",
+    "receipt_sha256": "92fd743089a811278dd9c450b4e41b86962d0299fb6218071d5a2a1322938ae8"
+  },
+  "private_originals": "Complete immutable source inputs, requests/responses, red/green outputs and independent audit retained privately. Public index contains no credentials or raw private data.",
+  "stop_point": "Update PR #43; do not merge."
+}

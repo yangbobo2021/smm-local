@@ -2,7 +2,7 @@
   "acceptance_id": "AT-SMM-008",
   "requirement": "R008",
   "base_head": "430e6cd56825c16508ca4d67536bcb7318538dd8",
-  "state": "Product repairs independently reviewed; affected business and final platform closure still pending. This is not a merge approval.",
+  "state": "Three original repairs, shared inventory calibration/business supplement and real Web upload supplement independently reviewed. Additional typed missing-cache repair has its own linked proof; final complete platform and R008 closure pending.",
   "fixes": [
     {
       "finding": "empty_numeric_formula_cache",
@@ -59,7 +59,8 @@
       "tests/test_document_formats_inventory_observer.py": "5889acb9e7a664202424b281fecd3e6a4f9fb320a38667ba4a6e16361cf1fd9c"
     },
     "affected_business_nodes": 12,
-    "business_rerun": "pending"
+    "business_rerun": "14 passed:12 affected business nodes + FTS and OCR readiness controls; independent narrow execution review passed",
+    "business_review_sha256": "924928e509827b4f1be3a486b7827543b5d25de92d757a86d4de4ed4dc0fd1e1"
   },
   "source_ci_430": {
     "run_id": 46251336694,
@@ -82,5 +83,13 @@
     "linux_failure": "Full original review found the page snapshot preceded corresponding GET response completion. Original failed result retained; new observer full business rerun pending.",
     "full_original_custody": "Official encrypted originals and canonically authenticated full ZIPs retained privately; sanitized index contains no credentials or raw private data."
   },
-  "stop_point": "Update PR #43, do not merge."
+  "stop_point": "Update PR #43, do not merge.",
+  "web_upload_supplement": {
+    "actual_parent_head": "3cab55362855755524fe77892c0a8f164078ed0b",
+    "result": "2 passed,24 targets,16 PNG,2 complete traces; source before/after equal",
+    "independent_review": "passed, narrow upload flow",
+    "review_sha256": "44b419919090182f0766afeba31535c2a2841fda4bc0251193ef115dbdf2b84b",
+    "limits": "No legal-wait branch occurred in this business run; existing real DOM controls and v4/v5 AST equivalence cover it. Obsolete-upload removal remains assigned to full source-CI evidence."
+  },
+  "typed_missing_cache_proof": "completion-typed-formula-cache-20261129.json"
 }

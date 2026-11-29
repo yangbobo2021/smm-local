@@ -138,7 +138,11 @@ def parse(raw,raw_sha,profile):
             plain=re.sub(r'"[^"]*"|\\.|\[[^\]]*\]','',fmt).lower()
             is_date=numfmt in DATE_IDS or bool(re.search(r'[ymdhs]',plain))
             date=None
-            if typ=='s':
+            # No v means no cached value to validate. Preserve the formula;
+            # present invalid typed caches still go through their validators.
+            if formula is not None and v is None and typ in {'s','b','d'}:
+                text='';data_type={'s':'string','b':'boolean','d':'date'}[typ]
+            elif typ=='s':
                 try:text=shared[int(value)]
                 except (ValueError,IndexError) as exc:raise ValueError('共享字符串引用无效') from exc
                 data_type='string'
