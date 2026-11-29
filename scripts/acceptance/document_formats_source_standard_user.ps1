@@ -23,6 +23,10 @@ try {
     if ($LASTEXITCODE -ne 0) {throw 'Task program read/execute ACL grant failed'}
   }
   $target=Get-Content $Config -Raw|ConvertFrom-Json
+  $suiteSeconds=[int]$target.batch_budget.suite_seconds
+  $parentSeconds=[int]$target.batch_budget.parent_seconds
+  if ($suiteSeconds -le 0 -or $parentSeconds -le $suiteSeconds) {throw 'Invalid bound source-batch deadlines'}
+  $report.batch_budget=$target.batch_budget
   foreach ($path in @($target.read_paths)) {
     & icacls.exe $path /grant ($account+':(OI)(CI)RX') /T|Out-Null
     if ($LASTEXITCODE -ne 0) {throw 'Task source-runtime read grant failed'}
@@ -34,7 +38,7 @@ try {
   $arguments='-I -X utf8 "'+$Runner+'" --target-config "'+$Config+'" --output "'+(Join-Path $Work 'platform')+'"'
   $child=Start-Process -FilePath $Python -ArgumentList $arguments -WorkingDirectory $Work -Credential $credential -LoadUserProfile -PassThru -RedirectStandardOutput (Join-Path $Work 'standard-child.stdout') -RedirectStandardError (Join-Path $Work 'standard-child.stderr')
   $report.controller_pid=$child.Id
-  if (!$child.WaitForExit(6600000)) {throw 'Ordinary-account business probe timed out'}
+  if (!$child.WaitForExit($parentSeconds * 1000)) {throw 'Ordinary-account business probe timed out'}
   # Start-Process ExitCode may be null for a credentialed child. Require the
   # worker's actual end-to-end success receipt and its own token observation.
   $result=Get-Content (Join-Path $Work 'platform/result.json') -Raw|ConvertFrom-Json

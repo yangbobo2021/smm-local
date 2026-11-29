@@ -19,6 +19,11 @@ import tarfile
 import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
+# Wall-clock budget for the complete regression batch, not a document task.
+# The credentialed Windows parent also needs time for interpreter startup and
+# the child's final receipts. Keep both deadlines in the bound target record.
+SOURCE_BATCH_SECONDS = 9000
+SOURCE_PARENT_GRACE_SECONDS = 600
 
 
 def write(path, value):
@@ -50,6 +55,8 @@ def prepare(work, materials, browsers, test_files=None, admin_legacy=None):
               'expected_system': platform.system(), 'materials': str(materials.resolve()),
               'browsers': str(browsers.resolve()), 'bindings': bindings(), 'test_files': test_files or [],
               'selection': 'explicit orchestration smoke subset' if test_files else 'all document source tests',
+              'batch_budget': {'suite_seconds': SOURCE_BATCH_SECONDS,
+                               'parent_seconds': SOURCE_BATCH_SECONDS + SOURCE_PARENT_GRACE_SECONDS},
               'uv_tool': {'path': str(executable), 'sha256': hashlib.sha256(executable.read_bytes()).hexdigest()},
               'read_paths': [str(ROOT / '.venv'), str(materials.resolve().with_suffix('')),
                              str(browsers.resolve()), str(Path(getattr(sys, '_base_executable', sys.executable)).parent)]}
@@ -112,7 +119,8 @@ def run_checked(config_path, output):
             '--target-config', str(config_path.resolve()), '--output', str(output.resolve())]
     try:
         with (output / 'run.stdout').open('wb') as stdout, (output / 'run.stderr').open('wb') as stderr:
-            p = subprocess.run(argv, cwd=ROOT, env=env, stdout=stdout, stderr=stderr, timeout=6600)
+            p = subprocess.run(argv, cwd=ROOT, env=env, stdout=stdout, stderr=stderr,
+                               timeout=config['batch_budget']['suite_seconds'])
         unchanged = all(hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == sha for name, sha in config['bindings'].items())
         if config.get('admin_legacy'):
             ledgers = list((output / 'attachments').glob('*/legacy-role-batch/role-ledger.json'))
@@ -121,7 +129,8 @@ def run_checked(config_path, output):
             assert ledger['status'] == 'passed' and ledger['administrator_receipt_sha256'] == config['admin_legacy']['sha256']
         result = {'status': 'passed' if p.returncode == 0 and unchanged else 'failed', 'exit_code': p.returncode,
                   'head': config['head'], 'actor': actor, 'source_unchanged': unchanged, 'argv': argv,
-                  'scope': 'C1 source tests only; skips and E/H/X obligations remain separately accounted'}
+                  'scope': 'C1 source tests only; skips and E/H/X obligations remain separately accounted',
+                  'batch_budget': config['batch_budget']}
         write(output / 'result.json', result)
         assert result['status'] == 'passed', result
     except BaseException:

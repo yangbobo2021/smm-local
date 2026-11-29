@@ -4,3 +4,5 @@ tests/fixtures/document-format-objects/*.docx binary
 tests/fixtures/document-format-objects/*.xlsx binary
 # This historical CLI is fingerprinted against its original LF bytes.
 tests/fixtures/document_legacy_cli.py text eol=lf
+# Password fixtures bind the generator's exact LF source fingerprint as well.
+tests/fixtures/generate_document_security_passwords.py text eol=lf

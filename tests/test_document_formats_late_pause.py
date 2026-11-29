@@ -1,19 +1,105 @@
 """Project upload pause preserves legitimate local publication and cold privacy."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
+import stat
+import sys
 
 import pytest
 
 from document_helpers import observe
 from document_formats_late_result import sha
 from smm_local import federation
+from smm_local.archive_protocol import digest
 from smm_local.core import Archive
 from test_document_formats_late_source_revocation import guarded_creator, preserve_guards, start_guard
 from test_document_formats_retry import ENGINE, DATA, FONT, keep
 from test_document_formats_upload_restart import Server
 
 pytestmark = pytest.mark.skipif(not all((ENGINE, DATA, FONT)), reason='requires actual prepared OCR assets')
+
+
+def receiver_mutex_names(archive):
+    return {'capacity.lock', 'upload-queue.lock', 'reclamation/metadata.lock',
+            'services/hub-processing-' + digest(str(archive.resolve())) + '.lock'}
+
+
+def cold_receiver_inventory(root, cold, native_mutexes=()):
+    protected = [value for item in cold for value in
+        (item['raw_sha256'].encode(), item['result_sha256'].encode(), item['raw'], item['canonical'])]
+    prior = {};deferred = []
+    for path in root.rglob('*'):
+        if not path.is_file() or path.is_symlink():continue
+        for item in cold:
+            assert item['raw_sha256'] not in path.name and item['result_sha256'] not in path.name
+        relative = path.relative_to(root).as_posix()
+        if relative in native_mutexes:
+            info = path.lstat()
+            # Windows denies reads of another handle's locked byte. These
+            # exact protocol mutexes contain one NUL, never document data.
+            # Length alone excludes every protected value while they are live;
+            # their identity and actual byte are verified after service stop.
+            assert stat.S_ISREG(info.st_mode) and info.st_size == 1
+            assert all(len(value) > info.st_size for value in protected)
+            deferred.append({'path': str(path), 'device': info.st_dev, 'inode': info.st_ino})
+            prior[relative] = {'bytes': 1, 'native_coordination_byte': True,
+                               'body_read': 'deferred_until_service_stopped'}
+        else:
+            body = path.read_bytes()
+            assert all(value not in body for value in protected)
+            prior[relative] = {'bytes': len(body), 'sha256': sha(body)}
+    return prior, deferred
+
+
+def verify_deferred_mutex_bytes(deferred):
+    rows = []
+    for entry in deferred:
+        path = Path(entry['path']);info = path.lstat()
+        assert stat.S_ISREG(info.st_mode) and (info.st_dev, info.st_ino, info.st_size) == (
+            entry['device'], entry['inode'], 1)
+        body = path.read_bytes();assert body == b'\0'
+        rows.append({**entry, 'bytes': 1, 'sha256': sha(body), 'actual_body_hex': body.hex()})
+    return rows
+
+
+@pytest.mark.parametrize('condition', ['valid', 'wrong-byte', 'oversize', 'foreign', 'unreadable-foreign', 'replaced'])
+def test_cold_inventory_mutex_observer_rejects_hidden_or_changed_bytes(tmp_path, monkeypatch, condition):
+    root = tmp_path/'snapshots';root.mkdir();lock = root/'upload-queue.lock';lock.write_bytes(b'\0')
+    cold = [{'raw': b'cold-original', 'canonical': b'{"text":"cold-result"}',
+             'raw_sha256': sha(b'cold-original'), 'result_sha256': sha(b'cold-result')}]
+    allowed = receiver_mutex_names(tmp_path/'archive.sqlite3')
+    if condition == 'oversize':
+        lock.write_bytes(cold[0]['raw'])
+        with pytest.raises(AssertionError):cold_receiver_inventory(root, cold, allowed)
+        return
+    if condition in {'foreign', 'unreadable-foreign'}:
+        foreign = root/'services'/('hub-processing-' + 'f'*64 + '.lock');foreign.parent.mkdir()
+        foreign.write_bytes(cold[0]['canonical'] if condition == 'foreign' else b'\0')
+        original = Path.read_bytes
+        def guarded(path):
+            if path == foreign and condition == 'unreadable-foreign':raise PermissionError('unknown file remains a hard failure')
+            return original(path)
+        monkeypatch.setattr(Path, 'read_bytes', guarded)
+        with pytest.raises(AssertionError if condition == 'foreign' else PermissionError):
+            cold_receiver_inventory(root, cold, allowed)
+        return
+    payload = root/'raw';payload.write_bytes(b'legitimate published bytes')
+    original = Path.read_bytes;reads = []
+    def guarded(path):
+        reads.append(path)
+        if path == lock:raise PermissionError('simulated live native byte lock')
+        return original(path)
+    monkeypatch.setattr(Path, 'read_bytes', guarded)
+    inventory, deferred = cold_receiver_inventory(root, cold, allowed)
+    assert lock not in reads and payload in reads and inventory['raw']['sha256'] == sha(payload.read_bytes())
+    monkeypatch.setattr(Path, 'read_bytes', original)
+    if condition == 'wrong-byte':lock.write_bytes(b'x')
+    if condition == 'replaced':
+        replacement = root/'replacement';replacement.write_bytes(b'\0');replacement.replace(lock)
+    if condition == 'valid':assert verify_deferred_mutex_bytes(deferred)[0]['actual_body_hex'] == '00'
+    else:
+        with pytest.raises(AssertionError):verify_deferred_mutex_bytes(deferred)
 
 
 def remote_bundle(c, hub, item, version, reference=None):
@@ -58,11 +144,18 @@ def remote_bundle(c, hub, item, version, reference=None):
 def policy(c, project, enabled):
     status = c.call('GET', '/documents/sync-status')
     row, = [p for p in status['projects'] if p['project_id'] == project['id']]
-    result = c.call('POST', '/documents/sync-policy', {'project_key': row['project_key'], 'enabled': enabled,
-        'expected_hub_id': status['hub_id'], 'expected_generation': row['generation']})
+    # choose() synchronously sends this project's saved document set as well.
+    result = c.server.call('POST', '/documents/sync-policy', {'project_key': row['project_key'], 'enabled': enabled,
+        'expected_hub_id': status['hub_id'], 'expected_generation': row['generation']}, timeout=180).json()
     current, = [p for p in result['projects'] if p['project_id'] == project['id']]
     assert current['enabled'] is enabled and current['generation'] == row['generation'] + 1
     return result
+
+
+def bulk_sync(c):
+    # This operation transfers/indexes a whole document set. It has no 10s
+    # response SLA; keep the ordinary query/control client's deadline intact.
+    return c.server.call('POST', '/documents/sync', {}, timeout=180).json()
 
 
 def test_paused_projects_still_publish_locally_but_send_no_cold_bundle(tmp_path, monkeypatch):
@@ -74,7 +167,7 @@ def test_paused_projects_still_publish_locally_but_send_no_cold_bundle(tmp_path,
     monkeypatch.setenv('SMM_008_RECEIVER_NO_PROCESSING', str(direct))
     with (hub.hooks / 'sitecustomize.py').open('a', encoding='utf-8') as output:
         output.write('from document_formats_receiver_no_processing import install\ninstall()\n')
-    c = None;wire = None
+    c = None;wire = None;deferred_mutexes = []
     try:
         hub.start()
         probe = hub.client.post('/__test_processing_probe')
@@ -106,7 +199,7 @@ def test_paused_projects_still_publish_locally_but_send_no_cold_bundle(tmp_path,
             policy(c, project, True)
         q = c.call('POST', '/projects', {'name': 'independent allowed Q'})
         positive = c.prepare(q, 'pqpositive', 'ready');policy(c, q, True)
-        c.call('POST', '/documents/sync', {})
+        bulk_sync(c)
         for item in [*targets, *controls, positive]: item['remote_old'] = remote_bundle(c, hub, item, 1)
         held = []
         for item in targets:
@@ -136,14 +229,8 @@ def test_paused_projects_still_publish_locally_but_send_no_cold_bundle(tmp_path,
                         assert secret not in b
         no_cold(events())
         snapshot_root = hub.root / '.document-snapshots'
-        prior = {}
-        for path in snapshot_root.rglob('*'):
-            if path.is_file() and not path.is_symlink():
-                body = path.read_bytes();prior[path.relative_to(snapshot_root).as_posix()] = {'bytes': len(body), 'sha256': sha(body)}
-                for item in cold:
-                    assert item['raw_sha256'] not in path.name and item['result_sha256'] not in path.name
-                    assert item['raw_sha256'].encode() not in body and item['result_sha256'].encode() not in body
-                    assert item['raw'] not in body and item['canonical'] not in body
+        prior, deferred_mutexes = cold_receiver_inventory(snapshot_root, cold,
+            receiver_mutex_names(hub.db) if os.name == 'nt' else ())
         observe('late-pause-cold-receiver-before-pause', {'inventory': prior,
             'cold': [{k: v for k, v in item.items() if k not in {'raw', 'canonical', 'text'}} for item in cold],
             'lifetime_wire': events()})
@@ -153,12 +240,12 @@ def test_paused_projects_still_publish_locally_but_send_no_cold_bundle(tmp_path,
             c.release(marker);c.finish_cli(child, success=True)
             c.published(item, {'capture_id': attempt['capture_id'], 'attempt_id': attempt['attempt_id']}, 2, 2)
             c.full(item, 2)
-        c.call('POST', '/documents/sync', {})
+        bulk_sync(c)
         for item in [*targets, *controls]: remote_bundle(c, hub, item, 1, item['remote_old'])
         positive['path'].write_bytes(positive['versions'][2][0]);c.cli('refresh', '--source-id', positive['sources'][1])
         e = c.entry(positive);positive['capture_raw'][e['latest_attempt']['capture_id']] = sha(positive['versions'][2][0])
         c.published(positive, {'capture_id': e['latest_attempt']['capture_id'], 'attempt_id': e['latest_attempt']['attempt_id']}, 2, 2)
-        c.call('POST', '/documents/sync', {});remote_bundle(c, hub, positive, 2)
+        bulk_sync(c);remote_bundle(c, hub, positive, 2)
         paused = events()[before_pause:];assert paused
         bodies = [(wire / e['sha256']).read_bytes() for e in paused]
         assert all(len(b) == e['bytes'] and sha(b) == e['sha256'] for b, e in zip(bodies, paused, strict=True))
@@ -168,7 +255,7 @@ def test_paused_projects_still_publish_locally_but_send_no_cold_bundle(tmp_path,
         assert (c.server.root / '.document-snapshots/results' / qresult).read_bytes() in bodies
         guard_unchanged = start_guard(c, [*targets, *controls, positive])
         for project in c.projects: policy(c, project, True)
-        c.call('POST', '/documents/sync', {})
+        bulk_sync(c)
         for item in targets:
             remote_bundle(c, hub, item, 2)
             for fields in ({'view': 'text'}, {'view': 'original-info'}, *({'view': 'table', 'table_id': t['table_id']} for t in item['local_views'][1]['tables'])):
@@ -198,3 +285,9 @@ def test_paused_projects_still_publish_locally_but_send_no_cold_bundle(tmp_path,
                 if direct.exists(): keep('late-pause/direct-receiver-guard.jsonl', direct.read_bytes())
             finally:
                 hub.stop()
+                original_error = sys.exception()
+                try:
+                    observe('late-pause-native-mutexes-after-cleanup', verify_deferred_mutex_bytes(deferred_mutexes))
+                except BaseException as error:
+                    observe('late-pause-native-mutex-verification-failed', {'error': str(error)})
+                    if original_error is None:raise

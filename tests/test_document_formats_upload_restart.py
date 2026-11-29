@@ -75,10 +75,11 @@ class Server:
         self.prefix='/api' if self.owner=='local' else '/v1'
         self.context={} if self.owner=='local' else {k:self.call('GET','/info').json()[k] for k in ('hub_id','document_epoch')}
         observe('restart-server-start',{'argv':self.argv,'launcher':self.launcher_stamp,'serving':self.serving_stamp,'identity':identity.json(),'stage':self.number})
-    def call(self,method,path,body=None,*,raw=None,headers=None):
+    def call(self,method,path,body=None,*,raw=None,headers=None,timeout=None):
         args={'headers':headers or {}}
         if body is not None:args['json']=body
         if raw is not None:args['content']=raw
+        if timeout is not None:args['timeout']=timeout
         response=self.client.request(method,self.prefix+path,**args)
         value=response.json() if 'json' in response.headers.get('content-type','') else {'bytes':len(response.content),'sha256':hashlib.sha256(response.content).hexdigest()}
         observe('restart-http',{'owner':self.owner,'stage':self.number,'method':method,'path':path,'body':body,'raw_sha256':hashlib.sha256(raw).hexdigest() if raw is not None else None,'status':response.status_code,'response':value})

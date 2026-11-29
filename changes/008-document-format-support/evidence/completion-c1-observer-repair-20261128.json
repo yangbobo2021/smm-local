@@ -1,0 +1,88 @@
+{
+  "scope": "C1 acceptance test/orchestration repair only; full C1 rerun pending. Product content unchanged from 6239ef75fdf1cab85a15aee9cc85eb0b31e4da33. PR43 remains unmerged.",
+  "previous_actual_run": {
+    "run": 46202476922,
+    "head": "6239ef75fdf1cab85a15aee9cc85eb0b31e4da33",
+    "Linux": {
+      "passed": 665,
+      "skipped": 19,
+      "total": 684,
+      "seconds": 4030.11
+    },
+    "macOS": {
+      "status": "incomplete",
+      "outer_limit_seconds": 6600,
+      "terminal_progress_marks": 593,
+      "last_registered_node": 594,
+      "complete_junit": false,
+      "final_cleanup_receipt": false
+    },
+    "Windows": {
+      "passed": 640,
+      "failed": 3,
+      "skipped": 41,
+      "total": 684,
+      "seconds": 6590.61,
+      "status": "completed_with_failures_not_timeout"
+    }
+  },
+  "repairs": [
+    {
+      "subject": "Whole batch budget",
+      "change": "source suite9000s, Windows parent9600s read from same target, workflow180min",
+      "unchanged": "Product task300s/OCR page30s/cleanup5s and inputs/assertions/skip ownership unchanged"
+    },
+    {
+      "subject": "Password fixture generator fingerprint",
+      "change": "Exact-path .gitattributes LF, actual autocrlf checkout controls",
+      "expected_lf_sha256": "f966d7b6f08194b7ad7401dbbdfb1a392f25f2e44981d147461a1c99a8d3b6b5",
+      "prior_crlf_sha256": "09711ee8b8ca3de8c2d344b5af25bacb1d1dcd1821c4f83122f2b752c28aac15",
+      "unchanged": "Generator body, password binaries, raw SHA assertions"
+    },
+    {
+      "subject": "Receiver native lock observation",
+      "change": "Windows only: exactly four receiver role locks must be regular and1byte; defer live body read, then after actual Hub stop verify same identity/length and actual00 byte. Unknown files/errors still fail. Six positive/negative controls added.",
+      "diagnosis": "Home VM76 original test observed native error33 on upload-queue.lock; original CI lacked pathname, so unique historical file cause unproven."
+    },
+    {
+      "subject": "Project bulk sync client wait",
+      "change": "Only late_pause explicit whole-project transfer calls and choose POST (which synchronously syncs project) have bounded180s request timeout. All default query/status/other control10s unchanged; no retry.",
+      "unchanged": "Original pause gate, publication success, wire/cold protections, zero processing, source-read guard, complete text/table/raw and oldref rejection assertions"
+    }
+  ],
+  "development_results": {
+    "macOS": {
+      "actual": "source-bound-pause-smoke-v4",
+      "passed": 7,
+      "skipped": 0,
+      "seconds": 33.39,
+      "source_unchanged": true,
+      "full_source_bindings": 394,
+      "scope": "One actual test file via source suite, not full C1"
+    },
+    "Windows": {
+      "actual": "Home VM76 source-functional component v3",
+      "passed": 7,
+      "skipped": 0,
+      "seconds": 350.62,
+      "zip_bytes": 3571805,
+      "zip_sha256": "7f648cf73c3ec17db2eb4ca5f755660b436a9c3714b6a19a5315eef448c5ce25",
+      "scope": "Administrator SSH source component; not ordinary-user C1, E or H. Full original completion/guard/oldrefs/cleanup retained."
+    }
+  },
+  "preserved_failed_attempts": [
+    "Windows original diagnosis v1 policy wait10s; target snapshot read not reached",
+    "Windows diagnosis v2 broader30s diagnostic-only client reproduced native lock read error",
+    "Windows repaired v1 bulk resume30s timeout after pause checks; not complete",
+    "Windows repaired v2 choose resume10s timeout; not complete",
+    "Premature evidence transfer read incomplete ZIP before producer finished; preserved original bytes and transfer record, later fetched finalized full ZIP"
+  ],
+  "evidence_policy": "Full originals/canonical receipts and exact source bindings retained privately. No credentials, original user data, private key or tokens in this public summary. Historical CI artifacts remain labelled with their actual HEAD; affected full C1 must run on new commit. Unaffected MIN/E/H/X reuse requires independently verified executed-code/material compatibility.",
+  "independent_review": {
+    "reviewer": "/root/source_budget_and_eol_candidate_review",
+    "decision": "passed_limited_candidate_and_development_preparation",
+    "md_sha256": "8daa79eb0521dbe8e72bbab1d70a79f4766e70ee6bd9284ea2ca1e1c03324644",
+    "json_sha256": "c3ad97af71688d4f56ab65945318512a04de47a9758c9a93330d6a4e63af2789",
+    "scope": "Candidate and completed development evidence only; full standard-user C1 pending"
+  }
+}
