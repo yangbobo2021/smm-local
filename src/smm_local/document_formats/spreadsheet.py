@@ -168,8 +168,11 @@ def parse(raw,raw_sha,profile):
                     if base is None:raise ValueError('共享公式缺少基准')
                     actual=translate(base[1],base[0],coordinate);cell['formula_source']={'coordinate':base[0],'text':base[1]}
                 cell['formula']=actual;cell['formula_kind']=kind;cell['type']='formula'
-                cache={'status':'present','value':value,'type':data_type,'freshness':'unknown'} if v is not None else {'status':'missing','value':None,'freshness':'unknown'}
-                cell['cache']=cache;cell['text']='='+actual+(' [cached: '+text+']' if v is not None else ' [cache: missing]')
+                # An empty numeric <v/> has no computed result. Empty t=str
+                # is a real cached empty string and must stay distinguishable.
+                has_cache=v is not None and (typ!='n' or value!='')
+                cache={'status':'present','value':value,'type':data_type,'freshness':'unknown'} if has_cache else {'status':'missing','value':None,'freshness':'unknown'}
+                cell['cache']=cache;cell['text']='='+actual+(' [cached: '+text+']' if has_cache else ' [cache: missing]')
             for r,c,re_,ce in merged:
                 if r<=row<=re_ and c<=col<=ce:
                     if (row,col)==(r,c):cell.update(row_span=re_-r+1,column_span=ce-c+1)

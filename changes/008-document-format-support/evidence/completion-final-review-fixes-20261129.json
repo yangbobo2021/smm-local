@@ -1,0 +1,86 @@
+{
+  "acceptance_id": "AT-SMM-008",
+  "requirement": "R008",
+  "base_head": "430e6cd56825c16508ca4d67536bcb7318538dd8",
+  "state": "Product repairs independently reviewed; affected business and final platform closure still pending. This is not a merge approval.",
+  "fixes": [
+    {
+      "finding": "empty_numeric_formula_cache",
+      "native_green_target": "green-final-empty-numeric-cache-v1",
+      "target_sha256": "6f2987a62e0c28d0c6a9b7a8f9149e254e62401dde01d2863b1490d5ead1b758",
+      "independent_review": "passed",
+      "independent_review_sha256": "89bed4c1446de6c24f7e88a6757766a14dbf9da0fa15d3b73cb7277e6098f055",
+      "red": "2 failed + 3 passed",
+      "green": "5 passed; additional table regressions 8 passed",
+      "current_files": {
+        "src/smm_local/document_formats/spreadsheet.py": "4af634c735ccc8f7618dc71f129a22c4c934509aff15069e2f0446f52a38f840",
+        "tests/test_document_formats_empty_formula_cache.py": "3a28d3d03c71d2e05b693ebb43848dc71c39ceb9398334d93ba6c091272eadd8"
+      },
+      "scope": "Narrow defect and supplied regression only. Not a whole-case, platform-matrix, R008 or merge verdict."
+    },
+    {
+      "finding": "vertical_merged_cells_in_web",
+      "native_green_target": "green-final-vertical-merge-web-v1",
+      "target_sha256": "7345b6db1b9cd611e77faeae6dae31ab6e3240586826346c150b332327e6a851",
+      "independent_review": "passed",
+      "independent_review_sha256": "859022604fd2102bb21b889c54e46f4587b79d7451daf57036cc7d3652f600e0",
+      "red": "2 failed",
+      "green": "2 passed; original full Web reading regression 2 passed",
+      "current_files": {
+        "src/smm_local/static/index.html": "415dd68ca8c3c8f6faf302e455ac863546d1682f158af5f25586fc2392fb6d78",
+        "src/smm_hub/static/index.html": "a4d3d4506c2d27b5a7305285b37cef31b49dfd9092c2d4c04d3d5d6bdf039797",
+        "tests/test_document_formats_vertical_merge_web.py": "6c4c6e4eb16c1ad8a032487bebceb8c2db833f0ecddb310869dd236eb75567a5"
+      },
+      "scope": "Narrow defect and supplied regression only. Not a whole-case, platform-matrix, R008 or merge verdict."
+    },
+    {
+      "finding": "local_actual_http_body_budget",
+      "native_green_target": "green-final-http-body-budget-v1",
+      "target_sha256": "f8e12cbee4cc90af82e4fa04c7dd51bafcae55a756d47a5b227909aad4b7a5e8",
+      "independent_review": "passed",
+      "independent_review_sha256": "b3837d991c582426cad5d8a64e0c1e3e6bb71f34768a1e55a414d39b08509559",
+      "red": "Local failed; Hub passed",
+      "green": "2 passed; real process upload restart regression 2 passed",
+      "current_files": {
+        "src/smm_local/api.py": "43a78a8448a5ba8154819133510da8f6ec5a58952dead62d8105238cbaa81a82",
+        "tests/test_document_formats_http_body_budget.py": "71a276d5207efc190fedfdd58f266f0113a2e2530c5e38eae66c3cd0ced4fbe5"
+      },
+      "scope": "Narrow defect and supplied regression only. Not a whole-case, platform-matrix, R008 or merge verdict."
+    }
+  ],
+  "inventory_observer": {
+    "finding": "Shared test helper omitted the actual .document-snapshots store. Evidence gap; no additional product corruption inferred.",
+    "calibration_old": "5 failed",
+    "calibration_new": "5 passed, zero skips",
+    "independent_review": "passed, calibration only",
+    "review_sha256": "96c5b93eca831cdaff995c28c4bd8f3969b7cfb32e5ff61ee585393ae24c804d",
+    "files": {
+      "tests/test_document_formats_replace.py": "4e6ce01568d315731b13ef97083fb9af5186ab3e9451f82e173c601fcdedaabc",
+      "tests/test_document_formats_inventory_observer.py": "5889acb9e7a664202424b281fecd3e6a4f9fb320a38667ba4a6e16361cf1fd9c"
+    },
+    "affected_business_nodes": 12,
+    "business_rerun": "pending"
+  },
+  "source_ci_430": {
+    "run_id": 46251336694,
+    "actual_head": "430e6cd56825c16508ca4d67536bcb7318538dd8",
+    "Linux": {
+      "passed": 681,
+      "failed": 1,
+      "skipped": 19
+    },
+    "macOS": {
+      "passed": 680,
+      "failed": 0,
+      "skipped": 21
+    },
+    "Windows": {
+      "passed": 660,
+      "failed": 0,
+      "skipped": 41
+    },
+    "linux_failure": "Full original review found the page snapshot preceded corresponding GET response completion. Original failed result retained; new observer full business rerun pending.",
+    "full_original_custody": "Official encrypted originals and canonically authenticated full ZIPs retained privately; sanitized index contains no credentials or raw private data."
+  },
+  "stop_point": "Update PR #43, do not merge."
+}

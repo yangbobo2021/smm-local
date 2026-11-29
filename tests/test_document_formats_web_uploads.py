@@ -86,22 +86,52 @@ def assert_upload_events(items,events,responses,project,context,owner):
         assert committed['capture_id']==item['entry']['latest_attempt']['capture_id'] and committed['attempt_id']==item['entry']['latest_attempt']['attempt_id']
 
 
-def assert_ui_snapshot(page,owner,entry,format):
+def awaiting_initial_publication(snapshot,entry,format):
+    """Accept only the same new upload's legitimate unpublished generation."""
+    if entry['version']!=1 or entry['processing_version']!=1:return False
+    text=snapshot['text'];fields={k:json.loads(snapshot['fields'][k]) for k in ('published_snapshot','latest_attempt','retry_target')}
+    if fields['published_snapshot'] is not None:return False
+    if entry['display_name'] not in text or not re.search(r'格式\s*'+format.upper()+r'(?![A-Z])',text):return False
+    versions=re.findall(r'(?<!处理)版本\s*(\d+)',text);processing=re.findall(r'处理版本\s*(\d+)',text)
+    if not versions or not processing or set(versions+processing)!={'0'}:return False
+    latest=fields['latest_attempt'];expected=entry['latest_attempt']
+    if not isinstance(latest,dict) or latest.get('status') not in {'pending','processing','ready'}:return False
+    if latest!={k:(latest['status'] if k=='status' else expected[k]) for k in ('capture_id','attempt_id','status','config_revision','error')}:return False
+    if latest['error'] is not None:return False
+    label='格式 '+format.upper()+' · '+latest['status']+(' · 等待发布' if latest['status']=='ready' else '')+' · 版本 0 · 处理版本 0'
+    if snapshot.get('native_label')!=label:return False
+    retry=fields['retry_target']
+    if latest['status']=='ready':
+        wanted={**entry['retry_target'],'expected_version':0,'expected_processing_version':0}
+        return retry==wanted and '等待发布' in text
+    return retry is None
+
+
+def assert_ui_snapshot(page,owner,entry,format,*,await_publication=False,timeout=20):
     from playwright.sync_api import expect
     row=page.locator('#doc-library-list .result' if owner=='local' else '#hub-library-list .result').filter(has_text=entry['id'])
-    deadline=time.monotonic()+20
+    deadline=time.monotonic()+timeout
+    def remaining():return max(1,int((deadline-time.monotonic())*1000))
     while True:
-        expect(row).to_have_count(1)
-        if row.locator('details').get_attribute('open') is None:row.locator('summary').click()
+        expect(row).to_have_count(1,timeout=remaining())
+        if row.locator('details').get_attribute('open',timeout=remaining()) is None:row.locator('summary').click(timeout=remaining())
         # Polling can replace the row after the click. Take visibility, label
         # and all three JSON panels in one browser turn; reopen only if this
-        # generation is closed/detached, never retry incorrect panel values.
-        snapshot=row.evaluate('''row=>({connected:row.isConnected,open:row.querySelector('details')?.open,
-            text:row.innerText,fields:Object.fromEntries([...row.querySelectorAll('[data-native-detail]')]
-                .map(node=>[node.dataset.nativeDetail,node.textContent]))})''')
-        if snapshot['connected'] and snapshot['open']:break
+        # generation is closed/detached. Only the final post-gate observation
+        # may await this same upload's valid unpublished generation. Wrong
+        # identities or values after publication still fail immediately.
+        snapshot=row.evaluate(r'''row=>({connected:row.isConnected,open:row.querySelector('details')?.open,
+            text:row.innerText,native_label:[...row.children].filter(n=>n.tagName==='P').map(n=>n.textContent).find(t=>/^格式\s/.test(t)),fields:Object.fromEntries([...row.querySelectorAll('[data-native-detail]')]
+                .map(node=>[node.dataset.nativeDetail,node.textContent]))})''',timeout=remaining())
+        if snapshot['connected'] and snapshot['open']:
+            if await_publication and awaiting_initial_publication(snapshot,entry,format):
+                observe('web-legitimate-publication-wait',{'owner':owner,'document_id':entry['id'],'snapshot':snapshot})
+                assert time.monotonic()<deadline,snapshot
+                page.wait_for_timeout(min(50,max(0,(deadline-time.monotonic())*1000)))
+                continue
+            break
         assert time.monotonic()<deadline,snapshot
-        page.wait_for_timeout(50)
+        page.wait_for_timeout(min(50,max(0,(deadline-time.monotonic())*1000)))
     text=snapshot['text'];assert entry['display_name'] in text
     assert re.search(r'格式\s*'+format.upper()+r'(?![A-Z])',text)
     assert re.search(r'(?<!处理)版本\s*'+str(entry['version'])+r'(?!\d)',text)
@@ -116,16 +146,28 @@ def assert_ui_snapshot(page,owner,entry,format):
     return row
 
 
-def test_web_row_observer_reopens_replaced_details_and_rejects_wrong_values():
+def test_web_row_observer_reopens_replaced_details_and_rejects_wrong_values(monkeypatch):
     from copy import deepcopy
     from html import escape
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright,TimeoutError as BrowserTimeoutError
+    waits=[];release_after_wait=[None];original_observe=observe
+    def observed(name,value):
+        original_observe(name,value)
+        if name=='web-legitimate-publication-wait':
+            waits.append(value)
+            if callback:=release_after_wait[0]:
+                release_after_wait[0]=None;callback()
+    monkeypatch.setitem(globals(),'observe',observed)
     entry={'id':'observer-self-control','display_name':'same.docx','version':1,'processing_version':1,
         'published_snapshot':{'capture_id':'capture'},'latest_attempt':{'capture_id':'capture','attempt_id':'attempt','status':'ready','config_revision':1,'error':None},
         'retry_target':{'capture_id':'capture'}}
     def markup(value):
         fields=''.join('<pre data-native-detail="'+k+'">'+escape(json.dumps(value[k]))+'</pre>' for k in ('published_snapshot','latest_attempt','retry_target'))
-        return '<div class="result"><p>same.docx · 文档 observer-self-control · 格式 DOCX · 版本 1 · 处理版本 1 · ready</p><details><summary>详情</summary>'+fields+'</details></div>'
+        text='same.docx · 文档 observer-self-control · 版本 '+str(value['version'])+' / 来源 1'
+        label='格式 DOCX · '+value['latest_attempt']['status']
+        if value['published_snapshot'] is None and value['latest_attempt']['status']=='ready':label+=' · 等待发布'
+        label+=' · 版本 '+str(value['version'])+' · 处理版本 '+str(value['processing_version'])
+        return '<div class="result"><p>'+text+'</p><p>'+label+'</p><details><summary>详情</summary>'+fields+'</details></div>'
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
         try:
@@ -140,6 +182,65 @@ def test_web_row_observer_reopens_replaced_details_and_rejects_wrong_values():
                     page.set_content('<div id="'+box+'">'+markup(wrong)+'</div>')
                     with pytest.raises(AssertionError):assert_ui_snapshot(page,owner,entry,'docx')
                 observe('web-row-observer-controls',{'owner':owner,'actual_replacement_reopened':True,'wrong_capture_panels_rejected':3})
+                ready=deepcopy(entry);ready['retry_target'].update(sha256='raw',expected_attempt_id='attempt',expected_version=1,expected_processing_version=1)
+                # Already rendered: no future request/event is required.
+                page.set_content('<div id="'+box+'">'+markup(ready)+'</div>')
+                assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=1)
+                for status in ('pending','processing','ready'):
+                    before=deepcopy(ready);before.update(version=0,processing_version=0,published_snapshot=None)
+                    before['latest_attempt']['status']=status
+                    before['retry_target']=(dict(ready['retry_target'],expected_version=0,expected_processing_version=0) if status=='ready' else None)
+                    page.set_content('<div id="'+box+'">'+markup(before)+'</div>')
+                    seen=len(waits)
+                    release_after_wait[0]=lambda:page.evaluate('''({box,html})=>document.getElementById(box).innerHTML=html''',{'box':box,'html':markup(ready)})
+                    assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=2)
+                    assert len(waits)==seen+1 and release_after_wait[0] is None
+                    page.set_content('<div id="'+box+'">'+markup(before)+'</div>')
+                    seen=len(waits);began=time.monotonic()
+                    with pytest.raises((AssertionError,BrowserTimeoutError)):assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=.2)
+                    assert len(waits)>seen and time.monotonic()-began<2
+                    # Response/control notification without DOM application is insufficient.
+                    page.evaluate("window.dispatchEvent(new Event('response-matched'))")
+                    seen=len(waits);began=time.monotonic()
+                    with pytest.raises((AssertionError,BrowserTimeoutError)):assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=.2)
+                    assert len(waits)>seen and time.monotonic()-began<2
+                # Replacing the whole row must not reset the same total deadline.
+                page.set_content('<div id="'+box+'">'+markup(before)+'</div>')
+                timer=page.evaluate('''({box,html})=>setInterval(()=>document.getElementById(box).innerHTML=html,30)''',{'box':box,'html':markup(before)})
+                seen=len(waits);began=time.monotonic()
+                try:
+                    with pytest.raises((AssertionError,BrowserTimeoutError)):assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=.2)
+                finally:page.evaluate('(timer)=>clearInterval(timer)',timer)
+                assert len(waits)>seen and time.monotonic()-began<2
+                rejected=0
+                for field in ('published_snapshot','latest_attempt','retry_target'):
+                    wrong=deepcopy(ready);wrong[field]['capture_id']='foreign'
+                    page.set_content('<div id="'+box+'">'+markup(wrong)+'</div>')
+                    seen=len(waits)
+                    with pytest.raises(AssertionError):assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=1)
+                    assert len(waits)==seen
+                    rejected+=1
+                for changed in ('capture_id','attempt_id','config_revision','error','mixed-version','retry-attempt','format','visible-status','visible-wait'):
+                    wrong=deepcopy(before)
+                    if changed in ('capture_id','attempt_id'):wrong['latest_attempt'][changed]='foreign'
+                    elif changed=='config_revision':wrong['latest_attempt'][changed]=2
+                    elif changed=='error':wrong['latest_attempt'][changed]='unexpected failure'
+                    elif changed=='mixed-version':wrong['processing_version']=1
+                    elif changed=='retry-attempt':wrong['retry_target']['expected_attempt_id']='foreign'
+                    html=markup(wrong)
+                    if changed=='format':html=html.replace('格式 DOCX','格式 PDF')
+                    elif changed=='visible-status':html=html.replace('格式 DOCX · ready','格式 DOCX · failed')
+                    elif changed=='visible-wait':html=html.replace(' · 等待发布','')
+                    page.set_content('<div id="'+box+'">'+html+'</div>')
+                    row=page.locator('#'+box+' .result');row.locator('summary').click()
+                    snapshot=row.evaluate(r'''row=>({text:row.innerText,native_label:[...row.children].filter(n=>n.tagName==='P').map(n=>n.textContent).find(t=>/^格式\s/.test(t)),fields:Object.fromEntries([...row.querySelectorAll('[data-native-detail]')].map(n=>[n.dataset.nativeDetail,n.textContent]))})''')
+                    assert awaiting_initial_publication(snapshot,ready,'docx') is False
+                    seen=len(waits)
+                    with pytest.raises(AssertionError):assert_ui_snapshot(page,owner,ready,'docx',await_publication=True,timeout=1)
+                    assert len(waits)==seen
+                    rejected+=1
+                observe('web-publication-observer-controls',{'owner':owner,'delayed_legal_generations':3,'permanently_stale_rejected':3,'response_without_render_rejected':3,'already_published_no_future_GET':True,'same_deadline_across_replaced_rows':True,'wrong_current_or_legal_generation_rejected':rejected})
+
         finally:browser.close()
 
 
@@ -291,7 +392,7 @@ def test_web_creators_select_and_drop_each_native_format(tmp_path,owner,monkeypa
                     entry=next(e for e in listing if e['sha256']==item['sha256']);item['entry']=entry
                     assert entry['published_snapshot']['status']==entry['latest_attempt']['status']=='ready' and entry['version']==entry['processing_version']==1
                     assert entry['project_ids']==[project['id']];verify_original(server,item,project)
-                    assert_ui_snapshot(page,owner,entry,item['format'])
+                    assert_ui_snapshot(page,owner,entry,item['format'],await_publication=True)
                 for retained in project_items:
                     assert_ui_snapshot(page,owner,retained['entry'],retained['format'])
                 assert_ui_ids(page,owner,[i['entry']['id'] for i in project_items+items],variant+'-'+str(wave)+'-ready')

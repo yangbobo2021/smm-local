@@ -24,8 +24,30 @@ def business_state(db,configuration=True):
 
 
 def transfer_state(db):
-    root=db.db_path.resolve().parent
-    return {str(p.relative_to(root)):(len(raw),hashlib.sha256(raw).hexdigest()) for p in root.rglob('*') if p.is_file() and '.documents' in str(p.relative_to(root)) and not p.name.endswith('.lock') for raw in [p.read_bytes()]}
+    """Observe this archive's managed siblings and complete snapshot store.
+
+    Unrelated archive/source trees need not be readable. Selected trees never
+    follow links or silently turn an I/O error into an empty inventory.
+    """
+    import os,stat
+    root=db.db_path.resolve().parent;result={}
+    def record(path):
+        name=path.relative_to(root).as_posix();info=path.lstat()
+        reparse=bool(getattr(info,'st_file_attributes',0)&getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0x400))
+        if stat.S_ISLNK(info.st_mode) or reparse:
+            result[name]={'kind':'link','target':os.readlink(path)}
+        elif stat.S_ISDIR(info.st_mode):
+            result[name]={'kind':'directory'}
+            for child in sorted(path.iterdir()):record(child)
+        elif stat.S_ISREG(info.st_mode):
+            # Only regular advisory lock bytes are outside durable state.
+            if not path.name.endswith('.lock'):
+                raw=path.read_bytes();result[name]={'kind':'file','bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+        else:result[name]={'kind':'special','mode':stat.S_IFMT(info.st_mode)}
+    for path in sorted(root.iterdir()):
+        name=os.path.normcase(path.name)
+        if '.documents' in name or name=='.document-snapshots':record(path)
+    return result
 
 
 

@@ -303,6 +303,24 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
 
     app = FastAPI(title="SMM Local", lifespan=lifespan)
 
+    @app.middleware("http")
+    async def document_request_limit(request: Request, call_next):
+        if request.method in {"POST", "PUT", "DELETE"} and request.url.path.startswith(
+            "/api/documents/"
+        ):
+            chunks = []
+            size = 0
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > 16 * 1024 * 1024:
+                    from fastapi.responses import JSONResponse
+                    return JSONResponse(
+                        {"detail": "文档写请求超过16MiB"}, status_code=413
+                    )
+                chunks.append(chunk)
+            request._body = b"".join(chunks)
+        return await call_next(request)
+
     @app.exception_handler(HubUnavailable)
     async def hub_unavailable(request: Request, exc: HubUnavailable):
         from fastapi.responses import JSONResponse
