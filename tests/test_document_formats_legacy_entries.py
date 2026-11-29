@@ -15,6 +15,7 @@ import pytest
 from test_document_formats_legacy_migration import Run, ROOT, keep, record
 from test_document_formats_upload_restart import Server
 from document_formats_web_helpers import Browser
+from document_formats_exit_observer import waiting_for_owned_exit
 
 CHILD=Path(__file__).with_name('document_formats_legacy_entry_runtime.py')
 pytestmark=pytest.mark.skipif(not os.environ.get('PLAYWRIGHT_BROWSERS_PATH'),reason='requires actual prepared Chromium, not browser/platform proof when skipped')
@@ -98,29 +99,69 @@ class Entries:
             assert identity['argv'][1:]==argv[1:]
             assert Path(identity['argv'][0]).resolve() in {Path(sys.executable).resolve(),Path(getattr(sys,'_base_executable',sys.executable)).resolve(),Path(psutil.Process().exe()).resolve()}
             assert Path(identity['executable']).resolve() in {Path(sys.executable).resolve(),Path(getattr(sys,'_base_executable',sys.executable)).resolve(),Path(psutil.Process().exe()).resolve()}
-            record('entries-'+self.label+'-local-web-start',identity)
+            members=[{'pid':p.pid,'created':p.create_time(),'argv':p.cmdline(),'exe':p.exe()} for p in live]
+            assert any(p['pid']==identity['pid'] and p['created']==identity['created'] for p in members)
+            record('entries-'+self.label+'-local-web-start',{**identity,'enrolled_members':members})
+            with httpx.Client(trust_env=False,timeout=5) as client:
+                denied=client.post('http://127.0.0.1:'+str(number)+'/__legacy_entry_shutdown',json={'nonce':'incorrect-'+nonce})
+                assert denied.status_code==403
+                assert client.get('http://127.0.0.1:'+str(number)+'/__legacy_entry_identity').json()==identity
+            record('entries-'+self.label+'-local-web-shutdown-control',{'wrong_nonce_status':denied.status_code,'still_serving':True})
             yield SimpleNamespace(owner='local',port=number,prefix='/api',token=None)
         finally:
-            if child.poll() is None:
+            forced=False;stop_error=None;shutdown=None;cleanup_errors=[]
+            deadline=time.monotonic()+15
+            def enroll_live():
+                # Union into startup identities; an exited launcher cannot erase
+                # a previously verified serving worker from the exit obligation.
+                if child.poll() is not None:return
                 parent=psutil.Process(child.pid)
-                members=[{'pid':p.pid,'created':p.create_time(),'argv':p.cmdline()} for p in [parent,*parent.children(recursive=True)]]
-                targets=members[::-1] if os.name=='nt' else members[:1]
-                for item in targets:
+                for process in [parent,*parent.children(recursive=True)]:
+                    stamp={'pid':process.pid,'created':process.create_time(),
+                           'argv':process.cmdline(),'exe':process.exe()}
+                    if not any((x['pid'],x['created'])==(stamp['pid'],stamp['created']) for x in members):members.append(stamp)
+            try:
+                enroll_live()
+                assert identity is not None,'Cannot gracefully stop an unverified test listener'
+                assert any(x['pid']==identity['pid'] and x['created']==identity['created'] for x in members)
+                with httpx.Client(trust_env=False,timeout=5) as client:
+                    response=client.post('http://127.0.0.1:'+str(number)+'/__legacy_entry_shutdown',json={'nonce':nonce})
+                shutdown={'status':response.status_code,'body':response.json()}
+                assert shutdown=={'status':200,'body':identity}
+                child.wait(timeout=max(.01,deadline-time.monotonic()))
+                while any(waiting_for_owned_exit(item) for item in members):
+                    assert time.monotonic()<deadline,'Owned test worker did not exit before the shutdown deadline'
+                    time.sleep(.03)
+            except BaseException as error:
+                # Forced cleanup is a failed attempt. Preserve its receipt even
+                # if enumeration, signaling, or the second wait also fails.
+                forced=True;stop_error=repr(error)
+                try:enroll_live()
+                except BaseException as failure:cleanup_errors.append({'operation':'enroll','error':repr(failure)})
+                for item in reversed(members):
                     try:
                         actual=psutil.Process(item['pid'])
-                        if actual.create_time()==item['created']:actual.terminate()
+                        assert actual.create_time()==item['created'] and actual.cmdline()==item['argv'] and actual.exe()==item['exe'],'Cleanup process identity changed'
+                        actual.kill()
                     except psutil.NoSuchProcess:pass
-            child.wait(timeout=15);out.close();err.close()
-            remaining=[]
-            for item in members:
+                    except BaseException as failure:cleanup_errors.append({'operation':'kill','pid':item['pid'],'error':repr(failure)})
+                try:child.wait(timeout=15)
+                except BaseException as failure:cleanup_errors.append({'operation':'wait','error':repr(failure)})
+            finally:
+                out.close();err.close()
+                remaining=[]
+                for item in members:
+                    try:
+                        if waiting_for_owned_exit(item):remaining.append(item)
+                    except BaseException as failure:
+                        remaining.append({**item,'observation_error':repr(failure)})
+                reachable=True
                 try:
-                    actual=psutil.Process(item['pid'])
-                    if actual.create_time()==item['created'] and actual.is_running() and actual.status()!=psutil.STATUS_ZOMBIE:remaining.append(item)
-                except psutil.NoSuchProcess:pass
-            with socket.socket() as port:port.settimeout(.5);reachable=port.connect_ex(('127.0.0.1',number))==0
-            record('entries-'+self.label+'-local-web-stop',{'identity':identity,'members':members,'exit':child.returncode,'remaining':remaining,'listener_open':reachable,'forced':False})
-            keep('entries/'+self.label+'/local-web.stdout',stdout.read_bytes());keep('entries/'+self.label+'/local-web.stderr',stderr.read_bytes())
-            assert not remaining and not reachable
+                    with socket.socket() as port:port.settimeout(.5);reachable=port.connect_ex(('127.0.0.1',number))==0
+                except BaseException as failure:cleanup_errors.append({'operation':'port','error':repr(failure)})
+                record('entries-'+self.label+'-local-web-stop',{'identity':identity,'members':members,'exit':child.returncode,'remaining':remaining,'listener_open':reachable,'forced':forced,'stop_error':stop_error,'cleanup_errors':cleanup_errors,'shutdown':shutdown})
+                keep('entries/'+self.label+'/local-web.stdout',stdout.read_bytes());keep('entries/'+self.label+'/local-web.stderr',stderr.read_bytes())
+            assert members and shutdown=={'status':200,'body':identity} and not forced and stop_error is None and not cleanup_errors and child.returncode==0 and not remaining and not reachable
             self.audit(log)
 
     def expected_origin(self,item):

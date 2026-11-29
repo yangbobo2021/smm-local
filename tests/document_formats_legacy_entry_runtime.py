@@ -75,6 +75,17 @@ if module == 'legacy-local-web':
         'nonce':nonce,'argv':sys.orig_argv,'executable':psutil.Process().exe()}
     @app.get('/__legacy_entry_identity')
     def actual_identity():return identity
+    # Test-owned loopback server only: native TerminateProcess skips lifespan
+    # and atexit on Windows. Shut down through Uvicorn's normal exit path.
+    from fastapi import Request
+    from fastapi.responses import JSONResponse
+    @app.post('/__legacy_entry_shutdown')
+    async def shutdown(request: Request):
+        if (await request.json()).get('nonce') != nonce:
+            return JSONResponse({'error': 'wrong test nonce'}, status_code=403)
+        server.should_exit=True
+        return identity
+    server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=int(port),log_level='warning'))
     event('actual-local-web',**identity)
-    uvicorn.run(app,host='127.0.0.1',port=int(port),log_level='warning')
+    server.run()
 else:runpy.run_module(module,run_name='__main__')

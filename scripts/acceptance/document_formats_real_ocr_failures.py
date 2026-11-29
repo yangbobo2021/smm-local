@@ -101,6 +101,32 @@ if ($Saved) {
         '-ExecutionPolicy', 'Bypass', '-File', script, str(target), *([restore] if restore else [])]).strip()
 
 
+def prepare_component_acls(probe, own):
+    """Stabilize NTFS auto-inheritance on private copies before fault baselines.
+
+    Set-Acl can mark a newly copied file's DACL auto-inherited on its first
+    write. Do that setup before recording the fault baseline; retain exact
+    owner/group/ACE comparison, and require subsequent writes to be idempotent.
+    Original prepared materials and product permissions are never changed.
+    """
+    if os.name != 'nt':
+        return
+    targets = [Path(probe.materials['ocr_executable']),
+               Path(probe.materials['ocr_data_dir']) / 'chi_sim.traineddata']
+    for index, target in enumerate(targets):
+        assert target.is_relative_to(own) and target.is_file() and not target.is_symlink()
+        before = windows_sddl(probe, target)
+        prepared = windows_sddl(probe, target, restore=before)
+        # The observed NTFS setup transition may add only SE_DACL_AUTO_INHERITED.
+        # Owner, group, ordered ACEs and all other DACL flags stay byte-exact.
+        assert prepared == before or ('D:' in before and 'D:AI' not in before
+            and prepared == before.replace('D:', 'D:AI', 1)), (before, prepared)
+        assert windows_sddl(probe, target, restore=prepared) == prepared
+        probe.save('component-acl-preparation-' + str(index), {
+            'path': str(target), 'before': before, 'prepared': prepared,
+            'idempotent': True, 'scope': 'Task-owned component copy, before any fault baseline'})
+
+
 @contextmanager
 def component_fault(probe, kind, own):
     """Real ENOENT/read EACCES/launch EACCES; exact own-file restoration."""
@@ -499,6 +525,7 @@ def execute(config_path, output):
         'derived_config': config, 'source_components': source_components})
     results = []
     try:
+        prepare_component_acls(probe, own)
         probe.prepare_formats()
         probe.browser_uploads()
         controls(probe)
