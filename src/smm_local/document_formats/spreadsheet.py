@@ -143,7 +143,10 @@ def parse(raw,raw_sha,profile):
             if formula is not None and v is None and typ in {'s','b','d'}:
                 text='';data_type={'s':'string','b':'boolean','d':'date'}[typ]
             elif typ=='s':
-                try:text=shared[int(value)]
+                try:
+                    index=int(value)
+                    if not 0<=index<len(shared):raise ValueError('共享字符串引用无效')
+                    text=shared[index]
                 except (ValueError,IndexError) as exc:raise ValueError('共享字符串引用无效') from exc
                 data_type='string'
             elif typ=='inlineStr':text=text_runs(first(node,'is'));data_type='string'
