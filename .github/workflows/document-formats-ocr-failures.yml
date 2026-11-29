@@ -42,7 +42,7 @@ jobs:
           mkdir -p .acceptance-local/ocr-logs
           uv sync --frozen --extra test --extra documents --extra acceptance > .acceptance-local/ocr-logs/sync.stdout 2> .acceptance-local/ocr-logs/sync.stderr
       - name: Check native observer channels before expensive business setup
-        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py > .acceptance-local/ocr-logs/observer.stdout 2> .acceptance-local/ocr-logs/observer.stderr
+        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py tests/test_document_formats_windows_stop.py > .acceptance-local/ocr-logs/observer.stdout 2> .acceptance-local/ocr-logs/observer.stderr
       - name: Prepare actual creator OCR and independent materials
         run: uv run --frozen --no-sync python scripts/acceptance/document_formats_prepare.py prepare --work .acceptance-local/ocr-materials --output .acceptance-local/ocr-materials.json > .acceptance-local/ocr-logs/materials.stdout 2> .acceptance-local/ocr-logs/materials.stderr
       - name: Build and independently install both products

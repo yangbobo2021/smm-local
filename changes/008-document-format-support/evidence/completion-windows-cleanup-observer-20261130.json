@@ -1,0 +1,103 @@
+{
+  "schema": "smm-008-windows-cleanup-observer-repair-v1",
+  "scope": "Task controller/observer/tests/CI only; product source remains exactly product commit89ac218. No overall platform, E/H/X, R008 or merge grant.",
+  "problem": "A genuine257 cross-OS run failed at final cleanup after a bare PID-only check. Originals cannot distinguish product residue, reused identity or exit delay; preserve the failure without assigning an unproved runtime root cause.",
+  "repair": [
+    "Enroll full creation identities at startup and refresh before stop; exclude child records older than their current parent.",
+    "Retain role and enrolled identities until confirmed; check children even if launcher has exited.",
+    "Use one existing15-second stop deadline for enumeration/commands/wait/ports; unknown identities/connection codes/errors never count as exit.",
+    "Collect all identities and all ports on each failed round; business and cleanup exceptions recorded separately, persistence errors preserve original exception with notes.",
+    "Use one connection attempt with the original remaining time; do not reset a1-second handshake that can never observe refusal on the measured Windows host.",
+    "Run shared observer controls early in7workflows/8steps before expensive business setup."
+  ],
+  "attempts": [
+    {
+      "candidate": "v1",
+      "review": "needs_revision F1-F6; original finite counterexamples retained"
+    },
+    {
+      "candidate": "v2",
+      "review": "candidate_valid Mac9pass1Windows-onlyskip; not a Windows grant"
+    },
+    {
+      "actual": "home-input-v2",
+      "review": "SSH255 setup before runner execution; original setup stderr not saved, exact cause unknown"
+    },
+    {
+      "actual": "home-input-v3",
+      "review": "9pass1fail;10035 correctly unknown; positive test arbitrary1s assumption invalid on this host. ActualCIM control passed."
+    },
+    {
+      "probe": "Closed loopback with separate ports",
+      "observed": "0.1/1s returned10035;3/5s returned10061 at2.045/2.061s. No fixed Windows delay or OS/firewall root cause inferred."
+    },
+    {
+      "candidate": "v3",
+      "review": "candidate_valid Mac10pass1Windows-onlyskip; exactremaining15s control rejects actual oldmin1 function"
+    },
+    {
+      "actual": "home-input-v4",
+      "review": "11passed5.89s; private extra launcher calibration interrupted by missing Probe.out initialization, no complete extra grant. Exact task-cwd cleanup found0remaining and signalled0."
+    },
+    {
+      "actual": "home-input-v5",
+      "review": "11component tests passed; private extra runner receivedEOF instead of JSON. Command constructed port asint; child stderr not retained, no claim of observed现场TypeError. Extra flow not passed."
+    },
+    {
+      "actual": "home-input-v6",
+      "review": "11passed0skipped6.04s plus complete real launcher/interpreter/HTTP3independentPIDs and creation identities; one round confirms allgone and actual port10061,8input files unchanged. Fresh independent execution review passed within this limited scope."
+    }
+  ],
+  "actual_windows": {
+    "platform": "Windows11/Python3.14.10",
+    "actor": "Admin/session0; not a standard E/H/X client",
+    "original_zip_bytes": 187604,
+    "original_zip_sha256": "1f5de03abac1af7780a50c9cd4a607157c3687a880ba8518833bdefa3dba7a0b",
+    "members": 31,
+    "after_stop_observation_seconds": 2.9911400000564754,
+    "launcher_exit_code": 1,
+    "outer_runner_exit_code": 0,
+    "launcher_exit_code_meaning": "The deliberately taskkilled launcher exited1; observed exact identities and port closed, not a business-process success exit."
+  },
+  "local_combined_preflight": {
+    "actual": "49passed2skipped4.18s",
+    "scope": "Mac combined channel/append/stream/cleanup controls, skip not counted as pass or Windows execution"
+  },
+  "candidate_bindings": {
+    "scripts/acceptance/document_formats_windows_stop.py": "c2f057c525b54c61896986b0e78dd839d6cb3f0ddd7e3a34e990c20968724010",
+    "scripts/acceptance/hub_documents_platform.py": "98100c2bb248b34f019159c4bef0a4e218315c6e2e7a13aa6bbfe36d358b1f60",
+    "scripts/acceptance/document_formats_cross_os.py": "0eb12ae0f3a6e39bf549d37b4bc114273a1d16d653d0eeddcf660dfaca22a97a",
+    "tests/test_document_formats_windows_stop.py": "33405ee7d6db2f6234c1767b47f2f418e4b214f5b10013d142defe71d92d9174"
+  },
+  "reports": {
+    "x257-windows-stop-failure-forensic-review-v1": {
+      "sha256": "af77e5d905cc835eb41b8bec282f1c7f59c8d3a499325d8fc525681f09e74373",
+      "private_originals": "Complete target receipts, failed attempts, raw logs and independent audit retained."
+    },
+    "windows-stop-candidate-review-v1": {
+      "sha256": "379d45656ac0e0028d3ba6fe92ec71c366de9d2553e46470b6bdd4673f4ea4ee",
+      "private_originals": "Complete target receipts, failed attempts, raw logs and independent audit retained."
+    },
+    "windows-stop-candidate-review-v2": {
+      "sha256": "4351f40634b3d601456366210900d0b6bad82c0d921f647e5e689e61782474b9",
+      "private_originals": "Complete target receipts, failed attempts, raw logs and independent audit retained."
+    },
+    "windows-stop-windows-failure-review-v1": {
+      "sha256": "cedbabcc7db9173f20cd28765ec2779491dc37b8feb42385fcc3cf2b0a57026e",
+      "private_originals": "Complete target receipts, failed attempts, raw logs and independent audit retained."
+    },
+    "windows-stop-candidate-review-v3": {
+      "sha256": "5ad57484cc1a944e67f525551fa03d6a429ac57bf89a42aa076883dd85269ff1",
+      "private_originals": "Complete target receipts, failed attempts, raw logs and independent audit retained."
+    },
+    "windows-stop-actual-execution-review-v1": {
+      "sha256": "9fb58b0aadea659100a2b27020b1fa595a3a1f63539f355760a24ed08030a7f5",
+      "private_originals": "Complete target receipts, failed attempts, raw logs and independent audit retained."
+    },
+    "windows-stop-workflow-plan-delta-review-v1": {
+      "sha256": "a52b9d76f7424312d266a6768e7e0678b795bb504f54a85eeba3f74961763ccf",
+      "scope": "7workflow/8earlysteps plus confirmed PLAN method and fail-original preservation only, no Windows business grant"
+    }
+  },
+  "next_gate": "Real standard-account X and current applicable platform originals; final2SC12 aggregates and independent R008 delivery decision still pending. Do not merge."
+}

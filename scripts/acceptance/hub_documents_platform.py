@@ -56,6 +56,7 @@ class Probe:
         self.config = config
         self.calls = []
         self.processes = {}
+        self.windows_process_members = {}
         self.stops = []
         self.logs = []
         self.expected = {}
@@ -302,6 +303,13 @@ module=sys.argv[1];sys.argv=sys.argv[1:];runpy.run_module(module,run_name='__mai
         assert status == code, (path, status, value)
         return value
 
+    def windows_snapshot(self, role, deadline):
+        from document_formats_windows_stop import SNAPSHOT
+        remaining = deadline - time.monotonic()
+        assert remaining > 0, "Windows process observation deadline exhausted"
+        return json.loads(self.run("owned-windows-tree-identities",
+            ["powershell.exe", "-NoProfile", "-Command", SNAPSHOT], role=role, timeout=remaining))
+
     def start(self, role):
         if role == "hub":
             args = self.argv(
@@ -345,50 +353,62 @@ module=sys.argv[1];sys.argv=sys.argv[1:];runpy.run_module(module,run_name='__mai
             assert process.poll() is None, (role, "server exited")
             try:
                 self.request(role, "/v1/info" if role == "hub" else "/api/status")
+                if os.name == "nt":
+                    from document_formats_windows_stop import owned_tree
+                    self.windows_process_members[role] = owned_tree(self.windows_snapshot(role, deadline), process.pid)
+                    self.save("start-enrolled-" + role, self.windows_process_members[role])
                 return
             except (OSError, TimeoutError):
                 time.sleep(0.2)
         raise AssertionError("server not ready: " + role)
 
     def stop(self, role):
-        process = self.processes.pop(role)
+        process = self.processes[role]
+        deadline = time.monotonic() + 15
         pids = [process.pid]
-        if os.name == "nt" and process.poll() is None:
-            # A Windows venv executable can be a launcher for another real PID.
-            script = (
-                "$all=Get-CimInstance Win32_Process; $ids=@("
-                + str(process.pid)
-                + "); do {$next=@($all|Where-Object {$ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId}|ForEach-Object {$_.ProcessId}); $ids+=$next} while ($next.Count -gt 0); ConvertTo-Json -Compress -InputObject @($ids)"
-            )
-            pids = json.loads(
-                self.run(
-                    "owned-windows-tree",
-                    ["powershell.exe", "-NoProfile", "-Command", script],
-                    role=role,
-                )
-            )
-            self.run(
-                "stop-owned-windows-tree",
-                ["taskkill.exe", "/PID", process.pid, "/T", "/F"],
-                role=role,
-            )
+        members = None
+        if os.name == "nt":
+            from document_formats_windows_stop import owned_tree, wait_stopped
+            def snapshot():
+                return self.windows_snapshot(role, deadline)
+            members = list(self.windows_process_members.get(role, []))
+            if process.poll() is None:
+                new = owned_tree(snapshot(), process.pid)
+                known = {(m['pid'], m['created']) for m in members}
+                members.extend(m for m in new if (m['pid'], m['created']) not in known)
+                self.windows_process_members[role] = members
+            assert members, "Windows process identities were not enrolled"
+            pids = sorted({member['pid'] for member in members})
+            self.save("stop-enrolled-" + role, members)
+            if process.poll() is None:
+                remaining = deadline - time.monotonic()
+                assert remaining > 0, "Windows stop deadline exhausted"
+                self.run("stop-owned-windows-tree", ["taskkill.exe", "/PID", process.pid, "/T", "/F"],
+                    role=role, timeout=remaining)
         elif process.poll() is None:
             process.terminate()
         try:
-            process.wait(timeout=15)
+            process.wait(timeout=max(0, deadline - time.monotonic()))
         except subprocess.TimeoutExpired:
             process.kill()
-            process.wait(timeout=10)
-        stopped(pids, [("127.0.0.1", self.ports[role])])
+            raise
+        if members is not None:
+            wait_stopped(members, snapshot, [("127.0.0.1", self.ports[role])],
+                lambda history: self.save("stop-observations-" + role, history), deadline=deadline)
+        else:
+            stopped(pids, [("127.0.0.1", self.ports[role])])
         record = {
             "role": role,
             "pid": process.pid,
             "checked_tree_pids": pids,
+            "checked_tree_identities": members,
             "exit_code": process.returncode,
             "alive": False,
         }
         self.stops.append(record)
         self.save("stopped-processes", self.stops)
+        self.processes.pop(role)
+        self.windows_process_members.pop(role, None)
         return record
 
     def check_install(self):

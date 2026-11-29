@@ -19,6 +19,20 @@ def canonical(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,s
 def save(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 
+def cleanup_receiver(probe):
+    primary=sys.exc_info()[1]
+    try:probe.cleanup()
+    except BaseException as cleanup_error:
+        detail=traceback.format_exc()
+        try:
+            probe.save('cleanup-failure',{'traceback':detail,'at':now(),
+                'primary_exception':None if primary is None else type(primary).__name__+': '+str(primary)})
+        except BaseException as persistence_error:
+            target=primary if primary is not None else cleanup_error
+            target.add_note('Cleanup evidence could not be persisted: '+repr(persistence_error)+'\n'+detail)
+        if primary is None:raise
+
+
 CONTENT=('text','text_length','start','end','start_line','end_line','locations','tables','coverage','processing_status','format','sha256','version','processing_version')
 TABLE=('table_id','location','rows','columns','header_rows','sheet_state','cells','window','window_origin','header_context')
 
@@ -371,8 +385,9 @@ def receive(config,output,bundle,expected_source,*,component_only=False):
         result={'status':'passed','scope':'C1 same-OS protocol component only' if component_only else 'X1 genuine cross-OS receiver','x1_qualified':not component_only and expected_source!=sys.platform,'source_platform':expected_source,'actual_receiver_platform':sys.platform,'actor':probe.actor(),'documents':4,
             'source_stopped_before_packet':packet['creator_stopped'],'raw_bundle_sha256':sha(bundle.read_bytes()),'receiver_processing_calls':0,
             'incomplete_raw_rejected':True,'actual_unread_receipt_retry':True,'restart_old_references':True,'finished_at':now()}
+        probe.save('business-result-before-cleanup',result)
     except BaseException:probe.save('failure',{'traceback':traceback.format_exc(),'at':now()});raise
-    finally:probe.cleanup()
+    finally:cleanup_receiver(probe)
     probe.save('result',result)
 
 
