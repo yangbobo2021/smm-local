@@ -168,6 +168,7 @@
     }
     const rangeButton=add('button','table-read-range','读取指定表格范围');rangeButton.type='button';range.append(rangeButton);tables.append(range);
     tables.append(make('p','行列从 1 开始，结束值包含在内。窗口连同必要表头最多 1000 格、16000 字符。请缩小范围或核对采集原件。'));
+    tables.append(make('p','Excel 公式不执行或重算；缓存是文件中的已有值，可能已经过期；无缓存显示 missing。隐藏工作表、行和列中的内容也会提取，并在单元格属性中标注。'));
     const tableMeta=add('p','table-meta'),tableLocation=add('pre','table-location');
     const scroller=make('div');scroller.style.overflow='auto';const grid=make('table'),header=add('thead','table-header'),body=add('tbody','table-cells');grid.append(header,body);scroller.append(grid);
     const cellLabel=add('p','cell-label','点击单元格查看源位置和属性'),cellDetails=add('pre','cell-details');
@@ -185,7 +186,7 @@
       return [...new Set(units.filter(u=>!part||u.part===part).map(u=>u.method).filter(Boolean))].join(' / ')||'未记录';
     };
     function inspect(cell){
-      const fields=['row','column','row_span','column_span','type','location','sheet_state','row_hidden','column_hidden'];
+      const fields=['row','column','row_span','column_span','type','location','sheet_state','row_hidden','column_hidden','formula','formula_kind','formula_source','cache'];
       json(cellDetails,Object.fromEntries(fields.filter(k=>k in cell).map(k=>[k,cell[k]])));
       cellLabel.textContent='单元格 '+cell.row+' 行 '+cell.column+' 列 · '+method({location:cell.location})+
         (cell.sheet_state&&cell.sheet_state!=='visible'?' · 隐藏工作表':'')+(cell.row_hidden?' · 隐藏行':'')+(cell.column_hidden?' · 隐藏列':'');
@@ -428,8 +429,8 @@
         await trackNativeUploads(outcomes,localNativeSend,project,async()=>{if(Number($('doc-library-project').value)===project)await refreshDocumentLibrary()},box);
       }
       let reloadError='';try{await refreshDocuments()}catch(error){reloadError='资料库刷新未完成：'+error.message}
-      showUploadOutcomes(box,outcomes);const failed=outcomes.filter(o=>o.status!=='成功').length;
-      notice((failed?'批次处理完成：'+(outcomes.length-failed)+' 成功，'+failed+' 失败、部分完成或未处理。':'文档副本已保存并采集；可立即按项目检索。是否上传Hub由项目选择决定。')+reloadError,Boolean(failed||reloadError));
+      showUploadOutcomes(box,outcomes);const failed=outcomes.filter(o=>!['成功','空内容成功'].includes(o.status)).length,empty=outcomes.filter(o=>o.status==='空内容成功').length;
+      notice((failed?'批次处理完成：'+(outcomes.length-failed)+' 成功，'+failed+' 失败、部分完成或未处理。':empty?'批次处理完成：'+outcomes.length+' 成功（其中 '+empty+' 份空内容成功）。空内容文档可在当前项目文档库下载采集原件。':'文档副本已保存并采集；可立即按项目检索。是否上传Hub由项目选择决定。')+reloadError,Boolean(failed||reloadError));
     }catch(error){showUploadOutcomes(box,outcomes);notice('上传处理状态待确认：'+error.message+'；请重新查看资料库。',true)}
     finally{localUploadBusy=false;$('doc-upload-files').disabled=false;}
   }

@@ -37,16 +37,66 @@ def bounds(value):
 
 def translate(formula,base,target):
     br,bc=position(base);tr,tc=position(target)
-    def replace(match):
-        absolute_col,col,absolute_row,row=match.groups();rr,cc=position(col+row)
+    def cell_reference(value):
+        absolute_col,col,absolute_row,row=re.fullmatch(r'(\$?)([A-Za-z]+)(\$?)([0-9]+)',value).groups();rr,cc=position(col+row)
         if not absolute_col:cc+=tc-bc
         if not absolute_row:rr+=tr-br
         if not 1<=rr<=1048576:raise ValueError('共享公式引用越界')
         return absolute_col+letters(cc)+absolute_row+str(rr)
-    # Formula quoted literals/sheet names are retained, never interpreted.
-    pieces=re.split(r"""("(?:[^"]|"")*"|'(?:[^']|'')*')""",formula)
-    pattern=r'(?<![A-Za-z0-9_.])([$]?)([A-Za-z]{1,3})([$]?)([1-9][0-9]*)(?![A-Za-z0-9_(])'
-    return ''.join(piece if i%2 else re.sub(pattern,replace,piece) for i,piece in enumerate(pieces))
+    def range_reference(value,column):
+        result=[]
+        for end in value.split(':'):
+            absolute=end.startswith('$');body=end.lstrip('$')
+            if column:
+                _,number=position(body+'1')
+                result.append(('$' if absolute else '')+letters(number if absolute else number+tc-bc))
+            else:
+                number=int(body)
+                if not 1<=number<=1048576:raise ValueError('共享公式引用越界')
+                number=number if absolute else number+tr-br
+                if not 1<=number<=1048576:raise ValueError('共享公式引用越界')
+                result.append(('$' if absolute else '')+str(number))
+        return ':'.join(result)
+    # Lexical boundaries matter: a sheet called Q1 and a table column called
+    # A1 are names, even though each also resembles an A1 reference. Preserve
+    # quoted strings, complete sheet qualifiers and balanced table brackets;
+    # only reference tokens outside those regions move. No formula executes.
+    sheet=r"(?:'(?:[^']|'')*'|(?:\[[^\]]+\])?[\w.\\]+)"
+    qualifier=re.compile(sheet+r'(?::'+sheet+r')?!')
+    reference=re.compile(r'(?P<cell>\$?[A-Za-z]{1,3}\$?[1-9][0-9]*)|(?P<columns>\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3})|(?P<rows>\$?[1-9][0-9]*:\$?[1-9][0-9]*)')
+    identifier=re.compile(r'[\w.\\]+')
+    result=[];index=0
+    while index<len(formula):
+        start=index;char=formula[index]
+        qualified=qualifier.match(formula,index) if char!='"' else None
+        if qualified:
+            index=qualified.end()
+        elif char in {'"',"'"}:
+            index+=1
+            while index<len(formula):
+                if formula[index]==char:
+                    index+=1
+                    if index<len(formula) and formula[index]==char:index+=1;continue
+                    break
+                index+=1
+        elif char=='[':
+            depth=1;index+=1
+            while index<len(formula) and depth:
+                if formula[index]=="'" and index+1<len(formula) and formula[index+1] in "[]#'@":index+=2;continue
+                if formula[index]=='[':depth+=1
+                elif formula[index]==']':depth-=1
+                index+=1
+        else:
+            token=reference.match(formula,index)
+            if token and not re.match(r'[\w.\\(]',formula[token.end():]):
+                value=token.group();kind=token.lastgroup
+                result.append(cell_reference(value) if kind=='cell' else range_reference(value,kind=='columns'))
+                index=token.end();continue
+            # Consume a whole identifier at once, including Unicode names;
+            # scanning long non-reference names must not become quadratic.
+            name=identifier.match(formula,index);index=name.end() if name else index+1
+        result.append(formula[start:index])
+    return ''.join(result)
 
 
 def text_runs(node):

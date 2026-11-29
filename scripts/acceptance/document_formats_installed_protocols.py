@@ -609,8 +609,13 @@ class FormatProbe(Probe):
                 return self.action(None, self.page.locator('#doc-search-submit').click, '/documents/search')
 
             def open(self):
-                self.pw = sync_playwright().start()
-                self.browser = self.pw.chromium.launch(headless=True, args=['--ignore-certificate-errors-spki-list=' + pin],
+                runtime = getattr(probe, '_smm_retained_playwright', None)
+                if runtime is None:
+                    self.pw = sync_playwright().start()
+                    runtime = self.pw
+                # A nested Local browser borrows the active driver. Keeping
+                # self.pw=None makes base cleanup close only its own browser.
+                self.browser = runtime.chromium.launch(headless=True, args=['--ignore-certificate-errors-spki-list=' + pin],
                     **({'executable_path': probe.config['browser']} if probe.config.get('browser') else {}))
                 self.context = self.browser.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True)
                 self.version = self.browser.version

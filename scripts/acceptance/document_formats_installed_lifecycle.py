@@ -4,6 +4,7 @@ This complements, rather than replaces, the complete content/entry replay.
 All files, projects, component configuration and process faults are task-owned.
 """
 from __future__ import annotations
+from contextlib import nullcontext
 
 import hashlib
 import http.client
@@ -728,23 +729,29 @@ def execute(config_path, output, *, native_service=False):
         probe.phase = 'read-only'
         observed = len(events(probe))
         cases = targets(probe)
-        references = replay(probe, cases, 'lifecycle-before-restart')
-        assert_read_only(probe, observed)
-        probe.phase = 'service-control'
-        for role in ('b', 'a', 'hub'):
-            probe.stop(role)
-        # Source bytes are no longer available, including managed copies.
-        # Every post-restart read must use durable captured raw/results.
-        for item in probe.items:
-            item['path'].unlink(missing_ok=True)
-        observed = len(events(probe))
-        for role in ('hub', 'a', 'b'):
-            probe.start(role)
-        probe.phase = 'read-only'
-        assert probe.request('hub', '/v1/info')['document_epoch'] == probe.hub_context['document_epoch']
-        replay(probe, cases, 'lifecycle-after-restart', references)
-        if native_service:probe.assert_restart_read_only(observed)
-        else:assert_read_only(probe, observed)
+        from document_formats_browser_session import retained_hub_browser
+        session_context = (retained_hub_browser(probe, 'native-retained-hub-authentication')
+                           if native_service else nullcontext())
+        with session_context as session:
+            browsers = session.browsers if session is not None else None
+            references = replay(probe, cases, 'lifecycle-before-restart', browsers=browsers)
+            assert_read_only(probe, observed)
+            if session is not None:session.before_restart()
+            probe.phase = 'service-control'
+            for role in ('b', 'a', 'hub'):
+                probe.stop(role)
+            # Source bytes are no longer available, including managed copies.
+            # Every post-restart read must use durable captured raw/results.
+            for item in probe.items:
+                item['path'].unlink(missing_ok=True)
+            observed = len(events(probe))
+            for role in ('hub', 'a', 'b'):
+                probe.start(role)
+            probe.phase = 'read-only'
+            assert probe.request('hub', '/v1/info')['document_epoch'] == probe.hub_context['document_epoch']
+            replay(probe, cases, 'lifecycle-after-restart', references, browsers=browsers)
+            if native_service:probe.assert_restart_read_only(observed)
+            else:assert_read_only(probe, observed)
         assert probe.version_bindings() == bindings
         result = {'status': 'passed', 'scope': 'installed lifecycle candidate subset',
             'actual_actor': probe.actor(), 'format_updates': 8, 'saved_candidate_retries': 8,

@@ -366,8 +366,8 @@ class Snapshots:
             with (mutation_context() if mutation_context is not None else nullcontext()):
                 with self.db.connect() as c:
                     c.execute('BEGIN IMMEDIATE')
-                    return self.capture_metadata(c,source,path,raw_sha,len(raw),format)
-    def capture_metadata(self,c,source,path,raw_sha,raw_bytes,format):
+                    return self.capture_metadata(c,source,path,raw_sha,len(raw),format,reuse_published=True)
+    def capture_metadata(self,c,source,path,raw_sha,raw_bytes,format,*,reuse_published):
         # The caller has already saved and verified the immutable raw blob.
         # Creator upload registration can persist source, capture and job in
         # one short transaction without holding a database lock over body I/O.
@@ -378,9 +378,12 @@ class Snapshots:
         doc=c.execute('SELECT pk FROM documents WHERE path_key=?',(key,)).fetchone();pk=doc['pk']
         state=c.execute('SELECT * FROM document_snapshot_state WHERE document_pk=?',(pk,)).fetchone()
         config=self.config(c);profile['config_revision']=config['revision'];profile_sha=sha(encode(profile))
-        if state and state['current_capture']:
+        if reuse_published and state and state['current_capture']:
             old=c.execute('SELECT * FROM document_captures WHERE id=?',(state['current_capture'],)).fetchone()
-            if old and old['raw_sha256']==raw_sha and self.authorized(c,old['id']) and state['published_capture']==old['id'] and state['profile_sha256']==profile_sha and not self.retired('attempts',state['latest_attempt']):
+            # Refresh is collection, not an implicit reprocess after a config
+            # edit. The saved result retains its original processing profile;
+            # explicit retry below is what freezes a new configuration.
+            if old and old['raw_sha256']==raw_sha and self.authorized(c,old['id']) and state['published_capture']==old['id'] and not self.retired('attempts',state['latest_attempt']):
                 c.execute('INSERT INTO document_capture_authorizations VALUES(?,?,?,1) ON CONFLICT(capture_id,source_id) DO UPDATE SET revision=excluded.revision,active=1',(old['id'],source['id'],source['revision']))
                 return {'document_pk':pk,'capture_id':old['id'],'attempt_id':state['latest_attempt'],'raw_sha256':raw_sha,'result_sha256':state['result_sha256'],'profile_sha256':profile_sha,'reused':True,'config':config,'profile':profile}
         cid=uuid4().hex;aid=uuid4().hex

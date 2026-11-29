@@ -758,17 +758,20 @@ def ordinary(config,output):
         worker_failure(probe)
         active_ocr(probe)
         cases=targets(probe);probe.phase='read-only';start=len(events(probe))
-        refs=replay(probe,cases,'native-before-restart');assert_read_only(probe,start)
-        for item in probe.items:
-            if item['role']=='hub' and item.get('acquisition')!='path':probe.rpc('native_unlink',document_id=item['id'])
-            else:item['path'].unlink(missing_ok=True)
-        probe.stop('a');probe.stop('hub')
-        restart_start=len(events(probe))
-        probe.start('hub');probe.start('a')
-        assert probe.request('hub','/v1/info')['document_epoch']==probe.hub_context['document_epoch']
-        probe.phase='read-only';start=len(events(probe))
-        restart_read_only(probe,restart_start)
-        replay(probe,cases,'native-after-restart',refs);assert_read_only(probe,start)
+        from document_formats_browser_session import retained_hub_browser
+        with retained_hub_browser(probe,'native-retained-hub-authentication') as session:
+            refs=replay(probe,cases,'native-before-restart',browsers=session.browsers);assert_read_only(probe,start)
+            session.before_restart()
+            for item in probe.items:
+                if item['role']=='hub' and item.get('acquisition')!='path':probe.rpc('native_unlink',document_id=item['id'])
+                else:item['path'].unlink(missing_ok=True)
+            probe.stop('a');probe.stop('hub')
+            restart_start=len(events(probe))
+            probe.start('hub');probe.start('a')
+            assert probe.request('hub','/v1/info')['document_epoch']==probe.hub_context['document_epoch']
+            probe.phase='read-only';start=len(events(probe))
+            restart_read_only(probe,restart_start)
+            replay(probe,cases,'native-after-restart',refs,browsers=session.browsers);assert_read_only(probe,start)
         observation=probe.rpc('formats_ocr_observations');assert not observation['errors'],observation['errors']
         from document_formats_scm_native_guard import validate_storage_access
         access=validate_storage_access(events(probe),service_name=probe.config['native_observation']['service_name'],

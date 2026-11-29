@@ -34,6 +34,10 @@ jobs:
           uv run --frozen --no-sync python scripts/acceptance/document_formats_installed_prepare.py --work .acceptance-local/native-scm-products --materials .acceptance-local/native-scm-materials.json > .acceptance-local/native-scm-logs/products.stdout 2> .acceptance-local/native-scm-logs/products.stderr
       - name: Prepare actual standard-client browser
         run: uv run --frozen --no-sync playwright install chromium > .acceptance-local/native-scm-logs/browser.stdout 2> .acceptance-local/native-scm-logs/browser.stderr
+      - name: Calibrate retained browser credentials before native business
+        env:
+          ACCEPTANCE_EVIDENCE_DIR: ${{ github.workspace }}/.acceptance-local/native-scm-products/observer-calibration
+        run: uv run --frozen --no-sync python -m pytest -q -rA tests/test_document_formats_browser_session.py tests/test_document_formats_browser_session_integration.py > .acceptance-local/native-scm-logs/retained-browser.stdout 2> .acceptance-local/native-scm-logs/retained-browser.stderr
       - name: Exercise complete H1-H5 through actual SCM and standard client
         run: uv run --frozen --no-sync python -I -X utf8 scripts/acceptance/document_formats_scm_native.py --target-config .acceptance-local/native-scm-products/target.json --output .acceptance-local/native-scm-business > .acceptance-local/native-scm-logs/business.stdout 2> .acceptance-local/native-scm-logs/business.stderr
       - name: Preserve actual service and actor originals

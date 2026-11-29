@@ -1,0 +1,91 @@
+{
+  "scope": "H3 retained-credential browser method and local component calibration only; no actual native H/platform execution grant.",
+  "files": [
+    {
+      "path": "scripts/acceptance/document_formats_browser_session.py",
+      "sha256": "0751ca62914e50c5783f607e5d0ad884ef745d032f4e154f24c5c333cba9a1d6"
+    },
+    {
+      "path": "scripts/acceptance/document_formats_lifecycle_readback.py",
+      "sha256": "dfca02b7ee19c8e08aad4d47206c49f7f90b1cb89c6c8c13dd8fe771fca978e6"
+    },
+    {
+      "path": "scripts/acceptance/document_formats_installed_lifecycle.py",
+      "sha256": "3c277e96dae878b5168ba85ae9386ed004fb2537c6b8ad2173a7d7cba56fbd86"
+    },
+    {
+      "path": "scripts/acceptance/document_formats_scm_native.py",
+      "sha256": "41ece254e64c12e8677fbe9c9edd16f4dac16bad3a51e24aef3c06d8bed272d7"
+    },
+    {
+      "path": "scripts/acceptance/document_formats_installed_protocols.py",
+      "sha256": "5e77f2c1bc8b9d71a12ddb72f3ac9027faddc05e7a1e13315af7de62df2cc5ca"
+    },
+    {
+      "path": "tests/test_document_formats_browser_session.py",
+      "sha256": "619e4d48e1d2c89b863eb55ac19ae37ac489c59e096d69aa86946ea9355e82e9"
+    },
+    {
+      "path": "tests/test_document_formats_browser_session_integration.py",
+      "sha256": "5fb06874cb666e9aaa5999c0986ba18a0ae2f726c74d66d22e2bee19439677c6"
+    },
+    {
+      "path": ".github/workflows/document-formats-native-scm.yml",
+      "sha256": "7af746b2b02fff22f31836bf0412461738c5681f83bceb81c4e47fa6687ff7bb"
+    },
+    {
+      "path": ".github/workflows/document-formats-native-posix.yml",
+      "sha256": "073542ddc723b41df0f6c7969b3e482f57b6637d91b6db15ad47574befe71e65"
+    }
+  ],
+  "prior_actual_run": {
+    "run_id": 46294605915,
+    "head": "fbe026e2e9f8515b8ed914e080fd822a8e474399",
+    "job_success": true,
+    "independent_H_status": "insufficient_evidence",
+    "gap": "After restart old runner created new page and reselected credentials; does not prove no-reselection H3."
+  },
+  "candidate_history": {
+    "v1": "needs_revision: sync Playwright conflicts with asyncio MCP and second sync driver; actual integration2 failed3.68s",
+    "v2": "candidate_valid: same retained driver borrowed for Local browser; MCP runs on another thread only while retained driver active; actual8 controls passed14.75s"
+  },
+  "independent_reviews": [
+    {
+      "path": ".acceptance-local/008/completion-20261128/native-retained-browser-candidate-review-v1.md",
+      "sha256": "12838bf8409b55434570ea96c6640da30f00bf65bf6644e5a7a9badb7d294b3f"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/native-retained-browser-candidate-review-v1.json",
+      "sha256": "edf538d174fd2b26c88d1d33322cfff077bf9f9c1f9dfe3eee28ab8cdc52648a"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/native-retained-browser-candidate-review-v1.audit.json",
+      "sha256": "2fe056669c8ad57ed37d564a85c0df4f26089f8e63131ace582184f42eb80c94"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/native-retained-browser-candidate-review-v2.md",
+      "sha256": "b3a9f46c9db9da971dee2037612aba124cca88cdbe660c78f49a6ee0d2a4a8bf"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/native-retained-browser-candidate-review-v2.json",
+      "sha256": "7539e1bc0b85ccc2339a95027bfceb3ea032b67f57b601f2935936839bef1369"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/native-retained-browser-candidate-review-v2.audit.json",
+      "sha256": "31a335dc6639d0a7589997d5f4645662567fef1df80ef9dce2ab58c09e4fbbef"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/scm-fbe-actual-service-review-v1.md",
+      "sha256": "7204791947e3836d6c3a42a34b3afc879b7e7d58a7b455f976921f0d8c77ff6b"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/scm-fbe-actual-service-review-v1.json",
+      "sha256": "640738b59fb7cafdfadb3bb3dac4fbf4bfe97cc3a58df0b8859eb4de7411470e"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/scm-fbe-actual-service-review-v1.audit.json",
+      "sha256": "e1140967f5aa6981f03ec77a3ea89ad3e0b4cd780466935a39f6b3e28f2f21b3"
+    }
+  ],
+  "next": "Run full real SCM, launchd and user-systemd on frozen candidate, recover all originals and independently review same-page before/after requests plus full existing H1-H5; do not infer H from component controls."
+}

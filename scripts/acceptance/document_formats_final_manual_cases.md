@@ -319,15 +319,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_xlsx.py`、`tests/test_document_formats_review_boundaries.py`、`tests/test_document_formats_empty_formula_cache.py`、`tests/test_document_formats_missing_typed_formula_cache.py`。 新共享索引补充节点：`tests/test_document_formats_shared_string_indices.py`；它和完整原XLSX/缓存/表格回归合并观察，不替代本TC其他三表/类型/更新等义务。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_xlsx.py`、`tests/test_document_formats_review_boundaries.py`、`tests/test_document_formats_empty_formula_cache.py`、`tests/test_document_formats_missing_typed_formula_cache.py`。 新共享索引补充节点：`tests/test_document_formats_shared_string_indices.py`；它和完整原XLSX/缓存/表格回归合并观察，不替代本TC其他三表/类型/更新等义务。 补充叶子与方法：`tests/test_document_formats_shared_formulas.py`、`tests/test_document_formats_formula_intersections.py`、`tests/document_formats_shared_formula_fixture.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC3/xlsx-cells
 
-操作与输入：经公开来源API刷新两文件；对每类含有效检索词的字符串、数值、布尔、错误、日期、缓存/无缓存公式逐格查询，核各自文档及源sheet/A1定位。空字符串公式无有效检索词，只核结构/缓存不虚构可检索词。对更新样本真实改动全部三个表的非首格并重新refresh，重搜新ref再逐全部坐标/类型/新值核验，同时核另一资料旧ref及原件不变。 另用两份独立XLSX显式声明空白A1:C2合并、仅D5有独立锚点；无A1值节点，保留真实稀疏语义。 对两创建端的非公式普通共享格及公式缓存分别上传上述非法/合法索引样本；非法目标核failed、未发布及按项目检索无命中，合法首末项逐份按项目命中，读全文、精确源表/单元格及原件并核独立真值、身份和版本。
+操作与输入：经公开来源API刷新两文件；对每类含有效检索词的字符串、数值、布尔、错误、日期、缓存/无缓存公式逐格查询，核各自文档及源sheet/A1定位。空字符串公式无有效检索词，只核结构/缓存不虚构可检索词。对更新样本真实改动全部三个表的非首格并重新refresh，重搜新ref再逐全部坐标/类型/新值核验，同时核另一资料旧ref及原件不变。 另用两份独立XLSX显式声明空白A1:C2合并、仅D5有独立锚点；无A1值节点，保留真实稀疏语义。 对两创建端的非公式普通共享格及公式缓存分别上传上述非法/合法索引样本；非法目标核failed、未发布及按项目检索无命中，合法首末项逐份按项目命中，读全文、精确源表/单元格及原件并核独立真值、身份和版本。 补核共享公式复制：两创建端以独立源定义覆盖单元格/绝对引用、整列和整行范围、Q1工作表名/三维sheet范围、带引号表名、Table1结构表头、字符串与Unicode标识符；从真实公共检索/表视图逐格核复制后的公式及已有缓存。合法交集表达式A1 (A1:A2)不得因函数识别而漏移左侧引用。
 
-预期与完整观察：[SC3/xlsx-cells] 两份身份独立，全部三个表和实际单元格集合/唯一性、坐标、类型、隐藏状态、合并跨度逐项与独立真值相同；更新后无另一格或表混用，原字节与mtime保持。 仅索引string，或首次全量正确但后续仅刷新首表首格的错误实现必须失败；原件下载及源SHA/mtime分别按更新前和明确写入新源后的独立基准核对。 按独立源范围核空白合并仍可从表结构恢复，非空值恰一次且坐标唯一，不要求填满空白矩形或指定唯一编码。 非公式共享字符串值与公式缓存均须拒绝负数、越界及非整数索引，不得使用Python负索引发布其他位置文字；失败不得获得检索/原文发布资格。合法首末索引保持正确文字，公式/已有缓存、定位、来源版本和原字节一致，不能用只修公式缓存的实现通过本项。
+预期与完整观察：[SC3/xlsx-cells] 两份身份独立，全部三个表和实际单元格集合/唯一性、坐标、类型、隐藏状态、合并跨度逐项与独立真值相同；更新后无另一格或表混用，原字节与mtime保持。 仅索引string，或首次全量正确但后续仅刷新首表首格的错误实现必须失败；原件下载及源SHA/mtime分别按更新前和明确写入新源后的独立基准核对。 按独立源范围核空白合并仍可从表结构恢复，非空值恰一次且坐标唯一，不要求填满空白矩形或指定唯一编码。 非公式共享字符串值与公式缓存均须拒绝负数、越界及非整数索引，不得使用Python负索引发布其他位置文字；失败不得获得检索/原文发布资格。合法首末索引保持正确文字，公式/已有缓存、定位、来源版本和原字节一致，不能用只修公式缓存的实现通过本项。 复制只移动真正的相对引用；工作表名、结构表头、字符串/标识符保留，$绝对部分保留，整行/整列范围与合法交集均准确。
 
 ### SC3/xlsx-formulas
 
@@ -541,15 +541,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_update_replay_c1.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_update_replay_c1.py`。 补充叶子与方法：`tests/test_document_formats_managed_capture.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC7/managed-update-replay
 
-操作与输入：对每端每份分别提交同格式更新，以提交前显示的V/P/来源revision/CID/AID绑定唯一submission_id；保存200作为服务端已接收事实，模拟调用方未持有回执，从相同begin请求恢复，核相同upload_id、完整已收块/committed，重复当前同字节分块仍幂等、异字节同位置拒绝，再commit取得同文档/CID/AID及真实pending状态；原V/P1仍可查全文/表/原字节，控制资料不变。释放真实屏障，处理完成后再以原begin/commit重放，核仍同CID/AID，V/P2且ready；重复当前同字节分块仍幂等，无新文档/捕获/尝试/任务，逐字全文/全表和实际下载等于自身独立V2真值。另以同提交身份异SHA/长度拒绝。随后合法V3成功并保存完整状态，再发旧begin/part/commit均拒绝且不改V3或其他资料；移除后同请求仍不能复活。每份保留原请求响应、任务屏障事件/真实PID、独立输入及状态前后、清理。 逐目标以另一个未关联项目检索同一独有锚点须零命中，已成功换版后旧V1引用须拒绝。当前验证项沿用原ID，活动声明迁移到tests/test_document_formats_update_replay_c1.py；原test_document_formats_update_replay.py低层聚焦回归与material/state/settle函数保持不变，不删旧检查，新增C1文件包含原全部行为并扩充同项目目标与负控。
+操作与输入：对每端每份分别提交同格式更新，以提交前显示的V/P/来源revision/CID/AID绑定唯一submission_id；保存200作为服务端已接收事实，模拟调用方未持有回执，从相同begin请求恢复，核相同upload_id、完整已收块/committed，重复当前同字节分块仍幂等、异字节同位置拒绝，再commit取得同文档/CID/AID及真实pending状态；原V/P1仍可查全文/表/原字节，控制资料不变。释放真实屏障，处理完成后再以原begin/commit重放，核仍同CID/AID，V/P2且ready；重复当前同字节分块仍幂等，无新文档/捕获/尝试/任务，逐字全文/全表和实际下载等于自身独立V2真值。另以同提交身份异SHA/长度拒绝。随后合法V3成功并保存完整状态，再发旧begin/part/commit均拒绝且不改V3或其他资料；移除后同请求仍不能复活。每份保留原请求响应、任务屏障事件/真实PID、独立输入及状态前后、清理。 逐目标以另一个未关联项目检索同一独有锚点须零命中，已成功换版后旧V1引用须拒绝。当前验证项沿用原ID，活动声明迁移到tests/test_document_formats_update_replay_c1.py；原test_document_formats_update_replay.py低层聚焦回归与material/state/settle函数保持不变，不删旧检查，新增C1文件包含原全部行为并扩充同项目目标与负控。 增补两端普通/全局各两份受管DOCX，在公开CLI明确纳入同一管理副本为第二来源且保持连续授权后，以不同submission及当前比较值再上传同原字节；分别保持profile或改变语言配置revision，核新CID/AID、真实worker及attempt/result/snapshot配置成套一致。同profile同结果不虚增P；新配置真实产生新P并拒旧版本引用；再以同一提交begin/commit恢复，核原回执与全部领域状态/worker数幂等。
 
-预期与完整观察：[SC7/managed-update-replay] 同一合法已提交更新不因自己的新CID/AID或成功换版让自身原CAS过期而无法恢复；幂等回放只适用于当前仍合法的自身回执，不能借此越过后续更新、移除或异载荷，不能产生并行任务、重复保存/换版或混用两目标。
+预期与完整观察：[SC7/managed-update-replay] 同一合法已提交更新不因自己的新CID/AID或成功换版让自身原CAS过期而无法恢复；幂等回放只适用于当前仍合法的自身回执，不能借此越过后续更新、移除或异载荷，不能产生并行任务、重复保存/换版或混用两目标。 不同合法上传提交不能借另一来源授权复用旧采集或将旧结果标成新配置；路径无变化refresh例外不得扩展到显式上传。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 
@@ -881,15 +881,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_inflight.py`、`tests/test_document_formats_late_pause.py`、`tests/test_document_formats_late_refresh.py`、`tests/test_document_formats_late_source.py`、`tests/test_document_formats_late_source_revocation.py`、`tests/test_document_formats_missing_auth.py`、`tests/test_document_formats_path_finalization.py`、`tests/test_document_formats_same_profile.py`、`tests/test_document_formats_shared_qualification.py`、`tests/test_document_formats_unreadable_auth.py`、`tests/test_document_formats_version_isolation.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_inflight.py`、`tests/test_document_formats_late_pause.py`、`tests/test_document_formats_late_refresh.py`、`tests/test_document_formats_late_source.py`、`tests/test_document_formats_late_source_revocation.py`、`tests/test_document_formats_missing_auth.py`、`tests/test_document_formats_path_finalization.py`、`tests/test_document_formats_same_profile.py`、`tests/test_document_formats_shared_qualification.py`、`tests/test_document_formats_unreadable_auth.py`、`tests/test_document_formats_version_isolation.py`。 补充叶子与方法：`tests/test_document_formats_config_refresh.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC8/lifecycle-states
 
-操作与输入：从same-profile、shared-qualification、version-isolation及E-lifecycle完整矩阵核ready/partial既存两前态的更新、明确retry/newP、幂等、暂停/shared推进、撤回/离线重连/samebyte新资格；逐保存旧refs及control全views/raw，不能用后来才partial当原partial前态。
+操作与输入：从same-profile、shared-qualification、version-isolation及E-lifecycle完整矩阵核ready/partial既存两前态的更新、明确retry/newP、幂等、暂停/shared推进、撤回/离线重连/samebyte新资格；逐保存旧refs及control全views/raw，不能用后来才partial当原partial前态。 增补两端ready/partial普通/全局各两份及每份两重叠来源：只改OCR语言顺序的配置revision，逐来源无变化refresh必须保持原CID/AID/V/P/result/profile/原ref且零新worker；随后显式retry同CID新AID使用新配置及真实worker，新P成套发布、旧处理引用拒绝。
 
-预期与完整观察：[SC8/lifecycle-states] ready及partial前状态均遵守更新、同原件同profile幂等、处理版本变化、暂停、撤回、共享授权和同字节恢复规则。
+预期与完整观察：[SC8/lifecycle-states] ready及partial前状态均遵守更新、同原件同profile幂等、处理版本变化、暂停、撤回、共享授权和同字节恢复规则。 配置编辑不隐式重做已发布结果，无变化刷新保留原处理身份；明确retry/新上传才冻结新处理配置。
 
 ### SC8/remaining-other-lifecycle
 
@@ -1145,7 +1145,7 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_views.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_views.py`。 补充叶子与方法：`tests/test_document_formats_web_feedback.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
@@ -1157,9 +1157,9 @@
 
 ### SC9/web-table-view
 
-操作与输入：逐份从命中表格上下文进入对应表，默认窗口实际含命中，不误选第一表；核真实表头/首内容行、隐藏/合并/方法/位置及完整窗口格值，改变明确行列范围后核新窗口与额度拒绝，不把两个产品输出相等代独立预期。 对当前目标格实际点击位置详情，核可见工作表/A1或部件路径/PDF页区域、提取方法及适用隐藏表/行/列标记；表格当前可见行列输入与返回窗口一致。
+操作与输入：逐份从命中表格上下文进入对应表，默认窗口实际含命中，不误选第一表；核真实表头/首内容行、隐藏/合并/方法/位置及完整窗口格值，改变明确行列范围后核新窗口与额度拒绝，不把两个产品输出相等代独立预期。 对当前目标格实际点击位置详情，核可见工作表/A1或部件路径/PDF页区域、提取方法及适用隐藏表/行/列标记；表格当前可见行列输入与返回窗口一致。 另在实际Chromium中对两创建端普通/全局XLSX逐点击cached/missing/empty-string公式格，以原OOXML独立真值核详情中的formula/formula_kind/formula_source/cache；可见说明必须讲清不执行或重算公式、已有缓存可能过期、缺缓存标missing，以及隐藏内容提取和标注。
 
-预期与完整观察：[SC9/web-table-view] 第243行/第10列后、非首表及隐藏表均能在实际网页读回对应格值、定位和表头上下文，明确窗口与参数生效。每目标保存命中窗口/改窗画面及请求与完整响应。
+预期与完整观察：[SC9/web-table-view] 第243行/第10列后、非首表及隐藏表均能在实际网页读回对应格值、定位和表头上下文，明确窗口与参数生效。每目标保存命中窗口/改窗画面及请求与完整响应。 公式及缓存状态从真实可见格详情可发现，用户能够分清文件已有值和重算结果；不执行公式。
 
 ### SC9/web-original-download
 
@@ -1301,15 +1301,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_views.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_web_views.py`。 补充叶子与方法：`tests/test_document_formats_web_feedback.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC9/web-empty-original
 
-操作与输入：逐全部空白目标在网页资料列表核空内容成功状态、身份/V/P和原件资格，不依赖正文搜索命中；实际点击列表原件下载并逐字核输入。切到旧TXT控制时原文仍可读，原件明确未捕获/不可下载，不用文本伪造原件。 逐列表空白行直接核所示内容V/处理P均1；在列表中原地核旧TXT没有可用原件下载入口（禁用或不显示均可），再保留reader/info负控，不只检查reader。
+操作与输入：逐全部空白目标在网页资料列表核空内容成功状态、身份/V/P和原件资格，不依赖正文搜索命中；实际点击列表原件下载并逐字核输入。切到旧TXT控制时原文仍可读，原件明确未捕获/不可下载，不用文本伪造原件。 逐列表空白行直接核所示内容V/处理P均1；在列表中原地核旧TXT没有可用原件下载入口（禁用或不显示均可），再保留reader/info负控，不只检查reader。 增补真实文件选择器上传全空DOCX/XLSX/PDF批次，核完成提示不计失败；另空成功加确实损坏Word混合批分别核成功/空/失败数及对应提示，不误导空文档可正文检索；资料列表和实际原件下载仍逐份准确。
 
-预期与完整观察：[SC9/web-empty-original] 空白原件逐份实际下载成功且SHA/长度正确；旧未捕获项不会获得假下载。每目标保留列表及下载画面/轨迹/原始响应与真实字节。
+预期与完整观察：[SC9/web-empty-original] 空白原件逐份实际下载成功且SHA/长度正确；旧未捕获项不会获得假下载。每目标保留列表及下载画面/轨迹/原始响应与真实字节。 空内容成功是成功，批次只计真实失败，提示指向资料列表和原件而非不存在的正文命中。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 
@@ -1863,15 +1863,15 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：该项以所列真实平台/原件操作为主，无单一pytest替代。。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：该项以所列真实平台/原件操作为主，无单一pytest替代。。 补充叶子与方法：`scripts/acceptance/document_formats_browser_session.py`、`tests/test_document_formats_browser_session.py`、`tests/test_document_formats_browser_session_integration.py`。
 
 既有载体线索：`document-formats-cross-os.yml`、`document-formats-installed-content.yml`、`document-formats-installed-lifecycle.yml`、`document-formats-minimum.yml`、`document-formats-native-posix.yml`、`document-formats-native-scm.yml`、`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC12/platform-matrix
 
-操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。
+操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。 H3三平台必须在同一已认证Hub浏览器页/context保留原凭据File对象跨实际服务停止/启动；前后分别发生该同页的认证search/read/original成功，无reload、goto重建页、重新选择凭据或借另一页请求充数。前置校准须实际拒绝reload/reselect/替身页，并验证真实replay的stdio与Local浏览器不会与保留驱动冲突。
 
-预期与完整观察：[SC12/platform-matrix] C1与E1三OS、H三类真实原生服务、X1六个方向均取得本版实际完整结果与独立复审，身份/入口/逐份材料/重启/清理符合SPEC矩阵。
+预期与完整观察：[SC12/platform-matrix] C1与E1三OS、H三类真实原生服务、X1六个方向均取得本版实际完整结果与独立复审，身份/入口/逐份材料/重启/清理符合SPEC矩阵。 重启后无需重新选择凭据这一行为由真实同页前后业务原件证明，单纯旧ref可用或新页重选认证不代替本项。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 

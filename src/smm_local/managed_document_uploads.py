@@ -192,7 +192,9 @@ class ManagedDocumentUploads:
                         c.execute('UPDATE document_capture_authorizations SET active=0 WHERE source_id=?',(sid,))
                         c.execute('UPDATE document_sources SET request_seq=?,refresh_id=? WHERE id=?',(seq,uuid4().hex,sid))
                     source=dict(c.execute('SELECT * FROM document_sources WHERE id=?',(sid,)).fetchone())
-                    token=self.snapshots.capture_metadata(c,source,path,binding['sha256'],len(raw),Path(path).suffix[1:])
+                    # A new valid upload submission is an explicit capture,
+                    # even when another source still authorizes the old bytes.
+                    token=self.snapshots.capture_metadata(c,source,path,binding['sha256'],len(raw),Path(path).suffix[1:],reuse_published=False)
                     if existing is None:c.execute("INSERT INTO document_memberships VALUES(?,?,?,'pending',1,NULL)",(sid,token['document_pk'],path.name))
                     payload={'binding':binding,'source':source,'token':token,'path':str(path)}
                     detail=self.snapshots.detail(c,token['document_pk'])

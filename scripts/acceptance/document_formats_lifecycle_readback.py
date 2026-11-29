@@ -1,6 +1,8 @@
 """Real CLI, stdio and Web readbacks of the lifecycle driver's saved states."""
 from __future__ import annotations
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import json
 
 
@@ -126,7 +128,19 @@ def checked_hit(probe, case, result):
     return own[0]
 
 
-def replay(probe, cases, phase, saved=None):
+def mcp_readback(probe, requests):
+    def run():
+        return asyncio.run(probe.mcp('a', requests))
+    if getattr(probe, '_smm_retained_playwright', None) is None:
+        return run()
+    # Sync Playwright owns the calling thread's event loop while the Hub page
+    # stays open. Keep stdio's async subprocess loop on its own thread; finish
+    # that batch before the controller proceeds to any other operation.
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix='smm-stdio-readback') as pool:
+        return pool.submit(run).result()
+
+
+def replay(probe, cases, phase, saved=None, *, browsers=None):
     """Each entry uses its own search reference, then that reference after restart."""
     refs = {'cli': {}, 'mcp': {}, 'web': {}}
     for case in cases:
@@ -151,7 +165,7 @@ def replay(probe, cases, phase, saved=None):
     requests = [('search_documents', {'query': case['item']['query'], 'scope': 'project', 'limit': 50,
         **({'hub_project_id': case['project']['id']} if case['remote'] else {'project_id': case['project']['id'], 'local': True})})
         for case in local]
-    hits = asyncio.run(probe.mcp('a', requests))
+    hits = mcp_readback(probe, requests)
     requests, expected = [], []
     for case, result in zip(local, hits, strict=True):
         hit = checked_hit(probe, case, result)
@@ -160,7 +174,7 @@ def replay(probe, cases, phase, saved=None):
         for body, wanted, keys in plans(case):
             requests.append(('read_document', {'reference': reference, **body}))
             expected.append((wanted, keys))
-    actual = asyncio.run(probe.mcp('a', requests))
+    actual = mcp_readback(probe, requests)
     for value, (wanted, keys) in zip(actual, expected, strict=True):
         assert fields(value, keys) == fields(wanted, keys)
     for case in local:
@@ -170,7 +184,9 @@ def replay(probe, cases, phase, saved=None):
         probe.cli('a', 'documents', 'read', '--reference', reference, '--original-output', output)
         assert output.read_bytes() == case['item']['raw']
     for role in ('a', 'hub'):
-        with probe.browser(role, phase) as browser:
+        retained = browsers is not None and role in browsers
+        with (nullcontext(browsers[role]) if retained else probe.browser(role, phase)) as browser:
+            event_start = len(browser.events) if retained else 0
             browser.page.locator('#' + browser.prefix + '-limit').select_option('50')
             for case in (case for case in cases if case['role'] == role):
                 item, key = case['item'], case['key']
@@ -227,6 +243,7 @@ def replay(probe, cases, phase, saved=None):
                          'raw_sha256': item['sha256'], 'transport': 'actual authenticated browser fetch, public read/original API',
                          'fresh_ui_hit_reference': hit['reference'], 'same_reference_required': False})
                 browser.screenshot(key + '-verified')
-            probe.save(phase + '-browser-' + role, {'events': browser.events, 'errors': browser.errors})
+            probe.save(phase + '-browser-' + role, {'events': browser.events[event_start:], 'errors': browser.errors,
+                **({'retained_context': True, 'event_start': event_start} if retained else {})})
     probe.save(phase + '-protocol-references', refs)
     return refs
