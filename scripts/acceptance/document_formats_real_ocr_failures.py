@@ -40,10 +40,11 @@ def private_components(config, output):
     shutil.copy2(original, engine)
     if os.name != 'nt':
         engine.chmod(0o700)
-    # macOS portable Tesseract uses @executable_path/../lib. On Windows
-    # required DLLs live alongside the executable. Linux system-linked binaries
-    # retain their actual system loader dependencies; none are modified.
-    if sys.platform == 'darwin':
+    # Prepared POSIX bundles keep their runtime libraries beside bin/:
+    # macOS uses @executable_path/../lib, Linux uses $ORIGIN/../lib.
+    # Preserve that declared private prefix on both; Windows DLLs are
+    # alongside the executable. No original library bytes are modified.
+    if os.name != 'nt':
         library = original.parent.parent / 'lib'
         if library.is_dir():
             def immutable_library(src, dest):
