@@ -20,33 +20,125 @@ def fields(value, keys):
 
 
 def visible_table(browser, table):
-    """Check actual rendered cell coordinates, spans and text, not HTTP alone."""
+    """Verify source information and the displayed row groups/window geometry."""
     from playwright.sync_api import expect
-    root = browser.page.locator('#' + browser.prefix + '-table-cells')
-    expect(root).to_be_visible()
-    nodes = root.locator('[data-row][data-column]')
-    assert nodes.count() == len(table['cells'])
-    for cell in table['cells']:
-        node = root.locator('[data-row="' + str(cell['row']) + '"][data-column="' + str(cell['column']) + '"]')
-        expect(node).to_have_count(1)
-        assert node.get_attribute('rowspan') == str(cell['row_span'])
-        assert node.get_attribute('colspan') == str(cell['column_span'])
-        button = node.locator('[data-cell-text]')
-        expect(button).to_be_visible()
-        assert button.text_content() == (cell.get('text') or '')
-    header = browser.page.locator('#' + browser.prefix + '-table-header')
-    context = table['header_context']
-    assert header.locator('[data-row][data-column]').count() == len(context['cells'])
-    for cell in context['cells']:
-        node = header.locator('[data-row="' + str(cell['row']) + '"][data-column="' + str(cell['column']) + '"]')
-        expect(node).to_have_count(1)
-        expect(node.locator('[data-cell-text]')).to_be_visible()
-        assert node.locator('[data-cell-text]').text_content() == (cell.get('text') or '')
-        assert node.get_attribute('rowspan') == str(cell['row_span'])
-        assert node.get_attribute('colspan') == str(cell['column_span'])
-    label = {'explicit_header': '显式表头', 'first_content_row': '首内容行', 'none': '无表头'}[context['role']]
-    expect(browser.page.locator('#' + browser.prefix + '-table-meta')).to_contain_text(label)
+    all_cells = [*table['cells'], *table['header_context']['cells']]
+    columns_end = table.get('columns', max((c['column'] + c.get('column_span', 1) - 1 for c in all_cells), default=1)) + 1
+    source_rows = table.get('rows', max((c['row'] + c.get('row_span', 1) - 1 for c in all_cells), default=1))
+    window = table.get('window', {})
+    first_column, last_column = window.get('column_start', 1), window.get('column_end', columns_end)
+    details = browser.page.locator('#' + browser.prefix + '-cell-details')
+    expect(details).to_have_count(1)
 
+    def section(suffix, values, *, body):
+        root = browser.page.locator('#' + browser.prefix + '-' + suffix)
+        if body:expect(root).to_be_visible()
+        cells = [c for c in values if not c.get('merged_into')
+                 and min(c['column'] + c['column_span'], last_column) > max(c['column'], first_column)]
+        assert root.locator('[data-row][data-column]').count() == len(cells)
+        # Read source-row labels from the actual row groups. Empty source rows
+        # may be displayed or omitted; neither requires a particular DOM span.
+        rows = []
+        for row in root.locator(':scope > tr').all():
+            claimed = set(row.locator('[data-row][data-column]').evaluate_all('(nodes)=>nodes.map(n=>Number(n.dataset.row))'))
+            axis = row.locator(':scope > th[scope="row"]')
+            if axis.count():
+                assert axis.count() == 1
+                claimed.add(int(axis.inner_text()))
+            assert len(claimed) == 1, 'Displayed table row has no unique source coordinate'
+            number = claimed.pop()
+            assert type(number) is int and 1 <= number <= source_rows
+            if body:assert window.get('row_start', 1) <= number < window.get('row_end', source_rows + 1)
+            assert not rows or rows[-1] < number, 'Displayed source rows changed order'
+            rows.append(number)
+        boxes = []
+        for cell in cells:
+            node = root.locator('[data-row="' + str(cell['row']) + '"][data-column="' + str(cell['column']) + '"]')
+            expect(node).to_have_count(1)
+            index = rows.index(cell['row'])
+            source_coverage = sum(cell['row'] <= row < cell['row'] + cell['row_span'] for row in rows)
+            declared = node.evaluate('(node)=>node.rowSpan')
+            # HTML clips a rowspan to its own row group; zero means all rows
+            # remaining in that group. Equivalent visual spellings are valid.
+            effective = min(declared or len(rows) - index, len(rows) - index)
+            assert effective == source_coverage, 'Displayed merge covers the wrong source rows'
+            start = max(cell['column'], first_column)
+            end = min(cell['column'] + cell['column_span'], last_column)
+            assert node.evaluate('(node)=>node.colSpan') == end - start
+            button = node.locator('[data-cell-text]')
+            expect(button).to_be_visible()
+            assert button.text_content() == (cell.get('text') or '')
+            boxes.append({'cell': cell, 'column_start': start, 'column_end': end})
+            button.click()
+            expect(details).to_be_visible()
+            source = json.loads(details.inner_text())
+            for key in ('row', 'column', 'row_span', 'column_span', 'location'):
+                if key in cell:assert source.get(key) == cell[key], 'Source cell detail changed: ' + key
+        # Clicking details may scroll the page. Measure all cells in one
+        # snapshot after those interactions, never mix viewport coordinates.
+        rectangles = root.locator('[data-row][data-column]').evaluate_all('''nodes=>nodes.map(node=>{
+            const rect=node.getBoundingClientRect();return {row:Number(node.dataset.row),column:Number(node.dataset.column),
+                x:rect.x,y:rect.y,right:rect.right,bottom:rect.bottom,width:rect.width,height:rect.height};})''')
+        positions = {(value['row'], value['column']): value for value in rectangles}
+        for box in boxes:
+            position = positions[box['cell']['row'], box['cell']['column']]
+            assert position['width'] > 0 and position['height'] > 0
+            box.update({key: position[key] for key in ('x', 'y', 'right', 'bottom')})
+        # Independent layout relations catch cells shifted while retaining
+        # plausible data attributes. Do not compare OS-specific pixel sizes.
+        for left in boxes:
+            for right in boxes:
+                a, b = left['cell'], right['cell']
+                if left['column_start'] == right['column_start']:
+                    assert abs(left['x'] - right['x']) <= 1, 'Same source column moved horizontally'
+                if a['row'] == b['row']:
+                    assert abs(left['y'] - right['y']) <= 1, 'Same source row moved vertically'
+                columns_overlap = left['column_start'] < right['column_end'] and right['column_start'] < left['column_end']
+                if columns_overlap and a['row'] + a['row_span'] <= b['row']:
+                    assert left['bottom'] <= right['y'] + 1, 'Source merge overlaps a later cell'
+                rows_overlap = a['row'] < b['row'] + b['row_span'] and b['row'] < a['row'] + a['row_span']
+                if rows_overlap and left['column_end'] <= right['column_start']:
+                    assert left['right'] <= right['x'] + 1, 'Source columns overlap in the displayed grid'
+        return boxes
+
+    body = section('table-cells', table['cells'], body=True)
+    header = section('table-header', table['header_context']['cells'], body=False)
+    # A separately correct header can still be shifted relative to its body.
+    # Re-measure both only after ALL clicks, in the same viewport snapshot.
+    grid = browser.page.evaluate('''prefix=>{
+        const result={cells:[],axes:[]};
+        for(const part of ['table-cells','table-header']){
+            const group=document.getElementById(prefix+'-'+part);
+            for(const node of group.querySelectorAll('[data-row][data-column]')){
+                const rect=node.getBoundingClientRect();result.cells.push({part,row:Number(node.dataset.row),
+                    column:Number(node.dataset.column),x:rect.x,right:rect.right});
+            }
+            for(const node of group.querySelectorAll('th[scope="row"]')){
+                const rect=node.getBoundingClientRect();result.axes.push({part,x:rect.x,right:rect.right});
+            }
+        }
+        return result;
+    }''', browser.prefix)
+    positions = {(value['part'],value['row'],value['column']):value for value in grid['cells']}
+    for part,boxes in [('table-cells',body),('table-header',header)]:
+        for box in boxes:
+            value=positions[part,box['cell']['row'],box['cell']['column']]
+            box.update(x=value['x'],right=value['right'])
+    for heading in header:
+        for value in body:
+            if heading['column_start'] == value['column_start']:
+                assert abs(heading['x']-value['x']) <= 1, 'Header and body source column starts differ'
+            if heading['column_end'] == value['column_end']:
+                assert abs(heading['right']-value['right']) <= 1, 'Header and body source column ends differ'
+            if heading['column_start'] <= value['column_start'] and value['column_end'] <= heading['column_end']:
+                assert heading['x'] <= value['x']+1 and value['right'] <= heading['right']+1, 'Body cell moved outside its source header span'
+    body_axes=[axis for axis in grid['axes'] if axis['part']=='table-cells']
+    header_axes=[axis for axis in grid['axes'] if axis['part']=='table-header']
+    for heading in header_axes:
+        for value in body_axes:
+            assert abs(heading['x']-value['x']) <= 1 and abs(heading['right']-value['right']) <= 1, 'Header and body row axes moved apart'
+    label = {'explicit_header': '显式表头', 'first_content_row': '首内容行', 'none': '无表头'}[table['header_context']['role']]
+    expect(browser.page.locator('#' + browser.prefix + '-table-meta')).to_contain_text(label)
 
 def failed_detail(probe, item, entry, stage):
     """Inspect the actual visible failure and the exact retry comparison values."""

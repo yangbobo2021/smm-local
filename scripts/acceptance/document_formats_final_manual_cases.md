@@ -577,7 +577,7 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_processed_acceptance.py`、`tests/test_document_formats_processed_binding.py`、`tests/test_document_formats_processed_boundaries.py`、`tests/test_document_formats_processed_capacity.py`、`tests/test_document_formats_processed_crash.py`、`tests/test_document_formats_processed_manifest.py`、`tests/test_document_formats_processed_transport.py`、`tests/test_document_formats_received_validation.py`、`tests/test_document_formats_transfer_recovery.py`、`tests/test_document_formats_transfer_recovery_controls.py`、`tests/test_document_formats_uploads.py`。 本轮补充：`tests/test_document_formats_received_headers.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：`tests/test_document_formats_processed_acceptance.py`、`tests/test_document_formats_processed_binding.py`、`tests/test_document_formats_processed_boundaries.py`、`tests/test_document_formats_processed_capacity.py`、`tests/test_document_formats_processed_crash.py`、`tests/test_document_formats_processed_manifest.py`、`tests/test_document_formats_processed_transport.py`、`tests/test_document_formats_received_validation.py`、`tests/test_document_formats_transfer_recovery.py`、`tests/test_document_formats_transfer_recovery_controls.py`、`tests/test_document_formats_uploads.py`。 本轮补充：`tests/test_document_formats_received_headers.py`、`tests/test_document_formats_received_merges.py`、`tests/test_document_formats_received_merge_pointers.py`。
 
 既有载体线索：`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
@@ -589,9 +589,9 @@
 
 ### SC7/remaining-bundle-validation
 
-操作与输入：联合processed binding、boundaries、manifest、received-validation已审矩阵，逐nonce/捕获、摘要、正文、定位、cellID/结构与同提交异payload实际请求及不可混用状态；以全部自然矩阵原件组成一次完整当前结果，非单variant覆写。 增补两份旧有效发布快照与合法下一版，对header_rows字符串/数值/bool/对象/null、非整数/零/越界行数组的成套包重算全部摘要后，逐认证ASGI begin/part/commit核结构拒绝、旧ref及全文/表/搜索/原件保持。缺省/[]/合法首行及后续行数组可成套提交发布并准确读取；保存全部baseline/next/恶意包原字节、canonical结果及声明，接收端不得解析原件。另对两份非空伪合并续格去除跨度、更新全部合法摘要，逐commit要求4xx且旧引用/全文/全表/原件完整保持；合法真实横跨主格的None/空串续格可省略跨度，均能接收发布并按主格原跨度检索。ASGI不冒真实socket/TLS。
+操作与输入：联合processed binding、boundaries、manifest、received-validation已审矩阵，逐nonce/捕获、摘要、正文、定位、cellID/结构与同提交异payload实际请求及不可混用状态；以全部自然矩阵原件组成一次完整当前结果，非单variant覆写。 增补两份旧有效发布快照与合法下一版，对header_rows字符串/数值/bool/对象/null、非整数/零/越界行数组的成套包重算全部摘要后，逐认证ASGI begin/part/commit核结构拒绝、旧ref及全文/表/搜索/原件保持。缺省/[]/合法首行及后续行数组可成套提交发布并准确读取；保存全部baseline/next/恶意包原字节、canonical结果及声明，接收端不得解析原件。另对两份非空伪合并续格去除跨度、更新全部合法摘要，逐commit要求4xx且旧引用/全文/全表/原件完整保持；合法真实横跨主格的None/空串续格可省略跨度，均能接收发布并按主格原跨度检索。 另对非空格的空对象/空数组标记及非法续格指针（非对象/缺字段/非整数/越界/自指/无主格/主格不覆盖）更新全部传输摘要后，逐两独立目标要求4xx，并核旧两份完整状态/旧ref/全文/全部表/原件及合法下一版；普通无标记的缺省/null/空串/false/零，以及真正空主格和None/空串续格按原合法语义发布读取。保存每次实际raw/canonical/声明，接收只核结果内部结构而不解析原件。ASGI不冒真实socket/TLS。
 
-预期与完整观察：[SC7/remaining-bundle-validation] 成套原件/结果完整前不可检索、读取或下载；少块、坏摘要、伪造定位/单元格、异载荷重放明确拒绝。 错误表头结构不能替掉可用快照或让后续表格/命中该表的搜索400；非空伪续格不能发布导致命中搜索HTTP500；正常元数据仍支持同一协议。
+预期与完整观察：[SC7/remaining-bundle-validation] 成套原件/结果完整前不可检索、读取或下载；少块、坏摘要、伪造定位/单元格、异载荷重放明确拒绝。 错误表头结构不能替掉可用快照或让后续表格/命中该表的搜索400；非空伪续格不能发布导致命中搜索HTTP500；正常元数据仍支持同一协议。 Python/JavaScript真假不同的空容器不能让已接收的非空格在网页消失；有效续格必须指向范围内存在且覆盖其坐标的真实主格，合法空主格及旧无标记表示继续可用。
 
 记录及复审：每check给真实run/job/item/member/trace-action定位和原预期逐字段观察；没有所需原件或实际未到则保留未完成，另一case通过不补本TC。相关业务原件必须可打开；提交后由独立Reviewer复审，本文作者不自审本候选。
 

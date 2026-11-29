@@ -70,16 +70,29 @@ def validate(value):
         if not isinstance(headers,list) or any(type(row) is not int or not 1<=row<=table['rows'] for row in headers):raise ValueError('表头行须为表格范围内的整数列表')
         cells=table.get('cells')
         if not isinstance(cells,list):raise ValueError('表格单元格须为列表')
-        coords=set()
+        coords=set();continuations=[]
         for cell in cells:
             if not isinstance(cell,dict):raise ValueError('单元格须为对象')
             row,column=cell.get('row'),cell.get('column')
             if type(row) is not int or type(column) is not int or not 1<=row<=table['rows'] or not 1<=column<=table['columns'] or (row,column) in coords:raise ValueError('单元格重复/越界')
             coords.add((row,column));location(cell.get('location'))
             if cell.get('text') is not None and not isinstance(cell['text'],str):raise ValueError('单元格文字类型无效')
-            if cell.get('merged_into') and cell.get('text') not in (None,''):raise ValueError('合并续格不能含独立文字')
-            if not cell.get('merged_into'):
+            marker=cell.get('merged_into')
+            # Preserve legacy scalar absence spellings. Empty JSON containers
+            # are truthy in JS and falsy in Python, so they cannot mean absence.
+            if not marker and marker is not None and type(marker) not in (str,int,float,bool):raise ValueError('合并续格标记须为有效主格坐标对象')
+            if marker:
+                if not isinstance(marker,dict) or any(type(marker.get(k)) is not int or not 1<=marker[k]<=table[dimension] for k,dimension in (('row','rows'),('column','columns'))):raise ValueError('合并主格坐标无效')
+                if cell.get('text') not in (None,''):raise ValueError('合并续格不能含独立文字')
+                continuations.append((cell,marker))
+            else:
                 if any(type(cell.get(k)) is not int or cell[k]<1 for k in ('row_span','column_span')) or row+cell['row_span']>table['rows']+1 or column+cell['column_span']>table['columns']+1:raise ValueError('合并跨度越界')
+        if continuations:
+            by_coordinate={(cell['row'],cell['column']):cell for cell in cells}
+            for cell,marker in continuations:
+                master=by_coordinate.get((marker['row'],marker['column']))
+                if master is None or master.get('merged_into'):raise ValueError('合并续格缺少独立主格')
+                if not (master['row']<=cell['row']<master['row']+master['row_span'] and master['column']<=cell['column']<master['column']+master['column_span']):raise ValueError('合并主格未覆盖续格坐标')
     if len(encode(value))>RESULT_LIMIT:raise ValueError('完整处理结果超过16MiB')
     return value
 

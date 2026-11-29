@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from document_helpers import observe
+from test_document_formats_retry import keep
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts/acceptance'))
 from document_formats_lifecycle_visual import capture
 
@@ -54,7 +55,9 @@ def test_capture_reopens_actual_replacement_and_rejects_wrong_panel(tmp_path, mo
                     patch.setattr(ElementHandle, 'screenshot', wrong_screenshot)
                     with pytest.raises(AssertionError):capture(page, owner, entry, 'docx', tmp_path / (owner + '-wrong.png'))
                 observe('actual-detail-capture-controls-' + owner, result)
-        finally:browser.close()
+        finally:
+            for path in tmp_path.glob('*.png'):keep('failure-detail-controls/'+path.name,path.read_bytes())
+            browser.close()
 
 
 def test_visible_table_checks_real_coordinates_spans_and_text(tmp_path):
@@ -66,6 +69,7 @@ def test_visible_table_checks_real_coordinates_spans_and_text(tmp_path):
     table['header_context'] = {'role': 'explicit_header', 'cells': [table['cells'][0]]}
     markup = '<table><tbody id="hub-table-cells"><tr><td data-row="1" data-column="1" rowspan="1" colspan="2"><button data-cell-text>独立表头</button></td></tr><tr><td data-row="2" data-column="1" rowspan="1" colspan="1"><button data-cell-text>73428</button></td></tr></tbody></table>'
     markup = '<p id="hub-table-meta">显式表头</p>' + markup.replace('<table>', '<table><thead id="hub-table-header"><tr><th data-row="1" data-column="1" rowspan="1" colspan="2"><button data-cell-text>独立表头</button></th></tr></thead>')
+    markup += '<pre id="hub-cell-details"></pre><script>(()=>{const sourceCells=' + json.dumps(table['cells'], ensure_ascii=False) + ';document.querySelectorAll("[data-cell-text]").forEach(button=>button.onclick=()=>{const node=button.closest("[data-row]");const cell=sourceCells.find(c=>c.row===Number(node.dataset.row)&&c.column===Number(node.dataset.column));document.querySelector("#hub-cell-details").textContent=JSON.stringify(cell)});})();</script>'
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(headless=True, **({'executable_path': os.environ['SMM_008_TEST_BROWSER']} if os.environ.get('SMM_008_TEST_BROWSER') else {}))
         try:
@@ -73,6 +77,7 @@ def test_visible_table_checks_real_coordinates_spans_and_text(tmp_path):
             probe = SimpleNamespace(page=page, prefix='hub')
             page.set_content(markup)
             visible_table(probe, table)
+            page.screenshot(path=str(tmp_path/'actual-render-positive.png'))
             for script in [
                 'document.querySelectorAll("tbody [data-row]")[1].remove()',
                 'document.querySelectorAll("tbody [data-row]")[1].dataset.column="2"',
@@ -81,9 +86,14 @@ def test_visible_table_checks_real_coordinates_spans_and_text(tmp_path):
                 'document.querySelector("thead").replaceChildren()',
                 'document.querySelector("thead button").textContent="foreign"',
                 'document.querySelector("#hub-table-meta").textContent="首内容行"',
+                'document.querySelectorAll("tbody [data-row]")[1].style.transform="translateX(30px)"',
+                'document.querySelector("#hub-table-header").style.transform="translateX(80px)"',
+                'document.querySelectorAll("tbody [data-cell-text]")[0].onclick=()=>document.querySelector("#hub-cell-details").textContent=JSON.stringify({row:1,column:1,row_span:1,column_span:1})',
             ]:
                 page.set_content(markup)
                 page.evaluate(script)
                 with pytest.raises(AssertionError):visible_table(probe, table)
             page.screenshot(path=str(tmp_path/'actual-render-control.png'))
-        finally:browser.close()
+        finally:
+            for path in tmp_path.glob('*.png'):keep('failure-detail-controls/'+path.name,path.read_bytes())
+            browser.close()
