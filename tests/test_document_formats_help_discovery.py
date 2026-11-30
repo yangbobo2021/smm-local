@@ -37,7 +37,19 @@ def anchors(text):
         name=re.sub(r'[^\w\- ]','',name.lower()).replace(' ','-')
         index=seen.get(name,0);seen[name]=index+1
         values.add(name+('-'+str(index) if index else ''))
+    # Published guides retain explicit anchors for stable legacy links.
+    # Heading slugs alone miss those real targets and falsely report broken links.
+    values.update(html.unescape(value) for value in re.findall(
+        r"""<a\s+(?:id|name)=["']([^"']+)["']\s*>\s*</a>""", text, re.I))
     return values
+
+
+def test_documentation_anchor_inventory_preserves_explicit_targets():
+    document = '<a id="旧入口"></a>\n<a name="legacy-name"></a>\n## 新标题\n## 新标题\n'
+    found = anchors(document)
+    assert {'旧入口', 'legacy-name', '新标题', '新标题-1'} <= found
+    assert '不存在的入口' not in found
+    assert '虚构入口' not in anchors('旧入口文字 [链接](#虚构入口)')
 
 
 def freeze_documents(root, keep):

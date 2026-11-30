@@ -2,7 +2,7 @@
 
 更新日期：2026-11-30。
 
-本目录记录[父意图](intent.md)及六项独立变更的关系。005已由[PR #30](https://github.com/yangbobo2021/smm-local/pull/30)实现、验收并合并。维护者于2026-11-22授权代理自主推进006的SPEC、PLAN、实现与验证，每阶段经PR合并后继续；006的规格与计划已分别由[PR #31](https://github.com/yangbobo2021/smm-local/pull/31)和[PR #32](https://github.com/yangbobo2021/smm-local/pull/32)依序合并；实施、验收及独立审查记录见[PR #33](https://github.com/yangbobo2021/smm-local/pull/33)和[当前证据](../006-local-document-search/evidence/README.md)。006 实现 PR #33 已合并。007 的规格/计划和实现PR #39已按阶段合并，维护者接受剩余验收缺口，完整验收仍未通过；008已明确首版docx/xlsx/PDF文字表格、必要的本地PDF OCR及创建端处理/同步责任，暂不支持图片或外部模型，意图已由[PR #40](https://github.com/yangbobo2021/smm-local/pull/40)合并，SPEC已由[PR #41](https://github.com/yangbobo2021/smm-local/pull/41)合并，PLAN已确认，合并后进入实现与验证；009简化意图及SPEC已确认，实施计划PR #49已合并；候选实现PR #50为草稿，核心分配检查通过，真实平台完整验收仍受阻；010仍为草稿，不将其余范围一并视为确认。
+本目录记录[父意图](intent.md)及六项独立变更的关系。005已由[PR #30](https://github.com/yangbobo2021/smm-local/pull/30)实现、验收并合并。维护者于2026-11-22授权代理自主推进006的SPEC、PLAN、实现与验证，每阶段经PR合并后继续；006的规格与计划已分别由[PR #31](https://github.com/yangbobo2021/smm-local/pull/31)和[PR #32](https://github.com/yangbobo2021/smm-local/pull/32)依序合并；实施、验收及独立审查记录见[PR #33](https://github.com/yangbobo2021/smm-local/pull/33)和[当前证据](../006-local-document-search/evidence/README.md)。006 实现 PR #33 已合并。007 的规格/计划和实现PR #39已按阶段合并，维护者接受剩余验收缺口，完整验收仍未通过；008已明确首版docx/xlsx/PDF文字表格、必要的本地PDF OCR及创建端处理/同步责任，暂不支持图片或外部模型，意图已由[PR #40](https://github.com/yangbobo2021/smm-local/pull/40)合并，SPEC已由[PR #41](https://github.com/yangbobo2021/smm-local/pull/41)合并，PLAN已确认，合并后进入实现与验证；009简化意图及SPEC已确认，实施计划PR #49已合并；候选实现PR #50为草稿，核心分配检查通过，按2026-12-01确认取消Windows/Ubuntu额外实机验收，保留本机剩余项及常规CI；010仍为草稿，不将其余范围一并视为确认。
 
 ## 子意图
 
