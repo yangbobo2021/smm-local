@@ -18,6 +18,10 @@ on:
         description: Run only post-review source regressions with synthetic evidence
         type: boolean
         default: false
+      jbig2:
+        description: Run the affected PDF codec and creator paths with real OCR
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -27,7 +31,7 @@ env:
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.acceptance-local/008-source-browsers
 jobs:
   source:
-    if: github.event_name != 'workflow_dispatch' || !inputs.incremental
+    if: github.event_name != 'workflow_dispatch' || (!inputs.incremental && !inputs.jbig2)
     strategy:
       fail-fast: false
       matrix:
@@ -109,7 +113,7 @@ jobs:
           path: .acceptance-local/008-source.smm-evidence
 
   repair:
-    if: github.event_name == 'workflow_dispatch' && inputs.incremental
+    if: github.event_name == 'workflow_dispatch' && inputs.incremental && !inputs.jbig2
     strategy:
       fail-fast: false
       matrix:
@@ -137,5 +141,45 @@ jobs:
         with:
           name: document-incremental-${{ runner.os }}
           path: .acceptance-local/008-incremental
+          if-no-files-found: error
+          retention-days: 30
+
+  jbig2:
+    if: github.event_name == 'workflow_dispatch' && inputs.jbig2
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: '3.14'
+      - run: uv sync --frozen --extra test --extra documents
+      - name: Prepare actual private OCR and fixed dictionary reference
+        run: |
+          mkdir -p .acceptance-local/008-jbig2
+          uv run --frozen --no-sync python scripts/acceptance/document_formats_prepare.py prepare --work .acceptance-local/008-jbig2-materials --output .acceptance-local/008-jbig2/materials.json > .acceptance-local/008-jbig2/prepare.stdout 2> .acceptance-local/008-jbig2/prepare.stderr
+          uv run --frozen --no-sync python scripts/acceptance/document_formats_jbig2_suite.py --prepare-reference --materials .acceptance-local/008-jbig2/materials.json --reference .acceptance-local/008-jbig2/reference.pdf --output .acceptance-local/008-jbig2/unused > .acceptance-local/008-jbig2/reference.stdout 2> .acceptance-local/008-jbig2/reference.stderr
+      - name: Run only JBIG2 and affected PDF paths
+        run: uv run --frozen --no-sync python scripts/acceptance/document_formats_jbig2_suite.py --materials .acceptance-local/008-jbig2/materials.json --reference .acceptance-local/008-jbig2/reference.pdf --output .acceptance-local/008-jbig2/evidence > .acceptance-local/008-jbig2/stdout.log 2> .acceptance-local/008-jbig2/stderr.log
+      - name: Build packages and verify installed Hub codec
+        run: |
+          uv run --frozen --no-sync python scripts/build_packages.py > .acceptance-local/008-jbig2/build.stdout 2> .acceptance-local/008-jbig2/build.stderr
+          uv run --frozen --no-sync python scripts/acceptance/document_formats_jbig2_package.py --reference .acceptance-local/008-jbig2/reference.pdf --output .acceptance-local/008-jbig2/package > .acceptance-local/008-jbig2/package.stdout 2> .acceptance-local/008-jbig2/package.stderr
+      - name: Retain scoped synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: document-jbig2-${{ runner.os }}
+          path: .acceptance-local/008-jbig2
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30

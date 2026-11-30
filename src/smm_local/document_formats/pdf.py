@@ -108,6 +108,7 @@ def parse(raw,raw_sha,profile,*,config=None):
     # Worker cwd is its private, supervised task directory, never a source path.
     with tempfile.TemporaryDirectory(prefix='pdf-',dir=Path.cwd()) as directory:
         decoded=Path(directory)/'decoded.pdf';budget=intermediate(raw,decoded)
+        if budget.get('jbig2_decodes'):builder.profile['jbig2_decoder']='pdfium-mask-1bit-v1'
         with pdfplumber.open(decoded) as pdf:
             for number,original in enumerate(pdf.pages,1):
                 page=original

@@ -60,7 +60,11 @@ def install(budget):
                 elif name in {'DCTDecode','DCT','JPXDecode','CCITTFaxDecode','CCF'}:
                     if not image:raise ValueError('图像过滤器只能用于受控图像流')
                     data,attrs=raster(self,name,data,params,budget,resolve1);self.attrs=attrs
-                elif name=='JBIG2Decode':raise ValueError('guard_unavailable: JBIG2安全解码尚未建立')
+                elif name=='JBIG2Decode':
+                    if not image:raise ValueError('JBIG2过滤器只能用于受控图像流')
+                    from .pdf_jbig2 import raster as jbig2
+                    data,attrs=jbig2(self,data,params,budget,resolve1);self.attrs=attrs
+                    budget.jbig2_decodes=getattr(budget,'jbig2_decodes',0)+1
                 else:raise ValueError('不支持或不安全的PDF过滤器: '+str(name))
                 if 'Predictor' in params:data=pdf_filters.predictor(data,params,TOTAL_LIMIT)
             if image and len(data)!=expected_bytes(self.attrs,resolve1):raise ValueError('PDF图像实际解压长度与像素尺寸不符')
@@ -206,4 +210,6 @@ def intermediate(raw,output):
             xref_at=written;write(('xref\n0 '+str(len(offsets))+'\n0000000000 65535 f \n').encode('ascii'))
             for offset in offsets[1:]:write(('%010d 00000 n \n'%offset).encode('ascii'))
             write(('trailer\n<< /Size '+str(len(offsets))+' /Root 1 0 R >>\nstartxref\n'+str(xref_at)+'\n%%EOF\n').encode('ascii'));stream.flush();os.fsync(stream.fileno())
-    return {'path':str(output),'pages':len(pages),'decoded_bytes':budget.total,'page_content_bytes':budget.pages,'intermediate_bytes':written}
+    report={'path':str(output),'pages':len(pages),'decoded_bytes':budget.total,'page_content_bytes':budget.pages,'intermediate_bytes':written}
+    if getattr(budget,'jbig2_decodes',0):report['jbig2_decodes']=budget.jbig2_decodes
+    return report
