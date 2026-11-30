@@ -31,4 +31,6 @@
 
 发行专用三平台CI只覆盖本次包传递、独立安装/启动、CLI/stdio实际对话原文和两端文本项目文档路径；不替代上面保留的格式/OCR、资源、服务身份或完整平台验收。可复跑脚本为 [包/Skill逐字检查](../../scripts/inspect_release_artifacts.py) 和 [独立安装烟测](../../scripts/verify_release_packages.py)。它们读取本checkout版本，不硬编码未来版本号。
 
-本机预检已通过：Python3.14.2，2项上传接口/旧版提示回归通过；两wheel分别独立安装，20条CLI/元数据命令及真实stdio MCP、Local/Hub项目文本检索与逐字读取成功。[包内完整成员及摘要](build-artifacts.json)、[安装烟测](smoke-result.json)、[业务源码复用依据](source-qualification.json)已保留。三平台发布专用CI及最终审查仍待补入本次发行PR。发行后注册表/公开附件验证写入GitHub Release，不回写历史测试事实。
+本机预检已通过：Python3.14.2，2项上传接口/旧版提示回归通过；两wheel分别独立安装，21条CLI/元数据命令（包含显式隔离UTF8中文往返控制）及真实stdio MCP、Local/Hub项目文本检索与逐字读取成功。[包内完整成员及摘要](build-artifacts.json)、[安装烟测](smoke-result.json)、[业务源码复用依据](source-qualification.json)已保留。三平台发布专用CI及最终审查仍待补入本次发行PR。发行后注册表/公开附件验证写入GitHub Release，不回写历史测试事实。
+
+首轮发布专用CI [46408297635](https://github.com/yangbobo2021/smm-local/actions/runs/46408297635) 中构建、macOS、Linux成功，Windows包检查成功后，隔离Python的中文帮助输出因cp1252失败，后续Windows业务未到达。原失败日志/其他平台结果保留；检查入口改为显式 `-I -X utf8`、UTF8解码和文件编码，MCP子进程同样固定UTF8，并加实际中文往返控制。不改产品或预期，不声称验证Windows默认cp1252管道；修订后的三平台发行验证仍待实际结果。

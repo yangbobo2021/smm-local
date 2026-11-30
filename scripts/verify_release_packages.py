@@ -12,10 +12,14 @@ VERSION=tomllib.loads((ROOT/"pyproject.toml").read_text(encoding="utf-8"))["proj
 LOCAL=Path(sys.executable);HUB=Path(os.path.abspath(args.hub_python))
 report={'version':VERSION,'python':sys.version,'checks':{},'commands':[]}
 def call(args,env=None):
- p=subprocess.run(list(map(str,args)),env=env,text=True,capture_output=True,timeout=60,cwd=tempfile.gettempdir())
- report['commands'].append({'argv':list(map(str,args)),'exit_code':p.returncode})
+ argv=list(map(str,args))
+ if len(argv)>1 and argv[1]=='-I':argv[2:2]=['-X','utf8']
+ p=subprocess.run(argv,env=env,text=True,encoding='utf-8',capture_output=True,timeout=60,cwd=tempfile.gettempdir())
+ report['commands'].append({'argv':argv,'exit_code':p.returncode})
  assert p.returncode==0,p.stderr
  return p.stdout
+assert call([LOCAL,'-I','-c',"import sys;assert sys.flags.utf8_mode==1;print('中文')"])=='中文\n'
+report['checks']['isolated_utf8_roundtrip']=True
 for name,py,missing in [('smm-local',LOCAL,'smm_hub'),('smm-hub',HUB,'smm_local')]:
  data=json.loads(call([py,'-I','-c',f'import importlib.metadata as m,importlib.util as u,json;print(json.dumps({{"version":m.version("{name}"),"other_absent":u.find_spec("{missing}") is None}}))']))
  assert data=={'version':VERSION,'other_absent':True};report['checks'][name]=data
@@ -55,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='smm050-smoke-') as d:
   assert text['text']==document,text
   report['checks'][label+'_project_document_text_sha256']=hashlib.sha256(document.encode()).hexdigest()
  async def check():
-  params=StdioServerParameters(command=str(LOCAL),args=['-I','-m','smm_local.mcp_server','--db',str(db)],env=env)
+  params=StdioServerParameters(command=str(LOCAL),args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(db)],env=env)
   async with stdio_client(params) as (r,w):
    async with ClientSession(r,w) as client:
     await client.initialize();tools=await client.list_tools();schemas={x.name:x.inputSchema for x in tools.tools}
@@ -70,5 +74,5 @@ with tempfile.TemporaryDirectory(prefix='smm050-smoke-') as d:
  report['checks']['cli_import_search_original']=True;report['checks']['stdio_mcp_search_original_schema']=True
  report['checks']['original_sha256']=hashlib.sha256(expected.encode()).hexdigest()
 report['status']='passed'
-args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(report,ensure_ascii=False,indent=2))

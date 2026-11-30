@@ -26,6 +26,10 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -80,7 +84,7 @@ jobs:
           uv run --no-project --python 3.14 python scripts/build_release.py --skill
           uv run --no-project --python 3.14 python scripts/build_release.py --adapter-skill
           uv run --no-project --python 3.14 python scripts/inspect_release_artifacts.py --checkout "$GITHUB_WORKSPACE" --output artifact-inspection.json
-          ".release-local/$interpreter" -I scripts/verify_release_packages.py --checkout "$GITHUB_WORKSPACE" --hub-python "$GITHUB_WORKSPACE/.release-hub/$interpreter" --output release-smoke.json
+          ".release-local/$interpreter" -I -X utf8 scripts/verify_release_packages.py --checkout "$GITHUB_WORKSPACE" --hub-python "$GITHUB_WORKSPACE/.release-hub/$interpreter" --output release-smoke.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

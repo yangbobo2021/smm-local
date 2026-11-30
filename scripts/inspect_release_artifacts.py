@@ -47,4 +47,4 @@ for skill in ['smm-search','smm-source-adapter']:
   assert all(z.read(n)==b for n,b in expected.items())
   if skill=='smm-search':assert f'PACKAGE = "smm-local=={version}"' in z.read(skill+'/scripts/first_use.py').decode()
  report['skills'][skill]={'file':path.name,'sha256':sha(path.read_bytes()),'bytes':path.stat().st_size,'members':{n:sha(b) for n,b in sorted(expected.items())}}
-report['status']='passed';a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n');print('Release contents match checkout:',{k:len(v['source_members']) for k,v in report['wheels'].items()})
+report['status']='passed';a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');print('Release contents match checkout:',{k:len(v['source_members']) for k,v in report['wheels'].items()})
