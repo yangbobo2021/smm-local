@@ -1,0 +1,1219 @@
+{
+  "schema": "smm-pr43-cumulative-evidence-v1",
+  "acceptance_id": "AT-SMM-008",
+  "pr": "https://github.com/yangbobo2021/smm-local/pull/43",
+  "code_head": "ce620d1f117e8d17adb98dfb2775e2e7d4b51a52",
+  "base": "d8894d429ebe0915e377513a637b5dfc0fc7ea1a",
+  "stop": "Do not merge, release or upgrade daily SMM",
+  "findings": {
+    "RECOVERY-PK": {
+      "old_priority": "P1",
+      "status": "closed_scoped",
+      "effect": "恢复后新文档可能读到旧投影的原件",
+      "repair": "清理文档行生命周期元数据并核对当前捕获/结果绑定"
+    },
+    "MERGE-OVERLAP": {
+      "old_priority": "P2",
+      "status": "closed_scoped",
+      "effect": "矛盾的合并格可能造成表格内容定位错误",
+      "repair": "拒绝重叠主格；合法稀疏与续格保留"
+    },
+    "WORD-HMERGE": {
+      "old_priority": "P2",
+      "status": "closed_scoped",
+      "effect": "部分合法Word水平合并格跨度或续格文字定位错误",
+      "repair": "归并hMerge并保留物理来源映射"
+    },
+    "LOCAL-HELP": {
+      "old_priority": "P2",
+      "status": "closed_scoped",
+      "effect": "用户不能从本机重试帮助得知必填值来源",
+      "repair": "说明同项id/retry_target取值；参数行为不变"
+    },
+    "PDF-JBIG2": {
+      "old_priority": "P2",
+      "status": "closed_scoped",
+      "effect": "部分正常黑白扫描PDF固定拒绝，无法OCR/检索",
+      "repair": "预留实际流输出后用白名单小PDF解码；保持既有任务监督与预算"
+    }
+  },
+  "historical_evidence": {
+    "entries": 83,
+    "checks": 145,
+    "scope": "Retained actual versions and qualified dependencies; not relabeled as fresh current-head executions. Includes E1/H/X/MIN, original protected payloads and original independent reports.",
+    "unchanged_old_full_review_product_files": 35,
+    "changed_old_product_files_directly_reviewed": 6,
+    "new_product_files_directly_reviewed": 1,
+    "old_full_review_head": "689846f70e00d0d6a83066d31509215dc66b22a4"
+  },
+  "source_repairs": {
+    "run_id": 46377632254,
+    "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46377632254",
+    "execution_head": "c1482210f195d55a5522bb90ddb3e96f2bae24c2",
+    "local": {
+      "passed": 103,
+      "failures": 0,
+      "skipped": 0
+    },
+    "artifacts": [
+      {
+        "platform": "Linux",
+        "artifact_id": 15357670376,
+        "zip_sha256": "8811daef0ae9a9af7369b077c7ff9390e3dc9ae941498d4d5e3f9085d6231be9",
+        "junit": {
+          "tests": 103,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "member_count": 4678
+      },
+      {
+        "platform": "Windows",
+        "artifact_id": 15356734246,
+        "zip_sha256": "9d3a1ce2126b2e67d5be4212b3e7c71d83435de62e7da94124fca3b76acd7c76",
+        "junit": {
+          "tests": 103,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "member_count": 4678
+      },
+      {
+        "platform": "macOS",
+        "artifact_id": 15356224675,
+        "zip_sha256": "f1e4391cdaa749973575a6da740c7b84f168a9ca27207b566d9a5c025910a3a6",
+        "junit": {
+          "tests": 103,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "member_count": 4678
+      }
+    ],
+    "reuse": {
+      "old_bindings": 340,
+      "unchanged_bindings": 338,
+      "changed_bindings": [
+        "src/smm_local/document_formats/pdf.py",
+        "src/smm_local/document_formats/pdf_guard.py"
+      ],
+      "critical_files_unchanged": [
+        {
+          "path": "src/smm_local/cli.py",
+          "sha256": "ef692479e5e60cbb7672a581995835a8c59419cfd3c011f04b2b8ebae45d266e"
+        },
+        {
+          "path": "src/smm_local/document_formats/word.py",
+          "sha256": "fafaa8d649555324c7ac71017939e5b0a465131d8b2cbece402b0115ab318fed"
+        },
+        {
+          "path": "src/smm_local/document_results.py",
+          "sha256": "004679adbe6a09fd08a8a115fe0ba2c7db6156598a3ce630946449aaa6e67ef6"
+        },
+        {
+          "path": "src/smm_local/document_snapshots.py",
+          "sha256": "5ce3a925f4679cf530218226a1d3db57f02e04a0225a8355fbdf8310d1d1a6f1"
+        },
+        {
+          "path": "tests/test_document_formats_recovery_identity.py",
+          "sha256": "765036723d6016fcf9aa12973e931e0536de27b1864c88decf6589153238371d"
+        },
+        {
+          "path": "tests/test_document_formats_overlap.py",
+          "sha256": "cbef4cc60546dc5bd955aded988e4189c937fd7d9bb5b4a990b86759b9ae35e4"
+        },
+        {
+          "path": "tests/test_document_formats_hmerge.py",
+          "sha256": "50c855a4e48ba25df7e2a5835e32b3a9c43d0b951091d0c340c79b73fff4982d"
+        },
+        {
+          "path": "tests/test_document_formats_received_merges.py",
+          "sha256": "11f273a797ad7d37cfe0ae1f2e12d9c47044b787003a696852ffb6d0905d29c6"
+        },
+        {
+          "path": "tests/test_document_formats_received_merge_pointers.py",
+          "sha256": "dcca9c6df74b56feb7038e887e0b890fa2c6a3ada6d69877377230a9fedf6838"
+        },
+        {
+          "path": "tests/test_document_formats_received_validation.py",
+          "sha256": "10fa7417561d664e535f7742dffaf04e9a2a7f2a2504eb8cff0f00c817a13da5"
+        },
+        {
+          "path": "tests/test_document_formats_processed_acceptance.py",
+          "sha256": "1f51b6384fc8ce46e609d19e1aef3c7abf3be62c8e5b1281f259fbc80382d6da"
+        },
+        {
+          "path": "tests/test_document_formats_transfer_recovery_controls.py",
+          "sha256": "4311261237c6d9185a593f246aed68f3556cd72742e0c233e715e43e1f47f0d4"
+        },
+        {
+          "path": "scripts/acceptance/document_formats_incremental.py",
+          "sha256": "39894c794e29aaa3060ed7c756b7c6e63a267c5bf3164f6ec157d63cb452e719"
+        },
+        {
+          "path": "pyproject.toml",
+          "sha256": "ecec29a00c79ca98088bd6afd886ef28cabe24db9659c43fb0369764eb8f4435"
+        },
+        {
+          "path": "uv.lock",
+          "sha256": "3b08e7c429b3b42a6583f3d3ebaef7ca2105d1c429aa1b989aec86f0c786f499"
+        }
+      ]
+    },
+    "help_scope": "Actual macOS help and presentation-only AST control; three-platform identical source, not three fresh help executions."
+  },
+  "jbig2": {
+    "run_id": 46385398823,
+    "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46385398823",
+    "execution_head": "ce620d1f117e8d17adb98dfb2775e2e7d4b51a52",
+    "local": {
+      "passed": 44,
+      "new_cases": 12,
+      "regression_cases": 32,
+      "failures": 0,
+      "skipped": 0
+    },
+    "artifacts": [
+      {
+        "platform": "macOS",
+        "artifact_id": 15360327559,
+        "zip_sha256": "b8dbe20265308dccad18f267f06e2d7ea1b9b10631cdafd899f044693162f777",
+        "junit": {
+          "tests": 44,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "member_count": 394,
+        "installed_hub": {
+          "python": "3.14.10",
+          "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+          "native_files": {
+            "libpdfium.dylib": "5574cd4164a1317bc6b2f3168a4f433ca84561aa1b33f570422ce20f199d3765"
+          },
+          "codec_sha256": "a91e50e40853e1bdfe021122eb61806cb355c92209cb3298d831ce2eec3b1d7f",
+          "reference_sha256": "3836f0fd40b139800e251a01905d7e06233016dfd144fa1774dcbdca4031047b",
+          "smm_local_installed": false
+        }
+      },
+      {
+        "platform": "Windows",
+        "artifact_id": 15359914683,
+        "zip_sha256": "72424e9d5db8d722bc3320e1e7ee66fea22e5a6a9a96c716192493f7c63444cf",
+        "junit": {
+          "tests": 44,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "member_count": 394,
+        "installed_hub": {
+          "python": "3.14.10",
+          "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+          "native_files": {
+            "pdfium.dll": "42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29"
+          },
+          "codec_sha256": "a91e50e40853e1bdfe021122eb61806cb355c92209cb3298d831ce2eec3b1d7f",
+          "reference_sha256": "3836f0fd40b139800e251a01905d7e06233016dfd144fa1774dcbdca4031047b",
+          "smm_local_installed": false
+        }
+      },
+      {
+        "platform": "Linux",
+        "artifact_id": 15359724970,
+        "zip_sha256": "abb8a6d832b966206b198f3c68b14f7593f84bb237771983dfe86cd143a66b96",
+        "junit": {
+          "tests": 44,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "member_count": 394,
+        "installed_hub": {
+          "python": "3.14.10",
+          "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+          "native_files": {
+            "libpdfium.so": "c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9"
+          },
+          "codec_sha256": "a91e50e40853e1bdfe021122eb61806cb355c92209cb3298d831ce2eec3b1d7f",
+          "reference_sha256": "3836f0fd40b139800e251a01905d7e06233016dfd144fa1774dcbdca4031047b",
+          "smm_local_installed": false
+        }
+      }
+    ],
+    "per_platform_source_bindings": 343,
+    "reference": {
+      "source": "https://raw.githubusercontent.com/pdfminer/pdfminer.six/373c6e7b97f118d6eae0b53609a9509a7feda2f3/samples/contrib/pdf-with-jbig2.pdf",
+      "sha256": "3836f0fd40b139800e251a01905d7e06233016dfd144fa1774dcbdca4031047b",
+      "license_sha256": "f01e5d699a33766b5caf4a5099f2856aba4f3f75ea1df05dc0572b34b4bea8f2",
+      "scope": "Actual dictionary/shared Globals pixel, stream accounting and installed decoder controls. Real OCR uses two independent synthetic printed sources at each creator."
+    },
+    "budget": "Actual PDF stream outputs use existing decoded budgets. Internal codec workspace remains under existing RSS/time/temp tree supervision; v1 over-strong internal-allocation interpretation withdrawn in independent v2."
+  },
+  "independent_reviews": [
+    {
+      "file": "repairs-green-review-v1.md",
+      "sha256": "a2baef33f11777f2f0bfddc8af6dac4cb214264cac960548e45384c4700ac465",
+      "bytes": 8482
+    },
+    {
+      "file": "repairs-green-review-v1.json",
+      "sha256": "486b93fadab1475db6791d7e1ab8403474277c3457d069445d442ca6cf1a121b",
+      "bytes": 1578330
+    },
+    {
+      "file": "platform-review-v1.md",
+      "sha256": "7b0f4303f287f1a21028352481563ac3aab0ee4bb7a8f6f154c384c3b2974e57",
+      "bytes": 6485
+    },
+    {
+      "file": "platform-review-v1.json",
+      "sha256": "0524eb3c8f876cf286a1411ba9a9bf75a66d67fb68b9a1dd4a436dca442eace5",
+      "bytes": 155670
+    },
+    {
+      "file": "jbig2-green-review-v1.md",
+      "sha256": "e47279305ac99b6289dd2bd09a5a22f78feb0fb2a2fafe2bc54f542a5b8d0a22",
+      "bytes": 8823
+    },
+    {
+      "file": "jbig2-green-review-v1.json",
+      "sha256": "2a877ca79d974612f5cf2c23fc287077355d99480d3444b79c690db94afb7881",
+      "bytes": 128037
+    },
+    {
+      "file": "jbig2-platform-review-v1.md",
+      "sha256": "bf709e95e1ae98bb504d1a0f3a38bc8f9cb13d74f58933506fb7688ae969dd82",
+      "bytes": 8269
+    },
+    {
+      "file": "jbig2-platform-review-v1.json",
+      "sha256": "42aebd2cba4554f25d9df584b50884268569d8fdba62d7c69a23c13905580364",
+      "bytes": 396182
+    },
+    {
+      "file": "jbig2-budget-boundary-review-v2.md",
+      "sha256": "7cb3affef519a8d257a6b7c1d194023ab581b09035f8324b631f2766fa5ef0ff",
+      "bytes": 8112
+    },
+    {
+      "file": "jbig2-budget-boundary-review-v2.json",
+      "sha256": "0cb4b59d166c81c18586fdf0015d5db55ef6ff41d7bcbd5c303b09ff47d373ff",
+      "bytes": 5286
+    }
+  ],
+  "limits": [
+    "Whole R008 native Git/version gate is not a fresh all-scenes passed award; cumulative inventory preserves old qualified facts.",
+    "No new E/H/X, Win11 physical machine, system-service or minimum Python3.11 execution in this incremental batch.",
+    "Old macOS source RSS alpha/beta skipped for available memory<4GiB; shared real Linux resource boundary and platform service wiring retain original scopes.",
+    "Two short new OCR tasks did not sample a Tesseract PID in final children records; actual OCR/output/task completion and cleanup verified.",
+    "Regular package CI skips explicitly require separate prepared materials or platform; skipped cases are not passed acceptance.",
+    "Tool three-platform EVAL is excluded from product evidence."
+  ],
+  "regular_package_ci": [
+    {
+      "run": "46377589131",
+      "head_sha": "c1482210f195d55a5522bb90ddb3e96f2bae24c2",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46377589131",
+      "artifacts": [
+        {
+          "artifact_id": 15361224400,
+          "name": "tests-windows-2022",
+          "zip_sha256": "b28c415a726ebefa99737d2d262180c1d840060747b29064d1082a45dc518e7b",
+          "zip_bytes": 28885,
+          "xml_sha256": "2f871e25176975a08a93638eb70137bac0b89dd50b993eddf06d0a7a8dd789e2",
+          "xml_bytes": 242301,
+          "tests": 1219,
+          "passed": 999,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 220,
+          "skip_reasons": {
+            "this candidate is actual POSIX foreground development only; no Windows or service claim": 2,
+            "requires actual prepared Chromium": 13,
+            "requires real prepared Chromium": 2,
+            "requires prepared real PDF fixture font": 8,
+            "real POSIX independent-watchdog crash recovery": 1,
+            "requires explicitly prepared real creator OCR assets": 6,
+            "requires actual prepared OCR assets": 27,
+            "requires explicitly prepared Chromium; skipped is not CLI/stdio/Web acceptance": 1,
+            "explicit recovered real CI artifact and durable controller key required; unit controls alone are not final custody proof": 1,
+            "Windows has no unreaped POSIX zombie state": 1,
+            "requires explicitly prepared actual browser for screenshot-observer control": 2,
+            "requires explicitly prepared components for real CLI configuration": 1,
+            "API genuinely absent on this native platform": 4,
+            "sendmsg genuinely absent on this native platform": 2,
+            "requires actual POSIX creator assets and isolated HTTP process; not Windows/service evidence when skipped": 2,
+            "requires explicitly prepared real creator assets": 1,
+            "requires explicit isolated installed Python3.11 wheels and local OCR assets": 10,
+            "platform has no actual POSIX FIFO; no special-file acceptance claim": 1,
+            "requires prepared real creator assets; skipped is not acceptance": 2,
+            "requires prepared real creator OCR assets; skipped is not acceptance": 4,
+            "requires real prepared OCR assets": 2,
+            "requires actual prepared Chromium, not browser/platform proof when skipped": 2,
+            "requires prepared actual Chromium": 3,
+            "requires prepared real Chromium": 16,
+            "terminal candidate matrix requires prepared independent scan/partial materials; skipped is not acceptance": 2,
+            "requires explicit real creator assets; skipped is not platform acceptance": 3,
+            "POSIX zombie state only": 1,
+            "requires explicit real local OCR assets": 2,
+            "requires real Tesseract and language data": 2,
+            "actual same-user POSIX suspended Tesseract page-budget component": 2,
+            "requires prepared real font and browser": 1,
+            "requires explicitly prepared real local OCR materials": 4,
+            "requires explicitly prepared real OCR materials": 2,
+            "requires prepared browser for screenshot observer control": 1,
+            "requires prepared real browser for observer controls": 1,
+            "requires explicitly prepared real creator assets/browser; not E/H evidence when skipped": 2,
+            "actual ordinary POSIX descriptor/path race; not a Windows sharing/ACL claim": 3,
+            "requires prepared creator OCR assets; skipped is not platform acceptance": 2,
+            "ordinary POSIX resource component; native E/H cover their supervisor wiring": 4,
+            "requires explicitly prepared real OCR assets": 4,
+            "font preparation is required for raster fixture": 1,
+            "requires prepared local fixture font; no service/platform claim when skipped": 3,
+            "requires explicitly prepared real OCR assets; not E/H evidence when skipped": 3,
+            "requires prepared real local OCR and font for mixed cells": 2,
+            "requires frozen source font": 6,
+            "requires actual creator/OCR components": 1,
+            "requires prepared real OCR and font": 6,
+            "Windows junction/link paths covered in actual Windows source suite": 1,
+            "full fixture requires explicitly prepared real OCR assets": 1,
+            "requires explicitly frozen font": 1,
+            "real ordinary POSIX300s component, platform E/H cover their own supervisor": 2,
+            "requires real nonroot POSIX permission denial and creator assets; skipped is not Windows/service acceptance": 3,
+            "requires prepared actual local OCR": 4,
+            "requires prepared real Chromium; skipped is not Web acceptance": 5,
+            "explicit real OCR configuration required for restart state matrix": 2,
+            "requires explicitly prepared creator processing configuration": 1,
+            "requires actual prepared Chromium; skipped is not merged-table acceptance": 2,
+            "POSIX independent-watchdog component; Windows Job acceptance is separate": 2,
+            "requires prepared real browser/font; skipped does not prove Web/platform acceptance": 2,
+            "requires frozen actual Chromium; skipped is not Web/platform evidence": 3,
+            "requires explicitly prepared Chromium; skipped is not browser/platform acceptance": 7,
+            "requires frozen actual Chromium; skipped is not platform evidence": 7,
+            "could not import 'playwright.sync_api': No module named 'playwright'": 5
+          },
+          "fail_details": []
+        },
+        {
+          "artifact_id": 15359393545,
+          "name": "tests-macos-15",
+          "zip_sha256": "b496ff0f3f146849b70520d59e5bc99ebb6ef21f76e7a5f6aa3ddbbddcdc5f4f",
+          "zip_bytes": 28735,
+          "xml_sha256": "b164bdcce6e5b4a5a4e97619ceb54a747498429820e4b0bf87a66415d996177c",
+          "xml_bytes": 244204,
+          "tests": 1219,
+          "passed": 1002,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 217,
+          "skip_reasons": {
+            "this candidate is actual POSIX foreground development only; no Windows or service claim": 2,
+            "requires actual prepared Chromium": 13,
+            "requires real prepared Chromium": 2,
+            "requires prepared real PDF fixture font": 8,
+            "real POSIX independent-watchdog crash recovery": 1,
+            "actual Windows Job Object membership and owner death": 1,
+            "requires explicitly prepared real creator OCR assets": 6,
+            "requires actual prepared OCR assets": 27,
+            "requires explicitly prepared Chromium; skipped is not CLI/stdio/Web acceptance": 1,
+            "explicit recovered real CI artifact and durable controller key required; unit controls alone are not final custody proof": 1,
+            "requires explicitly prepared actual browser for screenshot-observer control": 2,
+            "requires explicitly prepared components for real CLI configuration": 1,
+            "requires actual Windows delete-sharing semantics": 1,
+            "native Windows private API only": 1,
+            "requires actual POSIX creator assets and isolated HTTP process; not Windows/service evidence when skipped": 2,
+            "requires explicitly prepared real creator assets": 1,
+            "requires explicit isolated installed Python3.11 wheels and local OCR assets": 10,
+            "requires prepared real creator assets; skipped is not acceptance": 2,
+            "requires prepared real creator OCR assets; skipped is not acceptance": 4,
+            "requires real prepared OCR assets": 2,
+            "requires actual prepared Chromium, not browser/platform proof when skipped": 2,
+            "requires prepared actual Chromium": 3,
+            "requires prepared real Chromium": 16,
+            "requires real Windows share-mode semantics": 1,
+            "requires real Windows deny-read handle": 1,
+            "real Windows handle semantics": 1,
+            "terminal candidate matrix requires prepared independent scan/partial materials; skipped is not acceptance": 2,
+            "requires explicit real creator assets; skipped is not platform acceptance": 3,
+            "requires explicit real local OCR assets": 2,
+            "requires real Tesseract and language data": 2,
+            "actual same-user POSIX suspended Tesseract page-budget component": 2,
+            "requires prepared real font and browser": 1,
+            "requires explicitly prepared real local OCR materials": 4,
+            "requires explicitly prepared real OCR materials": 2,
+            "requires prepared browser for screenshot observer control": 1,
+            "requires prepared real browser for observer controls": 1,
+            "requires explicitly prepared real creator assets/browser; not E/H evidence when skipped": 2,
+            "requires prepared creator OCR assets; skipped is not platform acceptance": 2,
+            "ordinary POSIX resource component; native E/H cover their supervisor wiring": 4,
+            "requires explicitly prepared real OCR assets": 4,
+            "font preparation is required for raster fixture": 1,
+            "requires prepared local fixture font; no service/platform claim when skipped": 3,
+            "requires explicitly prepared real OCR assets; not E/H evidence when skipped": 3,
+            "requires prepared real local OCR and font for mixed cells": 2,
+            "requires frozen source font": 6,
+            "requires actual creator/OCR components": 1,
+            "requires prepared real OCR and font": 6,
+            "requires a real Windows directory junction": 1,
+            "full fixture requires explicitly prepared real OCR assets": 1,
+            "requires explicitly frozen font": 1,
+            "real ordinary POSIX300s component, platform E/H cover their own supervisor": 2,
+            "requires real nonroot POSIX permission denial and creator assets; skipped is not Windows/service acceptance": 3,
+            "requires prepared actual local OCR": 4,
+            "requires prepared real Chromium; skipped is not Web acceptance": 5,
+            "explicit real OCR configuration required for restart state matrix": 2,
+            "requires explicitly prepared creator processing configuration": 1,
+            "requires actual prepared Chromium; skipped is not merged-table acceptance": 2,
+            "requires prepared real browser/font; skipped does not prove Web/platform acceptance": 2,
+            "requires frozen actual Chromium; skipped is not Web/platform evidence": 3,
+            "requires explicitly prepared Chromium; skipped is not browser/platform acceptance": 7,
+            "requires frozen actual Chromium; skipped is not platform evidence": 7,
+            "actual Windows process tokens": 1,
+            "Actual Windows CIM/standard process identities": 1,
+            "could not import 'playwright.sync_api': No module named 'playwright'": 5,
+            "requires real Windows security descriptors": 1,
+            "requires Windows error classification": 1,
+            "Windows background startup deadline": 1
+          },
+          "fail_details": []
+        },
+        {
+          "artifact_id": 15358413172,
+          "name": "tests-ubuntu-24.04",
+          "zip_sha256": "098d2d21ff709369cae672c28455adc8b19aead5d47422b8abbd873fa5f35ea8",
+          "zip_bytes": 28239,
+          "xml_sha256": "dda602343d596ca442d04770bc1642b4930d77ff3970a3c004487bd9db55fbdb",
+          "xml_bytes": 243867,
+          "tests": 1219,
+          "passed": 1002,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 217,
+          "skip_reasons": {
+            "this candidate is actual POSIX foreground development only; no Windows or service claim": 2,
+            "requires actual prepared Chromium": 13,
+            "requires real prepared Chromium": 2,
+            "requires prepared real PDF fixture font": 8,
+            "real POSIX independent-watchdog crash recovery": 1,
+            "actual Windows Job Object membership and owner death": 1,
+            "requires explicitly prepared real creator OCR assets": 6,
+            "requires actual prepared OCR assets": 27,
+            "requires explicitly prepared Chromium; skipped is not CLI/stdio/Web acceptance": 1,
+            "explicit recovered real CI artifact and durable controller key required; unit controls alone are not final custody proof": 1,
+            "requires explicitly prepared actual browser for screenshot-observer control": 2,
+            "requires explicitly prepared components for real CLI configuration": 1,
+            "requires actual Windows delete-sharing semantics": 1,
+            "native Windows private API only": 1,
+            "requires actual POSIX creator assets and isolated HTTP process; not Windows/service evidence when skipped": 2,
+            "requires explicitly prepared real creator assets": 1,
+            "requires explicit isolated installed Python3.11 wheels and local OCR assets": 10,
+            "requires prepared real creator assets; skipped is not acceptance": 2,
+            "requires prepared real creator OCR assets; skipped is not acceptance": 4,
+            "requires real prepared OCR assets": 2,
+            "requires actual prepared Chromium, not browser/platform proof when skipped": 2,
+            "requires prepared actual Chromium": 3,
+            "requires prepared real Chromium": 16,
+            "requires real Windows share-mode semantics": 1,
+            "requires real Windows deny-read handle": 1,
+            "real Windows handle semantics": 1,
+            "terminal candidate matrix requires prepared independent scan/partial materials; skipped is not acceptance": 2,
+            "requires explicit real creator assets; skipped is not platform acceptance": 3,
+            "requires explicit real local OCR assets": 2,
+            "requires real Tesseract and language data": 2,
+            "actual same-user POSIX suspended Tesseract page-budget component": 2,
+            "requires prepared real font and browser": 1,
+            "requires explicitly prepared real local OCR materials": 4,
+            "requires explicitly prepared real OCR materials": 2,
+            "requires prepared browser for screenshot observer control": 1,
+            "requires prepared real browser for observer controls": 1,
+            "requires explicitly prepared real creator assets/browser; not E/H evidence when skipped": 2,
+            "requires prepared creator OCR assets; skipped is not platform acceptance": 2,
+            "ordinary POSIX resource component; native E/H cover their supervisor wiring": 4,
+            "requires explicitly prepared real OCR assets": 4,
+            "font preparation is required for raster fixture": 1,
+            "requires prepared local fixture font; no service/platform claim when skipped": 3,
+            "requires explicitly prepared real OCR assets; not E/H evidence when skipped": 3,
+            "requires prepared real local OCR and font for mixed cells": 2,
+            "requires frozen source font": 6,
+            "requires actual creator/OCR components": 1,
+            "requires prepared real OCR and font": 6,
+            "requires a real Windows directory junction": 1,
+            "full fixture requires explicitly prepared real OCR assets": 1,
+            "requires explicitly frozen font": 1,
+            "real ordinary POSIX300s component, platform E/H cover their own supervisor": 2,
+            "requires real nonroot POSIX permission denial and creator assets; skipped is not Windows/service acceptance": 3,
+            "requires prepared actual local OCR": 4,
+            "requires prepared real Chromium; skipped is not Web acceptance": 5,
+            "explicit real OCR configuration required for restart state matrix": 2,
+            "requires explicitly prepared creator processing configuration": 1,
+            "requires actual prepared Chromium; skipped is not merged-table acceptance": 2,
+            "requires prepared real browser/font; skipped does not prove Web/platform acceptance": 2,
+            "requires frozen actual Chromium; skipped is not Web/platform evidence": 3,
+            "requires explicitly prepared Chromium; skipped is not browser/platform acceptance": 7,
+            "requires frozen actual Chromium; skipped is not platform evidence": 7,
+            "actual Windows process tokens": 1,
+            "Actual Windows CIM/standard process identities": 1,
+            "could not import 'playwright.sync_api': No module named 'playwright'": 5,
+            "requires real Windows security descriptors": 1,
+            "requires Windows error classification": 1,
+            "Windows background startup deadline": 1
+          },
+          "fail_details": []
+        }
+      ],
+      "jobs": [
+        {
+          "name": "tests (ubuntu-24.04)",
+          "conclusion": "success",
+          "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46377589131/job/141708658459",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve repository source bytes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv sync --extra test --extra documents",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python -m pytest -q --junitxml=test-results.xml",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python scripts/build_packages.py",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install wheels separately",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "tests (macos-15)",
+          "conclusion": "success",
+          "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46377589131/job/141708658860",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve repository source bytes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv sync --extra test --extra documents",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python -m pytest -q --junitxml=test-results.xml",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python scripts/build_packages.py",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install wheels separately",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "tests (windows-2022)",
+          "conclusion": "success",
+          "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46377589131/job/141708658928",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve repository source bytes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv sync --extra test --extra documents",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python -m pytest -q --junitxml=test-results.xml",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python scripts/build_packages.py",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install wheels separately",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ],
+      "checkout_identity": {
+        "actual_checkout": "822de5c1010b6938a60f2030bee5bb348ccc6df7",
+        "checkout_tree": "90280a4b119d86d9015294a1ed34775562806012",
+        "code_head": "c1482210f195d55a5522bb90ddb3e96f2bae24c2",
+        "head_tree": "90280a4b119d86d9015294a1ed34775562806012",
+        "equal_tree": true,
+        "parents": [
+          "d8894d429ebe0915e377513a637b5dfc0fc7ea1a",
+          "c1482210f195d55a5522bb90ddb3e96f2bae24c2"
+        ],
+        "platform_checkouts": [
+          {
+            "command": "tests (ubuntu-24.04)\tRun actions/checkout@v4\t2026-11-30T07:56:36.2581163Z [command]/usr/bin/git log -1 --format=%H",
+            "result": "tests (ubuntu-24.04)\tRun actions/checkout@v4\t2026-11-30T07:56:36.2611468Z 822de5c1010b6938a60f2030bee5bb348ccc6df7"
+          },
+          {
+            "command": "tests (macos-15)\tRun actions/checkout@v4\t2026-11-30T07:57:24.2207900Z [command]/opt/homebrew/bin/git log -1 --format=%H",
+            "result": "tests (macos-15)\tRun actions/checkout@v4\t2026-11-30T07:57:24.2283020Z 822de5c1010b6938a60f2030bee5bb348ccc6df7"
+          },
+          {
+            "command": "tests (windows-2022)\tRun actions/checkout@v4\t2026-11-30T07:56:42.6942023Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+            "result": "tests (windows-2022)\tRun actions/checkout@v4\t2026-11-30T07:56:42.7204578Z 822de5c1010b6938a60f2030bee5bb348ccc6df7"
+          }
+        ]
+      }
+    },
+    {
+      "run": "46385313491",
+      "head_sha": "ce620d1f117e8d17adb98dfb2775e2e7d4b51a52",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46385313491",
+      "artifacts": [
+        {
+          "artifact_id": 15368977144,
+          "name": "tests-windows-2022",
+          "zip_sha256": "4664d3fafb98d2381d794bbd4d03803ff7bd43a41b1eedf362ec7b1f9854bb8e",
+          "zip_bytes": 29207,
+          "xml_sha256": "8fbecd9d5c0112a4ea810c4bc2940303121359a305230530c00e35330f8a72ee",
+          "xml_bytes": 244893,
+          "tests": 1231,
+          "passed": 1008,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 223,
+          "skip_reasons": {
+            "this candidate is actual POSIX foreground development only; no Windows or service claim": 2,
+            "requires actual prepared Chromium": 13,
+            "requires real prepared Chromium": 2,
+            "requires prepared real PDF fixture font": 8,
+            "real POSIX independent-watchdog crash recovery": 1,
+            "requires explicitly prepared real creator OCR assets": 6,
+            "requires actual prepared OCR assets": 27,
+            "requires explicitly prepared Chromium; skipped is not CLI/stdio/Web acceptance": 1,
+            "explicit recovered real CI artifact and durable controller key required; unit controls alone are not final custody proof": 1,
+            "Windows has no unreaped POSIX zombie state": 1,
+            "requires explicitly prepared actual browser for screenshot-observer control": 2,
+            "requires explicitly prepared components for real CLI configuration": 1,
+            "API genuinely absent on this native platform": 4,
+            "sendmsg genuinely absent on this native platform": 2,
+            "requires actual POSIX creator assets and isolated HTTP process; not Windows/service evidence when skipped": 2,
+            "requires explicitly prepared real creator assets": 1,
+            "requires explicit isolated installed Python3.11 wheels and local OCR assets": 10,
+            "platform has no actual POSIX FIFO; no special-file acceptance claim": 1,
+            "requires explicitly prepared real OCR materials; no acceptance when skipped": 2,
+            "requires fixed SHA upstream JBIG2 dictionary reference": 1,
+            "requires prepared real creator assets; skipped is not acceptance": 2,
+            "requires prepared real creator OCR assets; skipped is not acceptance": 4,
+            "requires real prepared OCR assets": 2,
+            "requires actual prepared Chromium, not browser/platform proof when skipped": 2,
+            "requires prepared actual Chromium": 3,
+            "requires prepared real Chromium": 16,
+            "terminal candidate matrix requires prepared independent scan/partial materials; skipped is not acceptance": 2,
+            "requires explicit real creator assets; skipped is not platform acceptance": 3,
+            "POSIX zombie state only": 1,
+            "requires explicit real local OCR assets": 2,
+            "requires real Tesseract and language data": 2,
+            "actual same-user POSIX suspended Tesseract page-budget component": 2,
+            "requires prepared real font and browser": 1,
+            "requires explicitly prepared real local OCR materials": 4,
+            "requires explicitly prepared real OCR materials": 2,
+            "requires prepared browser for screenshot observer control": 1,
+            "requires prepared real browser for observer controls": 1,
+            "requires explicitly prepared real creator assets/browser; not E/H evidence when skipped": 2,
+            "actual ordinary POSIX descriptor/path race; not a Windows sharing/ACL claim": 3,
+            "requires prepared creator OCR assets; skipped is not platform acceptance": 2,
+            "ordinary POSIX resource component; native E/H cover their supervisor wiring": 4,
+            "requires explicitly prepared real OCR assets": 4,
+            "font preparation is required for raster fixture": 1,
+            "requires prepared local fixture font; no service/platform claim when skipped": 3,
+            "requires explicitly prepared real OCR assets; not E/H evidence when skipped": 3,
+            "requires prepared real local OCR and font for mixed cells": 2,
+            "requires frozen source font": 6,
+            "requires actual creator/OCR components": 1,
+            "requires prepared real OCR and font": 6,
+            "Windows junction/link paths covered in actual Windows source suite": 1,
+            "full fixture requires explicitly prepared real OCR assets": 1,
+            "requires explicitly frozen font": 1,
+            "real ordinary POSIX300s component, platform E/H cover their own supervisor": 2,
+            "requires real nonroot POSIX permission denial and creator assets; skipped is not Windows/service acceptance": 3,
+            "requires prepared actual local OCR": 4,
+            "requires prepared real Chromium; skipped is not Web acceptance": 5,
+            "explicit real OCR configuration required for restart state matrix": 2,
+            "requires explicitly prepared creator processing configuration": 1,
+            "requires actual prepared Chromium; skipped is not merged-table acceptance": 2,
+            "POSIX independent-watchdog component; Windows Job acceptance is separate": 2,
+            "requires prepared real browser/font; skipped does not prove Web/platform acceptance": 2,
+            "requires frozen actual Chromium; skipped is not Web/platform evidence": 3,
+            "requires explicitly prepared Chromium; skipped is not browser/platform acceptance": 7,
+            "requires frozen actual Chromium; skipped is not platform evidence": 7,
+            "could not import 'playwright.sync_api': No module named 'playwright'": 5
+          },
+          "fail_details": []
+        },
+        {
+          "artifact_id": 15365391663,
+          "name": "tests-macos-15",
+          "zip_sha256": "27bb4e23ee1ee2841f05b2b58e3a855fc5c02008ff5f638d2690821a61e0189f",
+          "zip_bytes": 29040,
+          "xml_sha256": "da229f6734c50c5f446f39663db9265169962825191c33afa7397cd3ad0ce200",
+          "xml_bytes": 246829,
+          "tests": 1231,
+          "passed": 1011,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 220,
+          "skip_reasons": {
+            "this candidate is actual POSIX foreground development only; no Windows or service claim": 2,
+            "requires actual prepared Chromium": 13,
+            "requires real prepared Chromium": 2,
+            "requires prepared real PDF fixture font": 8,
+            "real POSIX independent-watchdog crash recovery": 1,
+            "actual Windows Job Object membership and owner death": 1,
+            "requires explicitly prepared real creator OCR assets": 6,
+            "requires actual prepared OCR assets": 27,
+            "requires explicitly prepared Chromium; skipped is not CLI/stdio/Web acceptance": 1,
+            "explicit recovered real CI artifact and durable controller key required; unit controls alone are not final custody proof": 1,
+            "requires explicitly prepared actual browser for screenshot-observer control": 2,
+            "requires explicitly prepared components for real CLI configuration": 1,
+            "requires actual Windows delete-sharing semantics": 1,
+            "native Windows private API only": 1,
+            "requires actual POSIX creator assets and isolated HTTP process; not Windows/service evidence when skipped": 2,
+            "requires explicitly prepared real creator assets": 1,
+            "requires explicit isolated installed Python3.11 wheels and local OCR assets": 10,
+            "requires explicitly prepared real OCR materials; no acceptance when skipped": 2,
+            "requires fixed SHA upstream JBIG2 dictionary reference": 1,
+            "requires prepared real creator assets; skipped is not acceptance": 2,
+            "requires prepared real creator OCR assets; skipped is not acceptance": 4,
+            "requires real prepared OCR assets": 2,
+            "requires actual prepared Chromium, not browser/platform proof when skipped": 2,
+            "requires prepared actual Chromium": 3,
+            "requires prepared real Chromium": 16,
+            "requires real Windows share-mode semantics": 1,
+            "requires real Windows deny-read handle": 1,
+            "real Windows handle semantics": 1,
+            "terminal candidate matrix requires prepared independent scan/partial materials; skipped is not acceptance": 2,
+            "requires explicit real creator assets; skipped is not platform acceptance": 3,
+            "requires explicit real local OCR assets": 2,
+            "requires real Tesseract and language data": 2,
+            "actual same-user POSIX suspended Tesseract page-budget component": 2,
+            "requires prepared real font and browser": 1,
+            "requires explicitly prepared real local OCR materials": 4,
+            "requires explicitly prepared real OCR materials": 2,
+            "requires prepared browser for screenshot observer control": 1,
+            "requires prepared real browser for observer controls": 1,
+            "requires explicitly prepared real creator assets/browser; not E/H evidence when skipped": 2,
+            "requires prepared creator OCR assets; skipped is not platform acceptance": 2,
+            "ordinary POSIX resource component; native E/H cover their supervisor wiring": 4,
+            "requires explicitly prepared real OCR assets": 4,
+            "font preparation is required for raster fixture": 1,
+            "requires prepared local fixture font; no service/platform claim when skipped": 3,
+            "requires explicitly prepared real OCR assets; not E/H evidence when skipped": 3,
+            "requires prepared real local OCR and font for mixed cells": 2,
+            "requires frozen source font": 6,
+            "requires actual creator/OCR components": 1,
+            "requires prepared real OCR and font": 6,
+            "requires a real Windows directory junction": 1,
+            "full fixture requires explicitly prepared real OCR assets": 1,
+            "requires explicitly frozen font": 1,
+            "real ordinary POSIX300s component, platform E/H cover their own supervisor": 2,
+            "requires real nonroot POSIX permission denial and creator assets; skipped is not Windows/service acceptance": 3,
+            "requires prepared actual local OCR": 4,
+            "requires prepared real Chromium; skipped is not Web acceptance": 5,
+            "explicit real OCR configuration required for restart state matrix": 2,
+            "requires explicitly prepared creator processing configuration": 1,
+            "requires actual prepared Chromium; skipped is not merged-table acceptance": 2,
+            "requires prepared real browser/font; skipped does not prove Web/platform acceptance": 2,
+            "requires frozen actual Chromium; skipped is not Web/platform evidence": 3,
+            "requires explicitly prepared Chromium; skipped is not browser/platform acceptance": 7,
+            "requires frozen actual Chromium; skipped is not platform evidence": 7,
+            "actual Windows process tokens": 1,
+            "Actual Windows CIM/standard process identities": 1,
+            "could not import 'playwright.sync_api': No module named 'playwright'": 5,
+            "requires real Windows security descriptors": 1,
+            "requires Windows error classification": 1,
+            "Windows background startup deadline": 1
+          },
+          "fail_details": []
+        },
+        {
+          "artifact_id": 15361439972,
+          "name": "tests-ubuntu-24.04",
+          "zip_sha256": "5963d763290d258bcb44a63dc4215fe2717cfc0ff9ed6d0db6e5f047c79c41e8",
+          "zip_bytes": 28447,
+          "xml_sha256": "9156f7b22e11306af29af0ae247821e8cb80d620bb53d10568cf394e441c377b",
+          "xml_bytes": 246499,
+          "tests": 1231,
+          "passed": 1011,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 220,
+          "skip_reasons": {
+            "this candidate is actual POSIX foreground development only; no Windows or service claim": 2,
+            "requires actual prepared Chromium": 13,
+            "requires real prepared Chromium": 2,
+            "requires prepared real PDF fixture font": 8,
+            "real POSIX independent-watchdog crash recovery": 1,
+            "actual Windows Job Object membership and owner death": 1,
+            "requires explicitly prepared real creator OCR assets": 6,
+            "requires actual prepared OCR assets": 27,
+            "requires explicitly prepared Chromium; skipped is not CLI/stdio/Web acceptance": 1,
+            "explicit recovered real CI artifact and durable controller key required; unit controls alone are not final custody proof": 1,
+            "requires explicitly prepared actual browser for screenshot-observer control": 2,
+            "requires explicitly prepared components for real CLI configuration": 1,
+            "requires actual Windows delete-sharing semantics": 1,
+            "native Windows private API only": 1,
+            "requires actual POSIX creator assets and isolated HTTP process; not Windows/service evidence when skipped": 2,
+            "requires explicitly prepared real creator assets": 1,
+            "requires explicit isolated installed Python3.11 wheels and local OCR assets": 10,
+            "requires explicitly prepared real OCR materials; no acceptance when skipped": 2,
+            "requires fixed SHA upstream JBIG2 dictionary reference": 1,
+            "requires prepared real creator assets; skipped is not acceptance": 2,
+            "requires prepared real creator OCR assets; skipped is not acceptance": 4,
+            "requires real prepared OCR assets": 2,
+            "requires actual prepared Chromium, not browser/platform proof when skipped": 2,
+            "requires prepared actual Chromium": 3,
+            "requires prepared real Chromium": 16,
+            "requires real Windows share-mode semantics": 1,
+            "requires real Windows deny-read handle": 1,
+            "real Windows handle semantics": 1,
+            "terminal candidate matrix requires prepared independent scan/partial materials; skipped is not acceptance": 2,
+            "requires explicit real creator assets; skipped is not platform acceptance": 3,
+            "requires explicit real local OCR assets": 2,
+            "requires real Tesseract and language data": 2,
+            "actual same-user POSIX suspended Tesseract page-budget component": 2,
+            "requires prepared real font and browser": 1,
+            "requires explicitly prepared real local OCR materials": 4,
+            "requires explicitly prepared real OCR materials": 2,
+            "requires prepared browser for screenshot observer control": 1,
+            "requires prepared real browser for observer controls": 1,
+            "requires explicitly prepared real creator assets/browser; not E/H evidence when skipped": 2,
+            "requires prepared creator OCR assets; skipped is not platform acceptance": 2,
+            "ordinary POSIX resource component; native E/H cover their supervisor wiring": 4,
+            "requires explicitly prepared real OCR assets": 4,
+            "font preparation is required for raster fixture": 1,
+            "requires prepared local fixture font; no service/platform claim when skipped": 3,
+            "requires explicitly prepared real OCR assets; not E/H evidence when skipped": 3,
+            "requires prepared real local OCR and font for mixed cells": 2,
+            "requires frozen source font": 6,
+            "requires actual creator/OCR components": 1,
+            "requires prepared real OCR and font": 6,
+            "requires a real Windows directory junction": 1,
+            "full fixture requires explicitly prepared real OCR assets": 1,
+            "requires explicitly frozen font": 1,
+            "real ordinary POSIX300s component, platform E/H cover their own supervisor": 2,
+            "requires real nonroot POSIX permission denial and creator assets; skipped is not Windows/service acceptance": 3,
+            "requires prepared actual local OCR": 4,
+            "requires prepared real Chromium; skipped is not Web acceptance": 5,
+            "explicit real OCR configuration required for restart state matrix": 2,
+            "requires explicitly prepared creator processing configuration": 1,
+            "requires actual prepared Chromium; skipped is not merged-table acceptance": 2,
+            "requires prepared real browser/font; skipped does not prove Web/platform acceptance": 2,
+            "requires frozen actual Chromium; skipped is not Web/platform evidence": 3,
+            "requires explicitly prepared Chromium; skipped is not browser/platform acceptance": 7,
+            "requires frozen actual Chromium; skipped is not platform evidence": 7,
+            "actual Windows process tokens": 1,
+            "Actual Windows CIM/standard process identities": 1,
+            "could not import 'playwright.sync_api': No module named 'playwright'": 5,
+            "requires real Windows security descriptors": 1,
+            "requires Windows error classification": 1,
+            "Windows background startup deadline": 1
+          },
+          "fail_details": []
+        }
+      ],
+      "jobs": [
+        {
+          "name": "tests (macos-15)",
+          "conclusion": "success",
+          "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46385313491/job/141734048791",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve repository source bytes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv sync --extra test --extra documents",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python -m pytest -q --junitxml=test-results.xml",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python scripts/build_packages.py",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install wheels separately",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "tests (ubuntu-24.04)",
+          "conclusion": "success",
+          "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46385313491/job/141734049107",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve repository source bytes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv sync --extra test --extra documents",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python -m pytest -q --junitxml=test-results.xml",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python scripts/build_packages.py",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install wheels separately",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "tests (windows-2022)",
+          "conclusion": "success",
+          "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46385313491/job/141734049164",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve repository source bytes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv sync --extra test --extra documents",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python -m pytest -q --junitxml=test-results.xml",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run uv run python scripts/build_packages.py",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install wheels separately",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run astral-sh/setup-uv@v6",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ],
+      "checkout_identity": {
+        "actual_checkout": "1bef02ac20585ba07720d7405afceca7a7f93ab1",
+        "checkout_tree": "fdc3864806d008cfbb1e01b014d6dc449f1ed63c",
+        "code_head": "ce620d1f117e8d17adb98dfb2775e2e7d4b51a52",
+        "head_tree": "fdc3864806d008cfbb1e01b014d6dc449f1ed63c",
+        "equal_tree": true,
+        "parents": [
+          "d8894d429ebe0915e377513a637b5dfc0fc7ea1a",
+          "ce620d1f117e8d17adb98dfb2775e2e7d4b51a52"
+        ],
+        "platform_checkouts": [
+          {
+            "command": "tests (macos-15)\tRun actions/checkout@v4\t2026-11-30T08:53:08.9021920Z [command]/opt/homebrew/bin/git log -1 --format=%H",
+            "result": "tests (macos-15)\tRun actions/checkout@v4\t2026-11-30T08:53:08.9091520Z 1bef02ac20585ba07720d7405afceca7a7f93ab1"
+          },
+          {
+            "command": "tests (ubuntu-24.04)\tRun actions/checkout@v4\t2026-11-30T08:51:53.0995624Z [command]/usr/bin/git log -1 --format=%H",
+            "result": "tests (ubuntu-24.04)\tRun actions/checkout@v4\t2026-11-30T08:51:53.1015139Z 1bef02ac20585ba07720d7405afceca7a7f93ab1"
+          },
+          {
+            "command": "tests (windows-2022)\tRun actions/checkout@v4\t2026-11-30T08:51:55.1910231Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+            "result": "tests (windows-2022)\tRun actions/checkout@v4\t2026-11-30T08:51:55.2187223Z 1bef02ac20585ba07720d7405afceca7a7f93ab1"
+          }
+        ]
+      }
+    }
+  ],
+  "final_review_locator": "Final independent PR opinion is recorded separately in the PR; execution index does not self-bind that opinion."
+}
