@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from bisect import bisect_left
 
 MIB=1024*1024
 TEXT_LIMIT=8*MIB
@@ -15,6 +16,32 @@ def encode(value):
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
+
+
+def _exclusive_masters(cells):
+    """Sweep declared rectangles in O(n log n), never expand the table grid."""
+    masters=[cell for cell in cells if not cell.get('merged_into')]
+    columns=sorted({cell['column'] for cell in masters})
+    size=1
+    while size<len(columns):size*=2
+    tree=[0]*(2*size);events=[]
+    for cell in masters:
+        column=bisect_left(columns,cell['column'])
+        end=cell['column']+cell['column_span']
+        events.extend(((cell['row'],1,column,end),
+                       (cell['row']+cell['row_span'],0,column,end)))
+    # Removal precedes insertion at exclusive row boundaries.
+    for _,adding,column,end in sorted(events):
+        if adding:
+            left=size;right=size+bisect_left(columns,end);maximum=0
+            while left<right:
+                if left&1:maximum=max(maximum,tree[left]);left+=1
+                if right&1:right-=1;maximum=max(maximum,tree[right])
+                left//=2;right//=2
+            if maximum>columns[column]:raise ValueError('表格独立主格的合并范围重叠')
+        index=size+column;tree[index]=end if adding else 0
+        while index>1:
+            index//=2;tree[index]=max(tree[2*index],tree[2*index+1])
 
 
 class Builder:
@@ -54,6 +81,10 @@ def validate(value):
         raise ValueError('Office无可用支持文字且存在未支持对象；不能标为空内容成功')
     def location(loc):
         if not isinstance(loc,dict):raise ValueError('定位须为对象')
+        if 'source_paths' in loc:
+            paths=loc['source_paths']
+            if not isinstance(paths,list) or not paths or any(not isinstance(path,str) or not path for path in paths) or paths[0]!=loc.get('path'):
+                raise ValueError('合并单元格来源路径无效')
         if 'start' in loc or 'end' in loc:
             if type(loc.get('start')) is not int or type(loc.get('end')) is not int or not 0<=loc['start']<loc['end']<=len(text):raise ValueError('定位超出规范文本')
         if 'page' in loc and (type(loc['page']) is not int or not 1<=loc['page']<=200):raise ValueError('页码无效')
@@ -93,6 +124,7 @@ def validate(value):
                 master=by_coordinate.get((marker['row'],marker['column']))
                 if master is None or master.get('merged_into'):raise ValueError('合并续格缺少独立主格')
                 if not (master['row']<=cell['row']<master['row']+master['row_span'] and master['column']<=cell['column']<master['column']+master['column_span']):raise ValueError('合并主格未覆盖续格坐标')
+        _exclusive_masters(cells)
     if len(encode(value))>RESULT_LIMIT:raise ValueError('完整处理结果超过16MiB')
     return value
 
@@ -144,8 +176,9 @@ def hit_context(result,point):
             loc=cell['location'];specificity=-1
             if loc.get('start',-1)<=point<loc.get('end',-1):specificity=0
             elif 'path' in loc:
-                prefix=loc['path']+'/'
-                if any(part.get('part')==loc.get('part') and part.get('path','').startswith(prefix) for part in locations):specificity=len(prefix)
+                for source_path in loc.get('source_paths',[loc['path']]):
+                    prefix=source_path+'/'
+                    if any(part.get('part')==loc.get('part') and part.get('path','').startswith(prefix) for part in locations):specificity=max(specificity,len(prefix))
             if specificity>=0:matches.append((specificity,table,cell))
     if not matches:return None,None,2000
     _,table,cell=max(matches,key=lambda item:item[0])

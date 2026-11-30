@@ -31,6 +31,24 @@ class Snapshots:
         CREATE TABLE IF NOT EXISTS document_processing_config(singleton INTEGER PRIMARY KEY CHECK(singleton=1),revision INTEGER NOT NULL,payload TEXT NOT NULL);
         INSERT OR IGNORE INTO document_processing_config VALUES(1,0,'{}');
         ''')
+        # A document rowid can be reused after maintenance recovery. Bind the
+        # lifetime of its metadata to the row, including orphan metadata left
+        # by older versions. Immutable published blobs are retained separately.
+        with db.connect() as c:
+            c.executescript('''
+                CREATE INDEX IF NOT EXISTS document_captures_document ON document_captures(document_pk);
+                CREATE INDEX IF NOT EXISTS document_attempts_capture ON document_processing_attempts(capture_id);
+            ''')
+            for event, row in (('DELETE', 'OLD'), ('INSERT', 'NEW')):
+                c.executescript(f'''CREATE TRIGGER IF NOT EXISTS document_snapshot_on_{event.lower()}
+                AFTER {event} ON documents BEGIN
+                    DELETE FROM document_processing_attempts WHERE capture_id IN
+                        (SELECT id FROM document_captures WHERE document_pk={row}.pk);
+                    DELETE FROM document_capture_authorizations WHERE capture_id IN
+                        (SELECT id FROM document_captures WHERE document_pk={row}.pk);
+                    DELETE FROM document_captures WHERE document_pk={row}.pk;
+                    DELETE FROM document_snapshot_state WHERE document_pk={row}.pk;
+                END;''')
         # Establish stable archive identity before any body-admission lock.
         # A database filename can later be reused by a different archive.
         from .references import material
@@ -428,12 +446,14 @@ class Snapshots:
     def detail(self,c,pk):
         state=c.execute('SELECT * FROM document_snapshot_state WHERE document_pk=?',(pk,)).fetchone()
         if state is None:return {}
-        doc=c.execute('SELECT version FROM documents WHERE pk=?',(pk,)).fetchone()
+        doc=c.execute('SELECT version,sha256 FROM documents WHERE pk=?',(pk,)).fetchone()
         attempt=c.execute('SELECT * FROM document_processing_attempts WHERE id=?',(state['latest_attempt'],)).fetchone()
         capture=c.execute('SELECT * FROM document_captures WHERE id=?',(state['current_capture'],)).fetchone()
         published=None
         if state['published_capture']:
             saved=c.execute('SELECT * FROM document_captures WHERE id=?',(state['published_capture'],)).fetchone()
+            if saved is None or saved['document_pk']!=pk or saved['raw_sha256']!=doc['sha256']:
+                raise ValueError('文档与已发布捕获原件绑定不匹配')
             published={'capture_id':saved['id'],'sha256':saved['raw_sha256'],'raw_bytes':saved['raw_bytes'],'version':doc['version'],'processing_version':state['processing_version'],'result_sha256':state['result_sha256'],'status':state['published_status']}
         latest=None if attempt is None else {'attempt_id':attempt['id'],'capture_id':attempt['capture_id'],'config_revision':attempt['config_revision'],'status':attempt['state'],'error':attempt['error'],'created_at':attempt['created_at'],'finished_at':attempt['finished_at']}
         retry=None
@@ -470,9 +490,18 @@ class Snapshots:
         if len(raw)>RESULT_LIMIT or sha(raw)!=digest:raise ValueError('处理结果快照摘要损坏')
         value=json.loads(raw);validate(value);return value
     def result(self,c,pk):
-        row=c.execute('SELECT s.*,x.raw_sha256,x.raw_bytes,x.format FROM document_snapshot_state s JOIN document_captures x ON x.id=s.published_capture WHERE s.document_pk=?',(pk,)).fetchone()
+        row=c.execute('''SELECT s.*,x.raw_sha256,x.raw_bytes,x.format,
+            x.document_pk AS capture_document_pk,d.sha256 AS document_sha256,
+            d.text_sha256 AS document_text_sha256
+            FROM document_snapshot_state s JOIN document_captures x ON x.id=s.published_capture
+            JOIN documents d ON d.pk=s.document_pk WHERE s.document_pk=?''',(pk,)).fetchone()
         if row is None:return None,None
-        return dict(row),self.load_result(row['result_sha256'])
+        if row['capture_document_pk']!=pk or row['raw_sha256']!=row['document_sha256']:
+            raise ValueError('文档与已发布捕获原件绑定不匹配')
+        result=self.load_result(row['result_sha256'])
+        if result['raw_sha256']!=row['raw_sha256'] or result['text_sha256']!=row['document_text_sha256'] or result['format']!=row['format']:
+            raise ValueError('文档与已发布处理结果绑定不匹配')
+        return dict(row),result
     def original(self,c,pk):
         state,result=self.result(c,pk)
         if state is None:raise ValueError('legacy_original_not_captured: 未保存原字节，不能由文本伪造原件')

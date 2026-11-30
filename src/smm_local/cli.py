@@ -137,9 +137,11 @@ def main() -> None:
     documents = sub.add_parser('documents', help='项目文档采集、独立同步选择及联合检索；路径来源需明确refresh', description='本机明确采集 .md/.markdown/.txt/.docx/.xlsx/.pdf；创建端需安装[documents]依赖。PDF文字优先，OCR先用processing-configure及processing-status --check准备本地组件。源正文不改写。项目文档同步默认关闭，以sync-policy独立允许；默认联合检索，--local仅本机。保存来源后明确refresh。')
     document_actions = documents.add_subparsers(dest='document_action', required=True)
     configuration_arguments(document_actions)
-    doc_retry=document_actions.add_parser('reprocess',help='只重处理files给出的合法保存原件，不重开源路径')
-    for flag in ('document-id','capture-id','expected-attempt-id'):doc_retry.add_argument('--'+flag,required=True)
-    for flag in ('expected-version','expected-processing-version'):doc_retry.add_argument('--'+flag,type=int,required=True)
+    doc_retry=document_actions.add_parser('reprocess',help='只重处理files给出的合法保存原件，不重开源路径',description='参数取 smm documents files 同一项的 id 与 retry_target；值过期时重新查看该项。只处理保存原件，不重新打开源路径。')
+    for flag in ('document-id','capture-id','expected-attempt-id'):
+        doc_retry.add_argument('--'+flag,required=True,help='取 smm documents files 同一项的 '+('id' if flag=='document-id' else 'retry_target.'+('expected_attempt_id' if flag=='expected-attempt-id' else 'capture_id')))
+    for flag in ('expected-version','expected-processing-version'):
+        doc_retry.add_argument('--'+flag,type=int,required=True,help='取 smm documents files 同一项的 retry_target.'+flag.replace('-','_'))
     for action in ['add','set']:
         doc = document_actions.add_parser(action, help='添加来源（pending）' if action=='add' else '完整替换配置并使旧来源资格失效', description='来源项目ID用 smm projects 取得，无项目时先 smm project create 名称。名单可重复，省略即空名单；省略--no-recursive即递归。保存只为pending，随后运行 smm documents refresh。')
         doc.add_argument('path' if action=='add' else 'source_id',help='服务器所在本机的可读绝对文件/目录路径（非链接）' if action=='add' else 'smm documents sources 返回的来源id；不能改变根路径')

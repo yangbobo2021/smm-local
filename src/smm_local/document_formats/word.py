@@ -49,13 +49,30 @@ def parse(raw,raw_sha,profile):
             header=first(prop,'tblHeader') if prop is not None else None
             if header is not None and truth(attr(header,'val','true')):headers.append(ri)
             before=first(prop,'gridBefore') if prop is not None else None
-            col=int(attr(before,'val','0'))+1;current={}
+            col=int(attr(before,'val','0'))+1;current={};groups=[];horizontal=None
             for cell in children(row,'tc'):
                 pr=first(cell,'tcPr');span=first(pr,'gridSpan') if pr is not None else None
                 colspan=int(attr(span,'val','1'))
                 if colspan<1:raise ValueError('Word合并跨度无效')
                 vm=first(pr,'vMerge') if pr is not None else None
-                continuation=vm is not None and attr(vm,'val','continue')!='restart'
+                vertical=None if vm is None else attr(vm,'val','continue')
+                hm=first(pr,'hMerge') if pr is not None else None
+                mode=None if hm is None else attr(hm,'val','continue')
+                if mode not in {None,'restart','continue'}:raise ValueError('Word水平合并标记无效')
+                if mode=='continue':
+                    if horizontal is None:raise ValueError('Word水平合并缺少匹配主格')
+                    if vertical is not None:
+                        if horizontal['vertical'] not in (None,vertical):raise ValueError('Word水平合并的纵向属性冲突')
+                        horizontal['vertical']=vertical
+                    horizontal['span']+=colspan;horizontal['cells'].append((cell,col))
+                else:
+                    group={'column':col,'span':colspan,'vertical':vertical,'cells':[(cell,col)]}
+                    groups.append(group);horizontal=group if mode=='restart' else None
+                col+=colspan
+            width=max(width,col-1)
+            for group in groups:
+                col=group['column'];colspan=group['span'];vertical=group['vertical']
+                continuation=vertical is not None and vertical!='restart'
                 if continuation:
                     anchor=previous.get(col)
                     if anchor is None or anchor['column_span']!=colspan:raise ValueError('Word纵向合并缺少匹配主格')
@@ -63,13 +80,14 @@ def parse(raw,raw_sha,profile):
                     for c in range(col,col+colspan):current[c]=anchor
                 else:
                     location={'part':part,'path':path+'/row['+str(ri)+']/cell['+str(col)+']'}
-                    text=walk(cell,part,location['path'])
+                    paths=[path+'/row['+str(ri)+']/cell['+str(column)+']' for _,column in group['cells']]
+                    if len(paths)>1:location['source_paths']=paths
+                    text='\n'.join(value for (cell,_),source_path in zip(group['cells'],paths) if (value:=walk(cell,part,source_path)))
                     value={'row':ri,'column':col,'text':text,'type':'string','row_span':1,'column_span':colspan,'location':location}
                     data.append(value)
-                    if vm is not None:
+                    if vertical is not None:
                         for c in range(col,col+colspan):current[c]=value
-                col+=colspan
-            width=max(width,col-1);previous=current
+            previous=current
         value=builder.table({'part':part,'path':path},len(rows),width,header_rows=headers)
         value['cells']=data
     walk(first(root,'body'),package.main,'body')

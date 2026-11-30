@@ -1,0 +1,39 @@
+name: Document formats incremental regression
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+jobs:
+  repair:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: '3.14'
+      - run: uv sync --frozen --extra test --extra documents
+      - name: Run only affected source paths
+        run: |
+          mkdir -p .acceptance-local/008-incremental
+          uv run --frozen --no-sync python scripts/acceptance/document_formats_incremental.py --output .acceptance-local/008-incremental/evidence > .acceptance-local/008-incremental/stdout.log 2> .acceptance-local/008-incremental/stderr.log
+      - name: Retain synthetic inputs and complete observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: document-incremental-${{ runner.os }}
+          path: .acceptance-local/008-incremental
+          if-no-files-found: error
+          retention-days: 30
