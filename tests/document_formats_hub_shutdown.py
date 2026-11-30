@@ -46,6 +46,13 @@ def run_case(state, held_peer, label):
     from document_helpers import observe
     from test_document_formats_retry import keep
     state.mkdir(mode=0o700)
+    if sys.platform == 'win32':
+        # Initialize only this case's new state through the real service policy,
+        # before creating keys, tokens, or the archive. Never relax that policy.
+        from smm_hub.hub_os import Service
+        service = Service(state)
+        service.preflight()
+        service.protect_state()
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,'SMM owned shutdown test')])
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -107,7 +114,7 @@ def run_case(state, held_peer, label):
                     except subprocess.TimeoutExpired:child.kill();record['final_exit_code']=child.wait(timeout=5)
             write(state/'observation.json',record)
             stdout.flush();stderr.flush()
-            for name in ['ready.json','stopped.json','observation.json','server.stdout','server.stderr','tls.pem','hub.json']:
+            for name in ['ready.json','stop.json','stopped.json','observation.json','server.stdout','server.stderr','tls.pem','hub.json']:
                 path=state/name
                 if path.exists():keep(prefix+'/'+name,path.read_bytes())
     assert record['final_exit_code']==0 and not record.get('forced_owned_cleanup')

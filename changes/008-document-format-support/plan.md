@@ -893,3 +893,11 @@ v30对每个场景绑定当前受版本控制的全部产品src，并沿所选�
 新增实现/匹配位置：`tests/document_formats_hub_shutdown.py`、`tests/test_document_formats_hub_shutdown.py`、`tests/test_document_formats_scm_stop_retry.py`，以及原浏览器校准与共享carrier；同时保留未改的原始红/绿测试来源。停止控制文件在原keep清单遗漏的限制照实保留，后续按真实源路径与SHA逐字保全红3份、绿及原回归8份、最终36校准4份stop.json，独立审计与原文件核对，绝不回写正式target或伪称原附件已包含。
 
 构建两发布包并逐字核包内实际修复；提交冻结后执行36项各平台校准和完整Windows SCM/macOS launchd/Linux systemd H1–H5、同页重启与全部清理回执。根据实际叶子/输入和平台边界评估其他已完成回归适用性，保存真实HEAD，不改名旧runtime。恢复完整83条目/80TC/145检查的来源匹配与独审，补齐当前用例、SC12两聚合、R008判定和干净上下文PR审查，再更新PR；不自动合并。
+
+### Windows 停机源组件的测试身份补正
+
+0c74真实Windows SCM任务在业务前36项校准中，34项通过，两项新增TLS停机组件在alpha就绪前退出；原server.stderr首先明确拒绝手写测试根的所有者，后续DACL检查尚未到，未取得实际owner SID，不能据此宣称具体ACL错误。夹具手工mkdir并写完整hub.json后直接调用Hub.server，遗漏现有Hub.setup的Service.preflight/protect_state。保留该次真实失败、完整原件和独审，不计产品红灯，不授H1–H5。
+
+只修测试准备：在Windows管理员为本用例新建的独立state中先调用现有Service.preflight/protect_state，再写证书、凭据和数据库；不修改产品ACL、所有者校验、服务身份或计时。Windows普通账户C1不具备这项受管服务准备权限，明确将这两个组件节点记为不适用并保留skip理由；不能算它们已通过。SCM管理员校准仍必须实际完成相同两节点、两独立Hub目标、保留/关闭池连接对照及全部36项且零skip，最终逐项聚合须核同产品与同测试源原件，不以C1 skip或外job绿色代替。Mac/Linux继续执行这两节点。所有H1–H5真实原生业务义务不变。
+
+后续TLS采证清单补入实际stop.json，原正式红/绿及旧校准附件遗漏的历史与后补独立保存记录均保留，不回写旧target。根控制器一次忘设已有Chromium目录造成15通过/21skip，carrier按原规则拒绝ready；只补执行环境后，新目录36项实际通过且来源前后不变。这两次仅是源Mac方法调试，Windows权限修订必须以新提交实际SCM校准及完整业务结果独立复验，不由本机通过推定。

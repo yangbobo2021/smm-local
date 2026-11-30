@@ -72,5 +72,47 @@
     "Restore complete83-entry/80TC/145-check matching and current evidence judgments",
     "Final SC12 aggregates, independent R008 and clean-context PR review"
   ],
-  "do_not_merge": true
+  "do_not_merge": true,
+  "windows_fixture_followup": {
+    "actual_failed_ci": {
+      "run": 46329187816,
+      "head": "0c74dc86a3500dc21c5cbb94b4307e544abd3822",
+      "artifact": 15337447427,
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46329187816",
+      "reached": "36 calibration items: 34 passed; both source TLS controls failed before Hub readiness; H1-H5 never entered",
+      "first_error": "ValueError: Hub data-root owner does not satisfy existing managed-service isolation policy",
+      "evidence_limit": "The owner check rejected first. No actual owner SID was captured and subsequent DACL checks were not reached. Not a product shutdown red."
+    },
+    "test_fixture_repair": "Use existing Service.preflight/protect_state on only each new administrator-owned Windows test root before keys/token/archive. No product permission or timer changes. Windows standard-account C1 explicitly marks these two administrator-only service controls inapplicable; only actual same-source SCM administrator calibration with all36 and zero skips can supply those controls. All H1-H5 still required.",
+    "new_raw_capture": "Subsequent source TLS packets now include actual stop.json; previous formal targets and omission history retained.",
+    "local_debug": {
+      "status": "ready_for_actual_CI_only",
+      "platform": "macOS source controller",
+      "passed": 36,
+      "skipped": 0,
+      "seconds": 119.0,
+      "source_bindings": 432,
+      "source_before_after_equal": true,
+      "raw_files": 1074,
+      "raw_bytes": 108072973,
+      "actual_stop_controls": 4,
+      "limitation": "macOS did not execute Windows setup/ACL branch. No Windows, SCM, H, platform or R008 grant."
+    },
+    "retained_controller_preparation_failure": "First local invocation omitted prepared Chromium environment:15passed21skipped; unchanged carrier correctly rejected ready. Fresh v2 adds only existing environment and keeps identical source/expectations.",
+    "independent_reports": {
+      "scm-0c74-custody-review-v1.json": {
+        "sha256": "823b317ec61349c17e4bd4caaf4ba0166ca529995821f820630a46be1466f2ae"
+      },
+      "scm-0c74-failure-forensic-review-v1.json": {
+        "sha256": "0f4c3d7f084e877e92364b80eebf7b51ad62440bf07fc583f7526c4e9b9b8fd0"
+      },
+      "windows-tls-fixture-candidate-review-v1.json": {
+        "sha256": "aa3ca1b5820b1ef4cf838f81faf5b0bbf407b5979b8c170a96396d5e0415e093"
+      },
+      "windows-tls-fixture-candidate-review-v1.audit.json": {
+        "sha256": "1fa8cfeeaa2a595fed9ad22f0199b053d902ce4fac4505036baf010206f1944d"
+      }
+    },
+    "final_status": "Implementation/test candidate valid; actual new Windows SCM/native36/H still pending. PR remains unmerged."
+  }
 }

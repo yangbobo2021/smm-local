@@ -1869,7 +1869,7 @@
 
 ### SC12/platform-matrix
 
-操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。 H3三平台必须在同一已认证Hub浏览器页/context跨实际服务停止/启动，允许原凭据输入按生产行为清空FileList；用window标记、同一输入节点和后续change事件确认无重选；前后分别发生该同页的认证search/read/original成功，无reload、goto重建页、重新选择凭据或借另一页请求充数。前置校准须在真实生产Hub页面认证后FileList为空时成功，再次选择后重新清空仍应拒绝；保留reload/reselect/替身页及真实replay的stdio/Local浏览器驱动控制。 共享36项源校准先在每个实际OS执行：真实Hub.server的两独立档案以已完成的HTTPS池连接保留/关闭对照验证原CLI25秒停止预算，清理方法直接走真实父类清空PID后的失败重试状态；只有完整登记可继承，未知/拒读失效，不能采样维护者自身，原8秒后代观察不变，失败保存与重试文件名分开。短ASCII证据目录仍保完整case标识/预期，不能降低授权或业务断言。校准不能代替真实服务同页重启、每份原文/全表/原件和最终账户/ACL/seclogon恢复回执。
+操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。 H3三平台必须在同一已认证Hub浏览器页/context跨实际服务停止/启动，允许原凭据输入按生产行为清空FileList；用window标记、同一输入节点和后续change事件确认无重选；前后分别发生该同页的认证search/read/original成功，无reload、goto重建页、重新选择凭据或借另一页请求充数。前置校准须在真实生产Hub页面认证后FileList为空时成功，再次选择后重新清空仍应拒绝；保留reload/reselect/替身页及真实replay的stdio/Local浏览器驱动控制。 共享36项源校准先在每个实际OS执行：真实Hub.server的两独立档案以已完成的HTTPS池连接保留/关闭对照验证原CLI25秒停止预算，清理方法直接走真实父类清空PID后的失败重试状态；只有完整登记可继承，未知/拒读失效，不能采样维护者自身，原8秒后代观察不变，失败保存与重试文件名分开。短ASCII证据目录仍保完整case标识/预期，不能降低授权或业务断言。校准不能代替真实服务同页重启、每份原文/全表/原件和最终账户/ACL/seclogon恢复回执。 Windows受管Hub源TLS两节点只由管理员初始化独立测试根并实际执行；普通账户C1的明确角色skip不算通过，须核SCM同测试源36项零skip原件，所有H1–H5仍单独满足。
 
 预期与完整观察：[SC12/platform-matrix] C1与E1三OS、H三类真实原生服务、X1六个方向均取得本版实际完整结果与独立复审，身份/入口/逐份材料/重启/清理符合SPEC矩阵。 重启后无需重新选择凭据这一行为由真实同页前后业务原件证明，单纯旧ref可用或新页重选认证不代替本项。
 
