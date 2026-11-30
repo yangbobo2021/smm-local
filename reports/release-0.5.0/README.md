@@ -31,6 +31,12 @@
 
 发行专用三平台CI只覆盖本次包传递、独立安装/启动、CLI/stdio实际对话原文和两端文本项目文档路径；不替代上面保留的格式/OCR、资源、服务身份或完整平台验收。可复跑脚本为 [包/Skill逐字检查](../../scripts/inspect_release_artifacts.py) 和 [独立安装烟测](../../scripts/verify_release_packages.py)。它们读取本checkout版本，不硬编码未来版本号。
 
-本机预检已通过：Python3.14.2，2项上传接口/旧版提示回归通过；两wheel分别独立安装，21条CLI/元数据命令（包含显式隔离UTF8中文往返控制）及真实stdio MCP、Local/Hub项目文本检索与逐字读取成功。[包内完整成员及摘要](build-artifacts.json)、[安装烟测](smoke-result.json)、[业务源码复用依据](source-qualification.json)已保留。三平台发布专用CI及最终审查仍待补入本次发行PR。发行后注册表/公开附件验证写入GitHub Release，不回写历史测试事实。
+本机预检已通过：Python3.14.2，2项上传接口/旧版提示回归通过；两wheel分别独立安装，21条CLI/元数据命令（包含显式隔离UTF8中文往返控制）及真实stdio MCP、Local/Hub项目文本检索与逐字读取成功。[包内完整成员及摘要](build-artifacts.json)、[安装烟测](smoke-result.json)、[业务源码复用依据](source-qualification.json)已保留。修订后三平台发布专用CI通过，最终独立意见在发行PR封存。发行后注册表/公开附件验证写入GitHub Release，不回写历史测试事实。
 
-首轮发布专用CI [46408297635](https://github.com/yangbobo2021/smm-local/actions/runs/46408297635) 中构建、macOS、Linux成功，Windows包检查成功后，隔离Python的中文帮助输出因cp1252失败，后续Windows业务未到达。原失败日志/其他平台结果保留；检查入口改为显式 `-I -X utf8`、UTF8解码和文件编码，MCP子进程同样固定UTF8，并加实际中文往返控制。不改产品或预期，不声称验证Windows默认cp1252管道；修订后的三平台发行验证仍待实际结果。
+首轮发布专用CI [46408297635](https://github.com/yangbobo2021/smm-local/actions/runs/46408297635) 中构建、macOS、Linux成功，Windows包检查成功后，隔离Python的中文帮助输出因cp1252失败，后续Windows业务未到达。原失败日志/其他平台结果保留；检查入口改为显式 `-I -X utf8`、UTF8解码和文件编码，MCP子进程同样固定UTF8，并加实际中文往返控制。不改产品或预期，不声称验证Windows默认cp1252管道；原当时状态保留，修订后的最终结果见下节。
+
+## 三平台发行验证结果
+
+[run46408993168](https://github.com/yangbobo2021/smm-local/actions/runs/46408993168) 实际代码499326a：构建、macOS15、Ubuntu24.04、Windows Server2022全部成功；publish显式跳过，未使用发布身份。三平台各21条命令、真实stdio MCP及两端文本项目检索/原文成功，均执行了显式隔离UTF8中文往返控制。两个官方wheel与各平台检查结果的SHA一致；五份原ZIP外SHA/CRC及成员已核。[公开CI索引](ci-validation.json)保留真实版本、ID、SHA、检查项与范围；完整原件在本任务发行证据目录，不把仅job成功当完整业务证明。
+
+此后的补交只更新发行记录；产品、Skill、检查脚本、workflow及锁定依赖与上述实测版本逐字一致，不因记录提交重跑业务。实际合并/标签及注册表和附件验证以GitHub Release最终记录为准。

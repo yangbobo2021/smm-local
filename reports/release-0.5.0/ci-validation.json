@@ -1,0 +1,186 @@
+{
+  "run_id": 46408993168,
+  "head_sha": "499326af2ac81768997a4994fe7887f2f82289c8",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46408993168",
+  "artifacts": [
+    {
+      "name": "release-validation-windows-2022",
+      "artifact_id": 15374057274,
+      "zip_sha256": "14d0deb87921f4807714fb0920eb99abde2be1c48562304e9a7a793fb4db39f0",
+      "bytes": 6689,
+      "members": {
+        "artifact-inspection.json": "0face41ac6c20eb83fec196788eb0986ee7547b8b68d48e70fde31f2f7d426cf",
+        "release-smoke.json": "bfc132f03bb6292671245a288fa47341c20ca01c24130e776d04c01ad273c1bf"
+      }
+    },
+    {
+      "name": "smm-hub",
+      "artifact_id": 15373977110,
+      "zip_sha256": "23cb2b5a20132ab3cb66af6c542ab1eab3f8e6a060730080c581754d32766a36",
+      "bytes": 206097,
+      "members": {
+        "smm_hub-0.5.0-py3-none-any.whl": "54a9a3e13ab53218a01402d0e1f5e125b50dfbcbb2cdb4ed3a3a37dc50130bee"
+      }
+    },
+    {
+      "name": "smm-local",
+      "artifact_id": 15373817362,
+      "zip_sha256": "1302760c9b4377497abdfc27e2125c293620c9f520949dea68ff4be54b08286f",
+      "bytes": 215677,
+      "members": {
+        "smm_local-0.5.0-py3-none-any.whl": "e1e7de9bee2eb95ad0f53d28d5da62767ba610d3b1ba56ee36ec531e6a2f1bcd"
+      }
+    },
+    {
+      "name": "release-validation-ubuntu-24.04",
+      "artifact_id": 15373587709,
+      "zip_sha256": "a42efa6f84033a33eb8092d754ac4aa52f971cba5bed563574e2c9b255982386",
+      "bytes": 6621,
+      "members": {
+        "artifact-inspection.json": "f0ec1a328509ffc0f0de5925c90b4a7f5482586cb5afd5fcfde8a697975d7973",
+        "release-smoke.json": "bd2aadcd92438a55cb084ba1b207a9c7a6ade5433429057e47f96be2264625a3"
+      }
+    },
+    {
+      "name": "release-validation-macos-15",
+      "artifact_id": 15373357614,
+      "zip_sha256": "6ec2df813452d1f84c90f9d60ebec4edebceb372d5ffea91a6ab9e101b244f3f",
+      "bytes": 6667,
+      "members": {
+        "artifact-inspection.json": "f0ec1a328509ffc0f0de5925c90b4a7f5482586cb5afd5fcfde8a697975d7973",
+        "release-smoke.json": "c2829e3d4ba6858e4837b2c9c46ac765af2a5566884c0c5e0a0ad5532ce49143"
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "verify (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "verify (macos-15)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "verify (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "scope": "Release transport, base wheel isolation/CLI/MCP and text project documents, under explicit UTF-8. Not a fresh complete format/service/minimum-Python matrix.",
+  "platforms": {
+    "release-validation-windows-2022": {
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.5.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.5.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      },
+      "commands": 21,
+      "smoke_sha256": "bfc132f03bb6292671245a288fa47341c20ca01c24130e776d04c01ad273c1bf",
+      "inspection_sha256": "0face41ac6c20eb83fec196788eb0986ee7547b8b68d48e70fde31f2f7d426cf",
+      "wheel_sha256": {
+        "smm_local": "e1e7de9bee2eb95ad0f53d28d5da62767ba610d3b1ba56ee36ec531e6a2f1bcd",
+        "smm_hub": "54a9a3e13ab53218a01402d0e1f5e125b50dfbcbb2cdb4ed3a3a37dc50130bee"
+      },
+      "skill_sha256": {
+        "smm-search": "88e9be8bb392e24cedac6067bb16c0d031085988c484d456b1fc7183e0e325fa",
+        "smm-source-adapter": "7daa5efa6a1147ffe9e973af47f27632a345b5718166909c9a75e49367f5e24a"
+      },
+      "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]"
+    },
+    "release-validation-macos-15": {
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.5.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.5.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      },
+      "commands": 21,
+      "smoke_sha256": "c2829e3d4ba6858e4837b2c9c46ac765af2a5566884c0c5e0a0ad5532ce49143",
+      "inspection_sha256": "f0ec1a328509ffc0f0de5925c90b4a7f5482586cb5afd5fcfde8a697975d7973",
+      "wheel_sha256": {
+        "smm_local": "e1e7de9bee2eb95ad0f53d28d5da62767ba610d3b1ba56ee36ec531e6a2f1bcd",
+        "smm_hub": "54a9a3e13ab53218a01402d0e1f5e125b50dfbcbb2cdb4ed3a3a37dc50130bee"
+      },
+      "skill_sha256": {
+        "smm-search": "f294812f256bf6ac6e4959b0c9d9263e33cb76ad885ffac9adc89718f03bfd07",
+        "smm-source-adapter": "8957d8cf0eee82750de4304901ca5654aadc05670c625363c6f81bad094d7d0d"
+      },
+      "python": "3.14.10 (main, Oct 25 2026, 17:12:00) [Clang 17.0.0 (clang-1700.6.4.2)]"
+    },
+    "release-validation-ubuntu-24.04": {
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.5.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.5.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      },
+      "commands": 21,
+      "smoke_sha256": "bd2aadcd92438a55cb084ba1b207a9c7a6ade5433429057e47f96be2264625a3",
+      "inspection_sha256": "f0ec1a328509ffc0f0de5925c90b4a7f5482586cb5afd5fcfde8a697975d7973",
+      "wheel_sha256": {
+        "smm_local": "e1e7de9bee2eb95ad0f53d28d5da62767ba610d3b1ba56ee36ec531e6a2f1bcd",
+        "smm_hub": "54a9a3e13ab53218a01402d0e1f5e125b50dfbcbb2cdb4ed3a3a37dc50130bee"
+      },
+      "skill_sha256": {
+        "smm-search": "f294812f256bf6ac6e4959b0c9d9263e33cb76ad885ffac9adc89718f03bfd07",
+        "smm-source-adapter": "8957d8cf0eee82750de4304901ca5654aadc05670c625363c6f81bad094d7d0d"
+      },
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]"
+    }
+  }
+}
