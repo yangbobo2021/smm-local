@@ -41,3 +41,5 @@
 - [网页接入状态](screenshots/configured.png)、[来源更新进度](screenshots/updated.png)、[准确作者类型与根/回复上下文](screenshots/context.png)。均为合成资料，固定毫秒测试值显示1970是夹具输入，不是伪造真实消息时间。
 
 CI当前结果及精确head见PR检查；快速Feishu契约覆盖Ubuntu24.04/macOS15/WindowsServer2022，和实际Win11、Ubuntu24.04授权要求分开判断。新旧提交的通过结果不混写。
+
+逐需求判定、用户影响和继续条件见[DELIVERY](DELIVERY.md)：整体意图与完整SPEC为blocked；统一项目不变量独立passed，但其原生登记受关联整场景缺口限制，未成功登记。均保留实际原件，不因此推翻已通过的分配检查。
