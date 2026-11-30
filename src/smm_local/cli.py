@@ -239,7 +239,18 @@ def main() -> None:
                 result = manager.context(args.reference, args.page_token, args.limit)
             elif action == "sync":
                 from .service import _request as local_request
-                result = local_request(ensure_service(db, sync_on_start=False), "/api/feishu/sync", method="POST", data={"source_id": args.source_id}, timeout=10)
+                from urllib.error import HTTPError
+                from .feishu_cli import FeishuError
+                try:
+                    result = local_request(ensure_service(db, sync_on_start=False), "/api/feishu/sync", method="POST", data={"source_id": args.source_id}, timeout=10)
+                except HTTPError as exc:
+                    try:
+                        error = json.load(exc)["error"]
+                        if not isinstance(error.get("code"), str) or not isinstance(error.get("message"), str):
+                            raise ValueError()
+                    except (ValueError, KeyError, TypeError, AttributeError):
+                        raise FeishuError("operation", "本机飞书服务拒绝更新，请查看同档案feishu status") from None
+                    raise FeishuError(error["code"], error["message"]) from None
             elif action == "stop":
                 result = manager.stop(args.task_id)
             else:

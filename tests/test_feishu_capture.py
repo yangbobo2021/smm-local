@@ -29,6 +29,10 @@ def hit(db, query):
 
 
 def test_account_directory_and_single_project(rig):
+    for chat, index in [('group-a',1),('group-a',2),('group-b',1)]:
+        raw=rig.state['chat'][chat][index]
+        text=json.loads(raw['body']['content'])['text']+' sharedanchorfixture'
+        raw['body']['content']=json.dumps({'text':text},ensure_ascii=False)
     ordinary = rig.db.create_project('飞书')
     initial = rig.configure(); pid = initial['project']['id']
     assert pid != ordinary['id']
@@ -52,9 +56,22 @@ def test_account_directory_and_single_project(rig):
             for field, upstream in [('sender','sender'),('create_time_ms','create_time'),('root_id','root_id'),('parent_id','parent_id'),('thread_id','thread_id')]:
                 want = int(row[upstream]) if upstream == 'create_time' else row.get(upstream)
                 assert saved['feishu'][field] == want
+    same_anchor = search_archive(rig.db,'sharedanchorfixture',local=True,limit=50)
+    actual_matches = {m['feishu']['message_id'] for h in same_anchor['results'] for m in h['matched_messages']}
+    assert actual_matches == {'a-1','a-2','b-1'}
     again = rig.configure()
     assert again['project']['id'] == pid
     assert len(again['sources']) == 3
+    old_sources = {s['id'] for s in again['sources']}
+    rig.state['user'] = 'another-user'
+    changed = rig.configure()
+    assert changed['project']['id'] == pid
+    assert all(s['status']=='account_changed' for s in changed['sources'])
+    new_source = rig.choose('human-dm')[0]
+    assert new_source['id'] not in old_sources
+    assert rig.sync(new_source['id'])['status']=='complete'
+    assert rig.db.read(new_source['conversation_id'])['project_id']==pid
+    assert len(rig.manager.status()['sources'])==4
     assert all(c[1:] != ['auth','login'] for c in rig.calls)
 
 

@@ -188,6 +188,7 @@ class Feishu:
                 task["sources"] = json.loads(task["sources"])
         account = {k: config[k] for k in ("account_key", "app_id", "user_id", "user_name", "profile", "brand", "auth_state", "cli_version")} if config else None
         result = {"configured": bool(config), "project": self.project(), "account": account,
+                  "archive_path": str(self.db.db_path.resolve()),
                   "cli_reference": {k: config[k] for k in ("cli", "config_dir", "profile")} if config else None,
                   "sources": sources, "tasks": tasks, "update_mode": "manual", "archive_scope": "local"}
         if check:
@@ -491,6 +492,7 @@ class Feishu:
                             con.execute("BEGIN IMMEDIATE")
                             self._fence(con, task, source)
                             self._upsert(con, source, raw, task)
+                            con.execute("UPDATE feishu_sources SET last_success=? WHERE id=?", (utcnow(), source["id"]))
                             self._index(con, source)
                 else:
                     with self.db.connect() as con:

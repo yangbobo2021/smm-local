@@ -66,3 +66,19 @@ rig.manager.run_pending(once=True)
         assert read_archive(db,reference=reference)['messages'][0]['text']=='群聊橡树 原始约定 oakrootunique'
     finally:
         if child.poll() is None:child.kill();child.communicate(timeout=5)
+
+
+
+def test_cli_sync_preserves_service_error_reason(tmp_path):
+    from smm_local.service import stop_on_demand
+    db=Archive(tmp_path/'unconfigured.sqlite3');empty=tmp_path/'empty';empty.mkdir()
+    db.set_settings(codex_root=str(empty),claude_root=str(empty),sync_paused=True)
+    try:
+        result=subprocess.run([sys.executable,'-m','smm_local.cli','--db',str(db.db_path),'feishu','sync'],env={**os.environ,'PYTHONPATH':str(Path('src').resolve()),'PYTHONUTF8':'1'},capture_output=True,timeout=30)
+        assert result.returncode==1
+        error=json.loads(result.stderr.decode('utf-8'))['error']
+        assert error['code']=='unconfigured' and '请先接入飞书' in error['message']
+        assert 'HTTP Error' not in error['message']
+        assert result.stdout==b''
+    finally:
+        stop_on_demand(db)

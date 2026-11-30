@@ -124,7 +124,8 @@ def test_remove_during_page_cannot_publish_or_restore(tmp_path):
     assert rig.manager.status()['sources'][0]['active']==0
 
 
-def test_fresh_tokens_cannot_hide_repeated_history_pages(tmp_path):
+@pytest.mark.parametrize('failed_chat',['group-a','human-dm'])
+def test_fresh_tokens_cannot_hide_repeated_history_pages(tmp_path,failed_chat):
     rig=Rig(Archive(tmp_path/'loop.sqlite3'),tmp_path/'config');rig.configure();rig.choose('group-a','human-dm')
     original=rig.manager._client
     pages=[]
@@ -132,10 +133,10 @@ def test_fresh_tokens_cannot_hide_repeated_history_pages(tmp_path):
         client=original(config,cancelled)
         read=client.messages
         def messages(kind,container,token=None,upper_ms=None):
-            if kind=='chat' and container=='group-a':
+            if kind=='chat' and container==failed_chat:
                 pages.append(token)
                 assert len(pages)<5, 'unbounded repeated pages'
-                return {'items':rig.state['chat']['group-a'][:2],'has_more':True,'page_token':'fresh-'+str(len(pages))}
+                return {'items':rig.state['chat'][failed_chat][:2],'has_more':True,'page_token':'fresh-'+str(len(pages))}
             return read(kind,container,token,upper_ms)
         client.messages=messages
         return client
@@ -143,8 +144,18 @@ def test_fresh_tokens_cannot_hide_repeated_history_pages(tmp_path):
     task=rig.sync()
     states={s['chat_id']:s for s in rig.manager.status()['sources']}
     assert task['status']=='failed'
-    assert states['group-a']['status']=='failed' and 'pagination' in states['group-a']['error']
-    assert states['human-dm']['status']=='complete'
+    readable='human-dm' if failed_chat=='group-a' else 'group-a'
+    assert states[failed_chat]['status']=='failed' and 'pagination' in states[failed_chat]['error']
+    assert states[readable]['status']=='complete'
+    body=rig.db.read(states[readable]['conversation_id'])
+    assert {m['feishu']['message_id'] for m in body['messages']}==rig.expected(readable)
+    truth={m['message_id']:json.loads(m['body']['content'])['text'] for m in rig.state['chat'][readable]}
+    for tid in {m.get('thread_id') for m in rig.state['chat'][readable]}-{None}:
+        truth.update({m['message_id']:json.loads(m['body']['content'])['text'] for m in rig.state['thread'][tid]})
+    assert {m['feishu']['message_id']:m['text'] for m in body['messages']}==truth
+    with rig.db.connect() as con:
+        retained={m[0] for m in con.execute('SELECT message_id FROM feishu_message_metadata WHERE source=?',(states[failed_chat]['id'],))}
+    assert retained=={m['message_id'] for m in rig.state['chat'][failed_chat][:2]}
     assert len(pages)==2
 
 

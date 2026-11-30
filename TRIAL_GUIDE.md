@@ -401,6 +401,15 @@ Windows对应入口为`.feishu-preview\Scripts\python.exe`和`smm.exe`。以下`
 ### 在终端接入，网页选择会话
 
 1. 使用已部署的**官方飞书CLI 1.0.58**及其已授权的用户profile。该版本的安装方式见[官方CLI仓库](https://github.com/larksuite/cli)，运行所安装的原生`lark-cli --version`核对；不要用其他版本替代已验证版本。Windows引用其原生`lark-cli.exe`，不能填写cmd/bat包装脚本。用`lark-cli profile list`取得profile名称，`lark-cli --profile <名称> auth status --json`检查**用户**身份；不以机器人授权代替。需要的只读权限为`im:chat:read`、`im:message:readonly`、`im:message.group_msg:get_as_user`、`im:message.p2p_msg:get_as_user`及`offline_access`。缺权限/授权时按CLI管理员流程处理；不要把令牌或密码粘到SMM网页或Agent聊天。
+缺少授权时，先在终端设置所引用的配置目录：macOS/Linux使用`export LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`，Windows PowerShell使用`$env:LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`。在同一终端用官方原生CLI执行（不要求把令牌交给SMM）：
+
+```text
+lark-cli --profile <名称> auth login --scope "im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access"
+lark-cli --profile <名称> auth status --json
+```
+
+`im:chat:read`用于列目录，三个消息权限用于读取消息、群和人类单聊，`offline_access`供CLI正常刷新。应用需要由有权限的维护者配置这些只读权限并对当前用户可用；浏览器授权不能突破企业或会话的限制。原CLI尚未配置应用时按上述官方仓库的首次配置流程完成，再从`profile list`取得名称。Windows可把命令入口替换为原生exe绝对路径。
+
 2. 在运行SMM服务的同一系统账户下接入：
 
 ```text

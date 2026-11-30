@@ -49,6 +49,7 @@ def main():
                     page.locator('#query').fill('oakrootunique')
                     page.get_by_role('button',name='搜索',exact=True).click()
                     page.get_by_text('群聊橡树 原始约定 oakrootunique',exact=False).first.wait_for()
+                    page.locator('#results').get_by_text('sender-group-a [open_id]',exact=False).wait_for()
                     page.get_by_role('button',name='读取该来源原文',exact=True).first.click()
                     page.get_by_role('button',name='展开飞书上下文',exact=True).first.click()
                     page.get_by_text('独立回复一',exact=False).first.wait_for()

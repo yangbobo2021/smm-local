@@ -15,7 +15,7 @@ SCOPES = 'im:chat:read im:message:readonly im:message.group_msg:get_as_user im:m
 def message(mid, chat, text, created, *, thread=None, root=None, parent=None, kind='text'):
     value = {'message_id': mid, 'chat_id': chat, 'create_time': str(created), 'update_time': str(created),
              'msg_type': kind, 'deleted': False, 'updated': False,
-             'sender': {'id_type': 'open_id', 'sender_id': 'sender-'+chat, 'sender_type': 'user'},
+             'sender': {'id_type': 'open_id', 'id': 'sender-'+chat, 'sender_type': 'user'},
              'body': {'content': json.dumps({'text': text}, ensure_ascii=False)}}
     for key, field in [('thread_id', thread), ('root_id', root), ('parent_id', parent)]:
         if field: value[key] = field
