@@ -32,12 +32,14 @@ def main():
     run([uv,'pip','install','--python',python,str(hub)+'[documents]'],out,'install')
     code='''import sys,json,importlib.util,hashlib
 from pathlib import Path
+import pypdfium2,pypdfium2_raw
 import smm_hub._archive.document_formats.pdf_guard as guard
 import smm_hub._archive.document_formats.pdf_jbig2 as codec
 assert importlib.util.find_spec('smm_local') is None
 raw=Path(sys.argv[1]).read_bytes();report=guard.intermediate(raw,Path(sys.argv[2]))
 assert report['jbig2_decodes']==1
-print(json.dumps({'module':codec.__file__,'codec_sha256':hashlib.sha256(Path(codec.__file__).read_bytes()).hexdigest(),'source_sha256':hashlib.sha256(raw).hexdigest(),'report':report,'local_package_installed':False}))
+native={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(pypdfium2_raw.__file__).parent.iterdir() if 'pdfium' in p.name.lower() and p.suffix in {'.dll','.so','.dylib'}}
+print(json.dumps({'python':sys.version,'pdfium':str(pypdfium2.PDFIUM_INFO),'native_files':native,'module':codec.__file__,'codec_sha256':hashlib.sha256(Path(codec.__file__).read_bytes()).hexdigest(),'source_sha256':hashlib.sha256(raw).hexdigest(),'report':report,'local_package_installed':False}))
 '''
     run([python,'-I','-c',code,args.reference.resolve(),out/'installed-decoded.pdf'],out,'installed-guard')
     # The fresh environment is an execution fixture, not business evidence.

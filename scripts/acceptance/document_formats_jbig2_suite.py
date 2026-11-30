@@ -14,6 +14,7 @@ def main():
     if args.prepare_reference:
         from scripts.acceptance.document_formats_prepare import download
         value=download('https://raw.githubusercontent.com/pdfminer/pdfminer.six/'+REFERENCE_COMMIT+'/samples/contrib/pdf-with-jbig2.pdf',args.reference.resolve(),REFERENCE_SHA)
+        value['license']=download('https://raw.githubusercontent.com/pdfminer/pdfminer.six/'+REFERENCE_COMMIT+'/LICENSE',args.reference.resolve().with_suffix('.LICENSE'),'f01e5d699a33766b5caf4a5099f2856aba4f3f75ea1df05dc0572b34b4bea8f2')
         print(json.dumps(value));return 0
     raw=args.reference.read_bytes();assert hashlib.sha256(raw).hexdigest()==REFERENCE_SHA
     materials=json.loads(args.materials.read_text(encoding='utf-8-sig'))
