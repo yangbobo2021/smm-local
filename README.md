@@ -6,7 +6,7 @@
 
 你需要已登录的 Codex 或 Claude Code，以及首次安装时的网络连接。
 
-1. 从 [GitHub 最新正式版](https://github.com/yangbobo2021/smm-local/releases/latest) 下载 `smm-search-0.4.0.zip`，解压得到 `smm-search` 文件夹。也可以下载源码 ZIP，从 `skills/` 取出这个文件夹。
+1. 从 [GitHub 最新正式版](https://github.com/yangbobo2021/smm-local/releases/latest) 下载 `smm-search-0.5.0.zip`，解压得到 `smm-search` 文件夹。也可以下载源码 ZIP，从 `skills/` 取出这个文件夹。
 2. 将整个 `smm-search` 文件夹放到下表对应的位置。目录不存在时可自行创建。两个 Agent 都要使用时，各放一份。
 
    | Agent | 安装后应能看到的文件 |
@@ -30,11 +30,13 @@ npx skills add https://github.com/yangbobo2021/smm-local/tree/main/skills/smm-se
 
 日常可以直接对 Agent 说「查看 SMM 同步状态」「打开 SMM 状态页」「立即同步一次」「暂停自动同步」或「恢复自动同步」。暂停时仍可搜索已有记录，服务重启后也会记住暂停状态。
 
-## 本机文档检索（006，尚未发布）
+<a id="本机文档检索006尚未发布"></a>
+
+## 本机文档检索
 
 除对话外，可以明确纳入本机 Markdown 和 UTF-8 文本，在 Web 主导航“文档”页或 CLI 添加文件/目录、绑定本机项目，然后手动刷新。MCP 的 `list_document_sources`、`search_documents`、`read_document` 供 Agent 只读检索和读原文；包含 007 时，文档可按项目独立选择同步到 Hub；默认联合检索，`--local` 保留仅本机。两端网页都能新建项目并上传文档，文档始终在创建端管理。
 
-这项能力需要包含 006 的源码或独立构建包，快速开始中的 **0.4.0 正式包及首次安装器尚不支持**。先按[源码开发](#从源码开发)准备环境，或按[文档使用指南](TRIAL_GUIDE.md#本机文档检索006尚未发布)安装本次构建 wheel。Windows 使用环境下的 `Scripts\smm.exe`，macOS/Linux 使用 `bin/smm`。
+0.5.0 正式包及搜索 Skill 首次安装器已支持本机文档检索；已有安装先按[升级步骤](TRIAL_GUIDE.md#升级本机端)升级。按[文档使用指南](TRIAL_GUIDE.md#本机文档检索006尚未发布)创建项目、添加来源并刷新。Windows 使用环境下的 `Scripts\smm.exe`，macOS/Linux 使用 `bin/smm`。
 
 ```text
 smm project create "产品资料"
@@ -47,9 +49,11 @@ smm documents read --reference <搜索结果的reference>
 
 保存来源为 `pending`，只有明确刷新才读取文件；查询显示上次采集版本，修改后需再次刷新。内容变更或来源资格失效后旧引用会拒绝，需重新搜索；移除来源不会删除原文件，独占快照退出检索/读取。006/007 支持 `.md`、`.markdown`、`.txt`；Word、Excel、PDF 的创建端处理见下方 008，图片仍不支持。项目关联、排除、状态、范围读取与恢复步骤见[完整指南](TRIAL_GUIDE.md#本机文档检索006尚未发布)。
 
-### 项目文档库与 Hub 同步（007，尚未发布）
+<a id="项目文档库与-hub-同步007尚未发布"></a>
 
-需要同一次源码构建的 Local/Hub 独立包，**公开 0.4.0 和首次安装器不含本功能**。按[007 使用指南](TRIAL_GUIDE.md#项目文档库与-hub-同步007尚未发布)构建并安装到独立环境，不覆盖日常实例。
+### 项目文档库与 Hub 同步
+
+Local 和 Hub 均升级到 0.5.0 后，可在所在端新建项目、网页上传文件，或明确纳入本机路径。安装、管理和同步步骤见[使用指南](TRIAL_GUIDE.md#项目文档库与-hub-同步007尚未发布)。
 
 - 本机 Web「文档」可选择文件或拖入文档，保存到本机项目文档库；也可继续明确纳入本机目录并刷新。
 - Hub 维护者提供 HTTPS 地址及 `hub-token` 文件。浏览器直接打开 Hub 地址，选择凭据文件后，可新建 Hub 项目并上传、更新、移除文档。凭据只在该页内存，刷新后重新选择。
@@ -58,22 +62,26 @@ smm documents read --reference <搜索结果的reference>
 
 本机创建项目的文档只在本机管理，Hub 副本只读；Hub 创建项目只在 Hub 管理，本机只能搜索/读取。关联不改变创建端权限。同步、搜索和读取不会打开外部源文件。具体操作、离线状态、保护恢复及原文引用见[完整指南](TRIAL_GUIDE.md#项目文档库与-hub-同步007尚未发布)，当前验证状态见[007 验收入口](scripts/acceptance/README.md#007-项目文档库与hub同步)。
 
-## Word、Excel、PDF（008，开发中，尚未发布）
+<a id="wordexcelpdf008开发中尚未发布"></a>
 
-包含008的源码/构建包增加.docx、.xlsx和.pdf；公开0.4.0及首次安装器不含此功能。创建文档的那一端安装可选的[documents]依赖并负责解析，PDF优先直接读取文字/表格，需要时使用预先部署的本地Tesseract 5（简体中文/英文）。本机允许项目同步后，Hub直接使用同步的原件及处理结果建索引，不重新解析、OCR或调用模型；只接收结果的Hub无需处理依赖。
+## Word、Excel、PDF
 
-按[008使用指南](TRIAL_GUIDE.md#wordexcelpdf008开发中尚未发布)在独立环境安装同一次构建的wheel，配置所在端OCR并检查真实执行身份。状态、表格窗口、准确原件下载，以及失败后从最新保存候选重试的命令都有完整示例。网页检索后可读取提取文本、按命中或指定行列查看表格，并核对/下载采集原件；合法空白文档从项目资料列表下载。网页上传不是已可检索，需区分处理中、ready、partial、failed和空内容成功；引用绑定成套快照及资格，新版成功后重新检索取得新引用。
+0.5.0 支持 .docx、.xlsx 和 .pdf。创建文档的那一端安装可选的[documents]依赖并负责解析，PDF优先直接读取文字/表格，需要时使用预先部署的本地Tesseract 5（简体中文/英文）。本机允许项目同步后，Hub直接使用同步的原件及处理结果建索引，不重新解析、OCR或调用模型；只接收结果的Hub无需处理依赖。
+
+按[008使用指南](TRIAL_GUIDE.md#wordexcelpdf008开发中尚未发布)安装 0.5.0 的 documents 可选依赖，配置所在端OCR并检查真实执行身份。状态、表格窗口、准确原件下载，以及失败后从最新保存候选重试的命令都有完整示例。网页检索后可读取提取文本、按命中或指定行列查看表格，并核对/下载采集原件；合法空白文档从项目资料列表下载。网页上传不是已可检索，需区分处理中、ready、partial、failed和空内容成功；引用绑定成套快照及资格，新版成功后重新检索取得新引用。
 
 文档同步中断后，可以继续运行 `smm documents sync`，从已保存的原件和处理结果恢复；过期暂存会自动重新传输。无需重新刷新来源或修改项目同步选择，Hub 仍只接收结果并建索引。权限、规则或文档版本冲突会保留为错误，需先查看 `smm documents sync-status`。
 
-首版不支持图片、.doc/.xls、宏、公式重算或密码文件解密。Excel公式与文件中缓存值分别展示；PDF表格的强承诺范围为单页水平完整矩形网格、无跨行列合并。具体格式/覆盖边界及尚未完成的验收见[008规格](changes/008-document-format-support/spec.md)、[实施计划](changes/008-document-format-support/plan.md)和[脱敏证据目录](changes/008-document-format-support/evidence/)，不把普通CI成功当作完整平台交付结论。
+首版不支持图片、.doc/.xls、宏、公式重算或密码文件解密。Excel公式与文件中缓存值分别展示；PDF表格的强承诺范围为单页水平完整矩形网格、无跨行列合并。具体格式/覆盖边界及累计验收记录见[008规格](changes/008-document-format-support/spec.md)、[实施计划](changes/008-document-format-support/plan.md)和[脱敏证据目录](changes/008-document-format-support/evidence/)，不把普通CI成功当作完整平台交付结论。
+
+本次发布内容、升级说明及已知验收边界见 [0.5.0 发行说明](reports/release-0.5.0/README.md)。
 
 ## 多台电脑共用档案
 
 先在每台电脑按上面的步骤安装 Skill。再由管理员选择一台可通过 HTTPS 访问的电脑安装汇总端。准备好客户端可访问的 HTTPS 地址、证书和私钥，并先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)。
 
 ```sh
-uv tool install smm-hub==0.4.0
+uv tool install smm-hub==0.5.0
 ```
 
 如果终端找不到 `smm-hub`，运行 `uv tool update-shell` 后重新打开终端。然后完成向导并检查服务状态。
@@ -87,9 +95,11 @@ smm-hub hub status
 
 证书信任、各平台服务配置、升级和卸载见[安装与使用指南](TRIAL_GUIDE.md)。
 
-### 选择上传项目与联合检索（005，尚未发布）
+<a id="选择上传项目与联合检索005尚未发布"></a>
 
-以下能力需要包含 005 的本机端及 Hub。上面的 0.4.0 正式包和首次安装器尚不包含它；预览时使用[源码开发](#从源码开发)环境，Hub 用本次源码构建的独立 wheel，勿用重复安装 0.4.0 代替升级。
+### 选择上传项目与联合检索
+
+本机端和 Hub 均升级到 0.5.0 后，支持以下上传控制及联合检索。先升级 Hub，再升级本机端；旧版兼容和升级后的默认规则见[使用指南](TRIAL_GUIDE.md#项目上传与联合检索005尚未发布)。
 
 连接新 Hub 后，先保持只查询：登记设备和项目名称，正文须明确选择才上传。在本机 Web「配置」选择全部、仅选中、除选中外或全部停止，或用 CLI：
 
@@ -161,7 +171,7 @@ MCP 搜索默认返回每条命中消息最多 600 字的预览，保留原始�
 
 ## 接入其他本机 Agent
 
-先按上面的步骤安装 SMM 0.4.0。已有旧版的用户按[本机端升级步骤](TRIAL_GUIDE.md#升级本机端)更新。再从 [GitHub 正式版](https://github.com/yangbobo2021/smm-local/releases/tag/v0.4.0)下载 `smm-source-adapter-0.4.0.zip`，解压后把整个 `smm-source-adapter` 文件夹放进目标 Agent 的技能目录。也可以从源码取出 [适配 Skill 目录](skills/smm-source-adapter)。从源码安装时，`python3 scripts/install_skill.py --update` 会把整个适配 Skill 安装到 Codex 和 Claude Code。用该 Skill 接入能持续读取的本机对话来源。对 Agent 说「把 X Agent 在这台电脑的对话接进 SMM，以后自动同步」。Skill 生成标准库 Python 适配器，用本机样本通过验收后注册。脚本使用 SMM 已安装的 Python，适配 Skill 在各平台使用同一份。
+先按上面的步骤安装 SMM 0.5.0。已有旧版的用户按[本机端升级步骤](TRIAL_GUIDE.md#升级本机端)更新。再从 [GitHub 正式版](https://github.com/yangbobo2021/smm-local/releases/tag/v0.5.0)下载 `smm-source-adapter-0.5.0.zip`，解压后把整个 `smm-source-adapter` 文件夹放进目标 Agent 的技能目录。也可以从源码取出 [适配 Skill 目录](skills/smm-source-adapter)。从源码安装时，`python3 scripts/install_skill.py --update` 会把整个适配 Skill 安装到 Codex 和 Claude Code。用该 Skill 接入能持续读取的本机对话来源。对 Agent 说「把 X Agent 在这台电脑的对话接进 SMM，以后自动同步」。Skill 生成标准库 Python 适配器，用本机样本通过验收后注册。脚本使用 SMM 已安装的 Python，适配 Skill 在各平台使用同一份。
 
 在导入页或用 `smm source list` 查看来源状态。用 `smm maintenance sync --source <ID>` 单独同步，用 `smm source disable <ID>` 停用。已导入内容可用 `smm search "关键词" --local` 检索，即使配置了多机汇总。现场插件使用本机用户的文件和网络权限，请只验收和注册受信任的脚本。现场适配器导入的记录保留在本机档案。
 
@@ -169,7 +179,7 @@ MCP 搜索默认返回每条命中消息最多 600 字的预览，保留原始�
 
 `python3 scripts/build_packages.py` 使用 uv 构建 `smm-local` 和 `smm-hub`，产物位于 `dist/packages/`。本机端版本在根目录的 `pyproject.toml`，汇总端版本在 `packaging/hub/pyproject.toml`。更新 Skill 支持的本机端版本时，同时更新 `skills/smm-search/scripts/first_use.py`。
 
-维护者可运行 [Publish SMM packages](.github/workflows/publish-packages.yml)，先选择 TestPyPI，再选择 PyPI。可分别发布任一包。首次使用前，在目标包索引为两个项目配置 GitHub Actions Trusted Publisher。两者均使用此仓库和 `publish-packages.yml`，环境按包区分。
+维护者运行 [Publish SMM packages](.github/workflows/publish-packages.yml)，先选择 `verify`：构建两个独立包，并在macOS、Linux、Windows验证安装、CLI/stdio原文及项目文档检索，不上传包索引。通过后按目标选择 TestPyPI 或 PyPI；发布时可分别选择任一包。首次使用前，在目标包索引为两个项目配置 GitHub Actions Trusted Publisher。两者均使用此仓库和 `publish-packages.yml`，环境按包区分。
 
 | 包 | TestPyPI 环境 | PyPI 环境 |
 | --- | --- | --- |
