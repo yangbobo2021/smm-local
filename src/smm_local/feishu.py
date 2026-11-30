@@ -1,0 +1,654 @@
+"""Local Feishu snapshots, durable pull tasks, and source qualifications."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import threading
+import time
+from uuid import uuid4
+
+from .archive_protocol import digest, sign
+from .core import utcnow
+from .feishu_cli import FeishuCLI, FeishuError
+from . import references
+from .support import _service_lock
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS feishu_project (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), project_id INTEGER NOT NULL REFERENCES projects(id));
+CREATE TABLE IF NOT EXISTS feishu_configuration (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), revision INTEGER NOT NULL, payload TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS feishu_directory (
+ account TEXT NOT NULL, chat_id TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL,
+ PRIMARY KEY(account,chat_id));
+CREATE TABLE IF NOT EXISTS feishu_sources (
+ id TEXT PRIMARY KEY, account TEXT NOT NULL, chat_id TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL,
+ conversation_id INTEGER NOT NULL UNIQUE REFERENCES conversations(id),
+ active INTEGER NOT NULL DEFAULT 1, visible INTEGER NOT NULL DEFAULT 1, generation INTEGER NOT NULL DEFAULT 1,
+ revision INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', error TEXT,
+ round_id TEXT, phase TEXT NOT NULL DEFAULT 'chat', cursor TEXT, seen_tokens TEXT NOT NULL DEFAULT '[]',
+ replays INTEGER NOT NULL DEFAULT 0, last_success TEXT, last_full TEXT,
+ UNIQUE(account,chat_id));
+CREATE TABLE IF NOT EXISTS feishu_threads (
+ source TEXT NOT NULL REFERENCES feishu_sources(id), thread_id TEXT NOT NULL,
+ round_id TEXT, done INTEGER NOT NULL DEFAULT 0, cursor TEXT, seen_tokens TEXT NOT NULL DEFAULT '[]',
+ replays INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(source,thread_id));
+CREATE TABLE IF NOT EXISTS feishu_message_metadata (
+ id INTEGER PRIMARY KEY REFERENCES messages(id), source TEXT NOT NULL REFERENCES feishu_sources(id),
+ message_id TEXT NOT NULL, created_ms INTEGER NOT NULL, updated_ms INTEGER NOT NULL,
+ msg_type TEXT NOT NULL, sender TEXT NOT NULL, root_id TEXT, parent_id TEXT, thread_id TEXT,
+ source_state TEXT NOT NULL, version TEXT NOT NULL, raw TEXT NOT NULL,
+ last_seen_round TEXT, checked_round TEXT, captured_at TEXT NOT NULL,
+ UNIQUE(source,message_id));
+CREATE TABLE IF NOT EXISTS feishu_tasks (
+ id TEXT PRIMARY KEY, account TEXT NOT NULL, config_revision INTEGER NOT NULL, sources TEXT NOT NULL,
+ status TEXT NOT NULL, cancel_requested INTEGER NOT NULL DEFAULT 0, upper_ms INTEGER NOT NULL,
+ created_at TEXT NOT NULL, finished_at TEXT, error TEXT);
+"""
+
+
+def _json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _size(value):
+    if type(value) is not int or not 1 <= value <= 50:
+        raise FeishuError("input", "每页数量必须为1到50的整数")
+    return value
+
+
+def _timestamp(ms):
+    try:
+        return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat()
+    except (ValueError, OSError, OverflowError) as exc:
+        raise FeishuError("protocol", "飞书消息时间超出可处理范围") from exc
+
+
+def _text(raw):
+    """Extract only declared text nodes, never JSON keys or resource identifiers."""
+    kind = raw.get("msg_type", "unknown")
+    if kind not in {"text", "post"}:
+        return ""
+    try:
+        body = raw.get("body", {}).get("content", "{}")
+        body = json.loads(body) if isinstance(body, str) else body
+        if kind == "text":
+            value = body["text"]
+            if not isinstance(value, str):
+                raise ValueError()
+            return value.replace("\r\n", "\n").replace("\r", "\n")
+        if not isinstance(body, dict):
+            raise ValueError()
+        versions = [body] if "content" in body else list(body.values())
+        texts = []
+        for post in versions:
+            if not isinstance(post, dict) or not isinstance(post.get("content"), list):
+                continue
+            if isinstance(post.get("title"), str):
+                texts.append(post["title"])
+            for paragraph in post["content"]:
+                if not isinstance(paragraph, list):
+                    raise ValueError()
+                line = []
+                for node in paragraph:
+                    if not isinstance(node, dict):
+                        raise ValueError()
+                    if node.get("tag") in {"text", "a"} and isinstance(node.get("text"), str):
+                        line.append(node["text"])
+                    elif node.get("tag") == "at" and isinstance(node.get("user_name"), str):
+                        line.append("@" + node["user_name"])
+                texts.append("".join(line))
+        return "\n".join(texts).replace("\r\n", "\n").replace("\r", "\n")
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise FeishuError("protocol", "飞书文字消息结构无效，未跳过该消息或推进进度") from exc
+
+
+class Feishu:
+    def __init__(self, db, *, client_factory=None):
+        self.db = db
+        self.client_factory = client_factory or FeishuCLI
+        self.shutdown = threading.Event()
+        self.wake = threading.Event()
+        self.worker = None
+        self._thread_lock = threading.Lock()
+        with db.connect() as con:
+            con.executescript(SCHEMA)
+
+    def config(self, con=None):
+        if con is None:
+            with self.db.connect() as connection:
+                return self.config(connection)
+        row = con.execute("SELECT * FROM feishu_configuration WHERE singleton=1").fetchone()
+        return {**json.loads(row["payload"]), "revision": row["revision"]} if row else None
+
+    def _client(self, config=None, cancelled=None):
+        config = config or self.config()
+        if not config:
+            raise FeishuError("unconfigured", "尚未接入飞书，请在本机终端运行smm feishu configure")
+        return self.client_factory(config, cancelled=cancelled)
+
+    def project(self):
+        with self.db.connect() as con:
+            row = con.execute("SELECT project_id FROM feishu_project WHERE singleton=1").fetchone()
+        return next((p for p in self.db.projects() if row and p["id"] == row[0]), None) if row else None
+
+    def configure(self, cli, config_dir=None, profile=None):
+        previous = self.config()
+        path = Path(cli).expanduser()
+        directory = Path(config_dir or os.environ.get("LARKSUITE_CLI_CONFIG_DIR") or "~/.lark-cli").expanduser()
+        if not path.is_absolute() or not path.is_file() or not directory.is_absolute():
+            raise FeishuError("dependency", "CLI和配置目录需要所在电脑的有效绝对路径")
+        if os.name == "nt" and path.suffix.lower() != ".exe":
+            raise FeishuError("dependency", "Windows请引用官方原生lark-cli.exe，不通过cmd/bat包装执行")
+        proposal = {"cli": str(path.resolve()), "config_dir": str(directory.resolve()), "profile": profile,
+                    "log_dir": str(self.db.db_path.resolve().parent / "feishu-cli-logs")}
+        identity = self._client(proposal).inspect()
+        proposal.update(identity)
+        proposal["profile"] = profile or identity["app_id"]
+        # Verify the explicit profile too: name lookup can differ from a default app.
+        self._client(proposal).inspect()
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current = self.config(con)
+            if (current or {}).get("revision") != (previous or {}).get("revision"):
+                raise FeishuError("conflict", "检查期间飞书配置已变化，请重新检查后接入")
+            if con.execute("SELECT 1 FROM plugin_sources WHERE id='feishu'").fetchone():
+                raise FeishuError("conflict", "已有名为feishu的自定义来源，请先处理来源命名冲突")
+            project = con.execute("SELECT project_id FROM feishu_project WHERE singleton=1").fetchone()
+            if not project:
+                pid = con.execute("INSERT INTO projects(name,kind,confirmed) VALUES('飞书','ordinary',1) RETURNING id").fetchone()[0]
+                con.execute("INSERT INTO feishu_project VALUES(1,?)", (pid,))
+            binding = ("cli", "config_dir", "profile", "account_key", "app_id", "user_id", "brand")
+            unchanged = current and all(current.get(k) == proposal.get(k) for k in binding)
+            revision = current["revision"] if unchanged else (current or {}).get("revision", 0) + 1
+            con.execute("INSERT INTO feishu_configuration VALUES(1,?,?) ON CONFLICT(singleton) DO UPDATE SET revision=excluded.revision,payload=excluded.payload", (revision, _json(proposal)))
+            if not unchanged:
+                con.execute("UPDATE feishu_tasks SET cancel_requested=1,status='stopped',error='账号配置已变化',finished_at=? WHERE status IN ('pending','running')", (utcnow(),))
+                con.execute("UPDATE feishu_sources SET status='account_changed',error='旧账号快照；当前账号不能更新' WHERE account<>? AND active=1", (identity["account_key"],))
+        return self.status()
+
+    def status(self, check=False):
+        config = self.config()
+        with self.db.connect() as con:
+            sources = []
+            for row in con.execute("SELECT * FROM feishu_sources ORDER BY name,id"):
+                source = dict(row)
+                counts = con.execute("SELECT COUNT(*),SUM(m.text<>''),SUM(f.msg_type NOT IN ('text','post')) FROM feishu_message_metadata f JOIN messages m ON m.id=f.id WHERE f.source=?", (row["id"],)).fetchone()
+                total, done = con.execute("SELECT COUNT(*),SUM(done) FROM feishu_threads WHERE source=?", (row["id"],)).fetchone()
+                source.update(messages=counts[0], searchable_messages=counts[1] or 0,
+                              unsupported_messages=counts[2] or 0, threads=total, threads_done=done or 0)
+                for private in ("cursor", "seen_tokens"):
+                    source.pop(private, None)
+                sources.append(source)
+            tasks = [dict(row) for row in con.execute("SELECT * FROM feishu_tasks ORDER BY created_at DESC LIMIT 20")]
+            for task in tasks:
+                task["sources"] = json.loads(task["sources"])
+        account = {k: config[k] for k in ("account_key", "app_id", "user_id", "user_name", "profile", "brand", "auth_state", "cli_version")} if config else None
+        result = {"configured": bool(config), "project": self.project(), "account": account,
+                  "cli_reference": {k: config[k] for k in ("cli", "config_dir", "profile")} if config else None,
+                  "sources": sources, "tasks": tasks, "update_mode": "manual", "archive_scope": "local"}
+        if check:
+            result["checked_identity"] = self._client().inspect()
+        return result
+
+    def _issue(self, payload):
+        archive, key = references.material(self.db)
+        return sign({"format": 1, "archive_id": archive, **payload}, key)
+
+    def chats(self, page_token=None, limit=20):
+        _size(limit)
+        config = self.config()
+        client = self._client(config)
+        upstream = None
+        if page_token:
+            payload = references.decode(self.db, page_token)
+            if payload.get("kind") != "feishu_directory" or payload.get("account") != config["account_key"] or payload.get("revision") != config["revision"]:
+                raise FeishuError("pagination", "会话目录分页已失效，请重新刷新目录")
+            upstream = payload.get("token")
+        page = client.chats(upstream, limit)
+        if page["has_more"] and (not page.get("page_token") or page["page_token"] == upstream):
+            raise FeishuError("pagination", "飞书目录没有有效的下一页，未标记完整")
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            if self.config(con)["revision"] != config["revision"]:
+                raise FeishuError("conflict", "读取期间接入配置已变化，未保存本页目录")
+            for row in page["items"]:
+                con.execute("INSERT INTO feishu_directory VALUES(?,?,?,?) ON CONFLICT(account,chat_id) DO UPDATE SET name=excluded.name,kind=excluded.kind", (config["account_key"], row["chat_id"], row["name"], row["kind"]))
+        token = self._issue({"kind": "feishu_directory", "account": config["account_key"], "revision": config["revision"], "token": page["page_token"]}) if page["has_more"] else None
+        return {"items": page["items"], "has_more": page["has_more"], "page_token": token,
+                "coverage": "partial" if page["has_more"] else "page_complete", "account_key": config["account_key"]}
+
+    def add(self, chat_id):
+        config = self.config()
+        if not config:
+            raise FeishuError("unconfigured", "请先接入飞书并刷新会话目录")
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            if self.config(con)["revision"] != config["revision"]:
+                raise FeishuError("conflict", "账号配置已变化，请重新刷新目录后选择")
+            row = con.execute("SELECT * FROM feishu_directory WHERE account=? AND chat_id=?", (config["account_key"], chat_id)).fetchone()
+            if not row:
+                raise FeishuError("input", "请使用当前账号会话目录返回的可选会话ID")
+            previous = con.execute("SELECT * FROM feishu_sources WHERE account=? AND chat_id=?", (config["account_key"], chat_id)).fetchone()
+            if previous:
+                if not previous["active"]:
+                    con.execute("UPDATE feishu_sources SET active=1,visible=0,generation=generation+1,status='pending',error=NULL,round_id=NULL,phase='chat',cursor=NULL WHERE id=?", (previous["id"],))
+                source_id = previous["id"]
+            else:
+                project = con.execute("SELECT project_id FROM feishu_project WHERE singleton=1").fetchone()[0]
+                source_id = "fs_" + digest([config["account_key"], chat_id])[:32]
+                session = config["account_key"] + ":" + chat_id
+                cid = con.execute("INSERT INTO conversations(source,source_session_id,source_path,project_id,title) VALUES('feishu',?,?,?,?) RETURNING id", (session, "feishu://" + session, project, row["name"])).fetchone()[0]
+                con.execute("INSERT INTO feishu_sources(id,account,chat_id,name,kind,conversation_id) VALUES(?,?,?,?,?,?)", (source_id, config["account_key"], chat_id, row["name"], row["kind"], cid))
+        return next(s for s in self.status()["sources"] if s["id"] == source_id)
+
+    def remove(self, source_id):
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row = con.execute("SELECT * FROM feishu_sources WHERE id=?", (source_id,)).fetchone()
+            if not row:
+                raise FeishuError("input", "未知飞书来源，请从status取得来源ID")
+            con.execute("UPDATE feishu_sources SET active=0,visible=0,generation=generation+1,revision=revision+1,status='removed',error=NULL WHERE id=?", (source_id,))
+            con.execute("DELETE FROM conversation_fts WHERE rowid=?", (row["conversation_id"],))
+        return {"source_id": source_id, "status": "removed", "archive_retained": True, "project": self.project()}
+
+    def start(self, source_id=None):
+        config = self.config()
+        if not config:
+            raise FeishuError("unconfigured", "请先接入飞书")
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            if self.config(con)["revision"] != config["revision"]:
+                raise FeishuError("conflict", "账号配置已变化，请重新查看状态后更新")
+            sources = [r[0] for r in con.execute("SELECT id FROM feishu_sources WHERE active=1 AND account=? ORDER BY id", (config["account_key"],))]
+            if source_id:
+                if source_id not in sources:
+                    raise FeishuError("identity", "来源未启用或不属于当前活动账号")
+                sources = [source_id]
+            if not sources:
+                raise FeishuError("input", "请先从目录选择会话，没有可更新来源")
+            existing = con.execute("SELECT * FROM feishu_tasks WHERE account=? AND config_revision=? AND cancel_requested=0 AND status IN ('pending','running','failed','partial') ORDER BY created_at DESC LIMIT 1", (config["account_key"], config["revision"])).fetchone()
+            if existing:
+                task_id = existing["id"]
+                selected = list(dict.fromkeys([*json.loads(existing["sources"]), *sources]))
+                con.execute("UPDATE feishu_tasks SET sources=?,status=CASE WHEN status='running' THEN status ELSE 'pending' END,error=NULL,finished_at=NULL WHERE id=?", (_json(selected), task_id))
+                if existing["status"] in {"failed", "partial"}:
+                    con.execute("UPDATE feishu_sources SET phase=CASE WHEN phase='done' AND status='partial' THEN 'missing' ELSE phase END,replays=0 WHERE round_id=?", (task_id,))
+                    con.execute("UPDATE feishu_threads SET replays=0 WHERE round_id=?", (task_id,))
+                    con.execute("UPDATE feishu_message_metadata SET checked_round=NULL WHERE source_state='unverified' AND source IN (SELECT id FROM feishu_sources WHERE round_id=?)", (task_id,))
+            else:
+                task_id = uuid4().hex
+                con.execute("INSERT INTO feishu_tasks(id,account,config_revision,sources,status,upper_ms,created_at) VALUES(?,?,?,?,'pending',?,?)", (task_id, config["account_key"], config["revision"], _json(sources), int(time.time()) * 1000 + 999, utcnow()))
+        self.wake.set()
+        return self.task(task_id)
+
+    def task(self, task_id):
+        with self.db.connect() as con:
+            row = con.execute("SELECT * FROM feishu_tasks WHERE id=?", (task_id,)).fetchone()
+        if not row:
+            raise FeishuError("input", "未知任务ID，请从status取得任务ID")
+        return {**dict(row), "sources": json.loads(row["sources"])}
+
+    def stop(self, task_id):
+        self.task(task_id)
+        with self.db.connect() as con:
+            con.execute("UPDATE feishu_tasks SET cancel_requested=1,status=CASE WHEN status IN ('pending','running') THEN 'stopping' ELSE status END WHERE id=?", (task_id,))
+            con.execute("UPDATE feishu_sources SET status='stopped' WHERE round_id=? AND status='running'", (task_id,))
+        self.wake.set()
+        return self.task(task_id)
+
+    def start_worker(self):
+        with self._thread_lock:
+            if not self.worker or not self.worker.is_alive():
+                self.shutdown.clear()
+                self.worker = threading.Thread(target=self.run_pending, name="smm-feishu-pull", daemon=True)
+                self.worker.start()
+        self.wake.set()
+
+    def close(self):
+        self.shutdown.set()
+        self.wake.set()
+        if self.worker:
+            self.worker.join(timeout=2)
+
+    def _cancelled(self, task, source=None):
+        if self.shutdown.is_set():
+            return True
+        with self.db.connect() as con:
+            row = con.execute("SELECT cancel_requested FROM feishu_tasks WHERE id=?", (task["id"],)).fetchone()
+            config = self.config(con)
+            if not row or row[0] or not config or config["revision"] != task["config_revision"]:
+                return True
+            if source:
+                current = con.execute("SELECT active,generation FROM feishu_sources WHERE id=?", (source["id"],)).fetchone()
+                if not current or not current[0] or current[1] != source["generation"]:
+                    return True
+        return False
+
+    def _fence(self, con, task, source):
+        current = con.execute("SELECT * FROM feishu_sources WHERE id=?", (source["id"],)).fetchone()
+        job = con.execute("SELECT * FROM feishu_tasks WHERE id=?", (task["id"],)).fetchone()
+        config = self.config(con)
+        if (not current or not current["active"] or current["generation"] != source["generation"]
+                or not job or job["cancel_requested"] or not config
+                or config["revision"] != task["config_revision"]):
+            raise FeishuError("stopped", "来源资格、任务或账号已改变，未提交本页")
+        return current
+
+    def _index(self, con, source):
+        current = con.execute("SELECT * FROM feishu_sources WHERE id=?", (source["id"],)).fetchone()
+        if not current["active"] or not current["visible"]:
+            con.execute("DELETE FROM conversation_fts WHERE rowid=?", (source["conversation_id"],))
+            return
+        self.db._reindex(con, source["conversation_id"])
+        con.execute("UPDATE conversations SET title=? WHERE id=?", (current["name"], source["conversation_id"]))
+
+    def _upsert(self, con, source, raw, task, thread=None):
+        if not isinstance(raw, dict) or not isinstance(raw.get("message_id"), str) or not raw["message_id"]:
+            raise FeishuError("protocol", "飞书消息缺少稳定ID，未推进进度")
+        if raw.get("chat_id") and raw["chat_id"] != source["chat_id"]:
+            raise FeishuError("protocol", "历史页返回了其他会话消息，未推进进度")
+        mid = raw["message_id"]
+        old = con.execute("SELECT f.*,m.text FROM feishu_message_metadata f JOIN messages m ON m.id=f.id WHERE f.source=? AND f.message_id=?", (source["id"], mid)).fetchone()
+        try:
+            created_value = raw.get("create_time", old["created_ms"] if old else None)
+            updated_value = raw.get("update_time", created_value)
+            for value in (created_value, updated_value):
+                if type(value) is not int and (not isinstance(value, str) or not value.isascii() or not value.isdecimal()):
+                    raise ValueError()
+            created, updated = int(created_value), int(updated_value)
+            if created < 0 or updated < 0:
+                raise ValueError()
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise FeishuError("protocol", "飞书消息时间无效，未推进进度") from exc
+        if created > task["upper_ms"]:
+            return
+        if type(raw.get("deleted", False)) is not bool:
+            raise FeishuError("protocol", "飞书撤回标记类型无效")
+        deleted = raw.get("deleted", False)
+        body = old["text"] if deleted and old else ("" if deleted else _text(raw))
+        kind = str(raw.get("msg_type") or (old["msg_type"] if old else "unknown"))
+        sender = raw.get("sender") or (json.loads(old["sender"]) if old else {"id_type": "unknown", "sender_id": "unknown"})
+        if not isinstance(sender, dict):
+            raise FeishuError("protocol", "消息发送者结构无效")
+        root = raw.get("root_id") or (old["root_id"] if old else None)
+        parent = raw.get("parent_id") or (old["parent_id"] if old else None)
+        thread_id = raw.get("thread_id") or thread or (old["thread_id"] if old else None)
+        if thread and thread_id != thread:
+            raise FeishuError("protocol", "话题页返回了其他话题的消息")
+        state = "recalled" if deleted else "current_at_capture"
+        version = digest([mid, body, created, sender, root, parent, thread_id, kind])
+        timestamp = _timestamp(created)
+        if old:
+            row_id = old["id"]
+            con.execute("UPDATE messages SET position=?,role='speaker',text=?,timestamp=? WHERE id=?", (created, body, timestamp, row_id))
+        else:
+            row_id = con.execute("INSERT INTO messages(id,conversation_id,source_key,position,role,text,timestamp) VALUES((SELECT CAST(value AS INTEGER)+1 FROM settings WHERE key='message_sequence'),?,?,?,'speaker',?,?) RETURNING id", (source["conversation_id"], mid, created, body, timestamp)).fetchone()[0]
+        con.execute("""INSERT INTO feishu_message_metadata
+          (id,source,message_id,created_ms,updated_ms,msg_type,sender,root_id,parent_id,thread_id,
+           source_state,version,raw,last_seen_round,checked_round,captured_at)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET created_ms=excluded.created_ms,updated_ms=excluded.updated_ms,
+           msg_type=excluded.msg_type,sender=excluded.sender,root_id=excluded.root_id,parent_id=excluded.parent_id,
+           thread_id=excluded.thread_id,source_state=excluded.source_state,version=excluded.version,raw=excluded.raw,
+           last_seen_round=excluded.last_seen_round,checked_round=excluded.checked_round,captured_at=excluded.captured_at
+        """, (row_id, source["id"], mid, created, updated, kind, _json(sender), root, parent, thread_id,
+               state, version, _json(raw), task["id"], task["id"], utcnow()))
+        if not old or old["version"] != version or old["source_state"] != state:
+            con.execute("UPDATE feishu_sources SET revision=revision+1 WHERE id=?", (source["id"],))
+        if thread_id:
+            con.execute("INSERT OR IGNORE INTO feishu_threads(source,thread_id,round_id) VALUES(?,?,?)", (source["id"], thread_id, task["id"]))
+        con.execute("UPDATE conversations SET started_at=CASE WHEN started_at IS NULL OR started_at>? THEN ? ELSE started_at END,updated_at=CASE WHEN updated_at IS NULL OR updated_at<? THEN ? ELSE updated_at END WHERE id=?", (timestamp, timestamp, _timestamp(max(created, updated)), _timestamp(max(created, updated)), source["conversation_id"]))
+
+    def _page(self, client, task, source, kind, container):
+        with self.db.connect() as con:
+            row = con.execute("SELECT * FROM feishu_sources WHERE id=?", (source["id"],)).fetchone() if kind == "chat" else con.execute("SELECT * FROM feishu_threads WHERE source=? AND thread_id=?", (source["id"], container)).fetchone()
+        try:
+            page = client.messages(kind, container, row["cursor"], task["upper_ms"])
+        except FeishuError as exc:
+            if exc.code == "pagination" and row["cursor"] and not row["replays"]:
+                with self.db.connect() as con:
+                    con.execute("BEGIN IMMEDIATE")
+                    self._fence(con, task, source)
+                    if kind == "chat":
+                        con.execute("UPDATE feishu_sources SET cursor=NULL,seen_tokens='[]',replays=1 WHERE id=?", (source["id"],))
+                    else:
+                        con.execute("UPDATE feishu_threads SET cursor=NULL,seen_tokens='[]',replays=1 WHERE source=? AND thread_id=?", (source["id"], container))
+                return False
+            raise
+        token = page.get("page_token")
+        seen = json.loads(row["seen_tokens"])
+        if page["has_more"]:
+            if not isinstance(token, str) or not token or token in seen or token == row["cursor"]:
+                raise FeishuError("pagination", "历史分页无有效进展，已停止，未标记完整")
+            # Different cursors alone do not prove forward progress. A broken
+            # upstream can keep returning the same page with fresh tokens.
+            ids = [item.get("message_id") for item in page["items"] if isinstance(item, dict)]
+            fingerprint = "messages:" + digest(sorted(str(mid) for mid in ids))
+            if fingerprint in seen:
+                raise FeishuError("pagination", "历史页持续重复消息且无进展，已停止并保留进度")
+            seen.extend([token, fingerprint])
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            self._fence(con, task, source)
+            for message in page["items"]:
+                self._upsert(con, source, message, task, container if kind == "thread" else None)
+            if kind == "chat":
+                con.execute("UPDATE feishu_sources SET cursor=?,seen_tokens=?,phase=?,last_success=? WHERE id=?", (token if page["has_more"] else None, _json(seen), "chat" if page["has_more"] else "threads", utcnow(), source["id"]))
+            else:
+                con.execute("UPDATE feishu_threads SET cursor=?,seen_tokens=?,done=? WHERE source=? AND thread_id=?", (token if page["has_more"] else None, _json(seen), int(not page["has_more"]), source["id"], container))
+                con.execute("UPDATE feishu_sources SET last_success=? WHERE id=?", (utcnow(), source["id"]))
+            self._index(con, source)
+        return not page["has_more"]
+
+    def _run_source(self, task, source):
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            source = dict(self._fence(con, task, source))
+            if source["round_id"] == task["id"] and source["phase"] == "done":
+                return
+            if source["round_id"] != task["id"]:
+                con.execute("UPDATE feishu_sources SET round_id=?,phase='chat',cursor=NULL,seen_tokens='[]',replays=0 WHERE id=?", (task["id"], source["id"]))
+                con.execute("UPDATE feishu_threads SET round_id=?,done=0,cursor=NULL,seen_tokens='[]',replays=0 WHERE source=?", (task["id"], source["id"]))
+            con.execute("UPDATE feishu_sources SET status='running',error=NULL WHERE id=?", (source["id"],))
+        client = self._client(cancelled=lambda: self._cancelled(task, source))
+        while True:
+            if self._cancelled(task, source):
+                raise FeishuError("stopped", "飞书任务已停止或来源资格变化")
+            with self.db.connect() as con:
+                current = con.execute("SELECT * FROM feishu_sources WHERE id=?", (source["id"],)).fetchone()
+            if current["phase"] == "chat":
+                self._page(client, task, source, "chat", source["chat_id"])
+            elif current["phase"] == "threads":
+                with self.db.connect() as con:
+                    thread = con.execute("SELECT thread_id FROM feishu_threads WHERE source=? AND done=0 ORDER BY thread_id LIMIT 1", (source["id"],)).fetchone()
+                if thread:
+                    self._page(client, task, source, "thread", thread[0])
+                else:
+                    with self.db.connect() as con:
+                        con.execute("BEGIN IMMEDIATE")
+                        self._fence(con, task, source)
+                        con.execute("UPDATE feishu_sources SET phase='missing' WHERE id=?", (source["id"],))
+            elif current["phase"] == "missing":
+                with self.db.connect() as con:
+                    missing = con.execute("SELECT id,message_id FROM feishu_message_metadata WHERE source=? AND last_seen_round IS NOT ? AND checked_round IS NOT ? ORDER BY id LIMIT 1", (source["id"], task["id"], task["id"])).fetchone()
+                if missing:
+                    try:
+                        raw = client.message(missing["message_id"])
+                    except FeishuError as exc:
+                        if exc.code in {"network", "rate_limit", "authorization", "identity", "dependency", "stopped", "protocol", "conflict"}:
+                            raise
+                        with self.db.connect() as con:
+                            con.execute("BEGIN IMMEDIATE")
+                            self._fence(con, task, source)
+                            con.execute("UPDATE feishu_message_metadata SET source_state='unverified',checked_round=? WHERE id=?", (task["id"], missing["id"]))
+                            con.execute("UPDATE feishu_sources SET revision=revision+1 WHERE id=?", (source["id"],))
+                    else:
+                        with self.db.connect() as con:
+                            con.execute("BEGIN IMMEDIATE")
+                            self._fence(con, task, source)
+                            self._upsert(con, source, raw, task)
+                            self._index(con, source)
+                else:
+                    with self.db.connect() as con:
+                        con.execute("BEGIN IMMEDIATE")
+                        self._fence(con, task, source)
+                        unknown = con.execute("SELECT COUNT(*) FROM feishu_message_metadata WHERE source=? AND source_state='unverified'", (source["id"],)).fetchone()[0]
+                        status = "partial" if unknown else "complete"
+                        con.execute("UPDATE feishu_sources SET phase='done',status=?,last_success=?,last_full=CASE WHEN ?=0 THEN ? ELSE last_full END,visible=CASE WHEN ?=0 THEN 1 ELSE visible END,error=? WHERE id=?", (status, utcnow(), unknown, utcnow(), unknown, "部分旧消息当前不可核验" if unknown else None, source["id"]))
+                        self._index(con, source)
+                    return
+            else:
+                return
+
+    def run_pending(self, *, once=False):
+        path = self.db.db_path.resolve().with_suffix(self.db.db_path.suffix + ".feishu.lock")
+        try:
+            with _service_lock(path):
+                while not self.shutdown.is_set():
+                    with self.db.connect() as con:
+                        task = con.execute("SELECT * FROM feishu_tasks WHERE status IN ('pending','running','stopping') ORDER BY created_at LIMIT 1").fetchone()
+                    if not task:
+                        if once:
+                            return
+                        self.wake.wait(0.25)
+                        self.wake.clear()
+                        continue
+                    task = dict(task)
+                    if self._cancelled(task):
+                        if not self.shutdown.is_set():
+                            with self.db.connect() as con:
+                                con.execute("UPDATE feishu_tasks SET status='stopped',finished_at=? WHERE id=?", (utcnow(), task["id"]))
+                        continue
+                    with self.db.connect() as con:
+                        con.execute("UPDATE feishu_tasks SET status='running' WHERE id=?", (task["id"],))
+                    processed = set()
+                    errors = []
+                    while not self._cancelled(task):
+                        with self.db.connect() as con:
+                            ids = json.loads(con.execute("SELECT sources FROM feishu_tasks WHERE id=?", (task["id"],)).fetchone()[0])
+                            sid = next((sid for sid in ids if sid not in processed), None)
+                            source = con.execute("SELECT * FROM feishu_sources WHERE id=? AND active=1", (sid,)).fetchone() if sid else None
+                        if sid is None:
+                            break
+                        processed.add(sid)
+                        if not source:
+                            continue
+                        source = dict(source)
+                        try:
+                            self._run_source(task, source)
+                        except Exception as exc:
+                            if self.shutdown.is_set():
+                                return  # Keep the durable in-flight task recoverable.
+                            if self._cancelled(task):
+                                break
+                            error = exc if isinstance(exc, FeishuError) else FeishuError("internal", "飞书处理发生内部错误，已保留进度")
+                            with self.db.connect() as con:
+                                current = con.execute("SELECT active,generation FROM feishu_sources WHERE id=?", (sid,)).fetchone()
+                                if current and current[0] and current[1] == source["generation"]:
+                                    con.execute("UPDATE feishu_sources SET status=?,error=? WHERE id=?", ("needs_authorization" if error.code == "authorization" else "failed", _json(error.result()), sid))
+                                    errors.append(error.result())
+                    if self.shutdown.is_set():
+                        return
+                    with self.db.connect() as con:
+                        con.execute("BEGIN IMMEDIATE")
+                        row = con.execute("SELECT * FROM feishu_tasks WHERE id=?", (task["id"],)).fetchone()
+                        config = self.config(con)
+                        stopped = row["cancel_requested"] or not config or config["revision"] != task["config_revision"]
+                        ids = json.loads(row["sources"])
+                        if not stopped and any(sid not in processed for sid in ids):
+                            continue
+                        partial = any(con.execute("SELECT 1 FROM feishu_sources WHERE id=? AND active=1 AND status<>'complete'", (sid,)).fetchone() for sid in ids)
+                        outcome = "stopped" if stopped else "failed" if errors else "partial" if partial else "complete"
+                        con.execute("UPDATE feishu_tasks SET status=?,finished_at=?,error=? WHERE id=?", (outcome, utcnow(), _json(errors) if errors else None, task["id"]))
+                    if once:
+                        return
+        except RuntimeError:
+            # Another service/runner owns this archive. Its loop reads the same queue.
+            return
+
+    def context(self, reference, page_token=None, limit=20):
+        _size(limit)
+        payload = references.decode(self.db, reference)
+        stamps = payload.get("messages", [])
+        if payload.get("source") != "feishu" or len(stamps) != 1 or "feishu_generation" not in payload:
+            raise FeishuError("reference", "请使用飞书搜索命中消息自己的单消息reference")
+        # Generic citation verification includes source qualification and content version.
+        anchor = references.read(self.db, reference)["messages"][0]
+        with self.db.connect() as con:
+            source = con.execute("SELECT * FROM feishu_sources WHERE conversation_id=?", (payload["conversation_id"],)).fetchone()
+            meta = con.execute("SELECT * FROM feishu_message_metadata WHERE id=?", (stamps[0]["id"],)).fetchone()
+            target = meta["thread_id"]
+            params = [source["id"]]
+            where = "f.source=?"
+            if target:
+                where += " AND f.thread_id=? AND (f.root_id IS NOT NULL OR f.parent_id IS NOT NULL)"
+                params.append(target)
+                # Root anchors can open the thread's replies; ordinary chat context stays separate.
+            else:
+                where += " AND f.root_id IS NULL AND f.parent_id IS NULL"
+            rows = con.execute("SELECT m.id,f.created_ms,f.message_id FROM feishu_message_metadata f JOIN messages m ON m.id=f.id WHERE " + where + " ORDER BY f.created_ms,f.message_id", params).fetchall()
+            ids = [r[0] for r in rows]
+            start = ids.index(stamps[0]["id"]) if stamps[0]["id"] in ids else 0
+            if page_token:
+                token = references.decode(self.db, page_token)
+                if (token.get("kind") != "feishu_context" or token.get("anchor") != reference
+                        or token.get("revision") != source["revision"] or token.get("generation") != source["generation"]
+                        or token.get("limit") != limit):
+                    raise FeishuError("pagination", "上下文集合或分页条件已改变，请重新展开")
+                start = token.get("offset")
+                if type(start) is not int or start < 0 or start > len(ids):
+                    raise FeishuError("pagination", "上下文分页位置无效")
+            selected = ids[start:start + limit]
+            related = set(filter(None, [meta["root_id"], meta["parent_id"]]))
+            if target and not meta["root_id"] and not meta["parent_id"]:
+                related.add(meta["message_id"])
+            related_ids = [r[0] for r in con.execute("SELECT id,message_id FROM feishu_message_metadata WHERE source=? ORDER BY created_ms,message_id", (source["id"],)) if r[1] in related and r[0] not in selected]
+        data = self.db.read(source["conversation_id"], include_message_ids=True)
+        indexed = {m["_message_id"]: m for m in data["messages"]}
+        def messages(wanted):
+            out = []
+            for mid in wanted:
+                if mid in indexed:
+                    item = dict(indexed[mid])
+                    item["reference"] = references.issue(self.db, source["conversation_id"], [item])
+                    item.pop("_message_id", None)
+                    item.pop("source_key", None)
+                    out.append(item)
+            return out
+        def token(offset):
+            return self._issue({"kind": "feishu_context", "anchor": reference, "revision": source["revision"], "generation": source["generation"], "offset": offset, "limit": limit})
+        selected_messages, related_messages = messages(selected), messages(related_ids)
+        references.read(self.db, reference)
+        with self.db.connect() as con:
+            current = con.execute("SELECT revision,generation,active,visible FROM feishu_sources WHERE id=?", (source["id"],)).fetchone()
+            if (current["revision"] != source["revision"] or current["generation"] != source["generation"]
+                    or not current["active"] or not current["visible"]):
+                raise FeishuError("pagination", "上下文集合或来源资格已改变，请重新展开")
+        return {"source": "feishu", "source_id": source["id"], "chat_id": source["chat_id"], "thread_id": target,
+                "messages": selected_messages, "related_messages": related_messages,
+                "missing_related_ids": sorted(related - {m.get("feishu", {}).get("message_id") for m in related_messages + selected_messages}),
+                "previous_page_token": token(max(0, start - limit)) if start else None,
+                "next_page_token": token(start + limit) if start + limit < len(ids) else None,
+                "coverage": "local_snapshot", "source_status": source["status"], "last_full": source["last_full"]}
+
+
+def source_for(con, conversation_id):
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name='feishu_sources'").fetchone():
+        return None
+    return con.execute("SELECT * FROM feishu_sources WHERE conversation_id=?", (conversation_id,)).fetchone()
+
+
+def metadata(con, message_id):
+    row = con.execute("SELECT f.*,s.account,s.chat_id,s.name,s.status,s.last_full FROM feishu_message_metadata f JOIN feishu_sources s ON s.id=f.source WHERE f.id=?", (message_id,)).fetchone()
+    if not row:
+        return None
+    return {"message_id": row["message_id"], "account_key": row["account"], "chat_id": row["chat_id"],
+            "chat_name": row["name"], "sender": json.loads(row["sender"]), "create_time_ms": row["created_ms"],
+            "update_time_ms": row["updated_ms"], "msg_type": row["msg_type"], "root_id": row["root_id"],
+            "parent_id": row["parent_id"], "thread_id": row["thread_id"], "source_state": row["source_state"],
+            "captured_at": row["captured_at"], "last_full": row["last_full"], "source_status": row["status"],
+            "version": row["version"], "text_coverage": "readable_text_nodes" if row["msg_type"] == "post" else "text" if row["msg_type"] == "text" else "not_processed"}

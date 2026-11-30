@@ -185,6 +185,20 @@ class _ClosingConnection(sqlite3.Connection):
             self.close()
 
 
+def _feishu_source(con, conversation_id):
+    # The independently packaged Hub has no Feishu subsystem or tables.
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name='feishu_sources'").fetchone():
+        return None
+    return con.execute("SELECT * FROM feishu_sources WHERE conversation_id=?", (conversation_id,)).fetchone()
+
+
+def _feishu_project(con):
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name='feishu_project'").fetchone():
+        return None
+    row = con.execute("SELECT project_id FROM feishu_project WHERE singleton=1").fetchone()
+    return row[0] if row else None
+
+
 class Archive:
     def __init__(self, db_path: Path | str | None = None):
         self.db_path = Path(db_path or default_db_path()).expanduser()
@@ -560,6 +574,10 @@ class Archive:
         return {"changed": True, "conversations_new": created, "messages_new": messages_new, "error": error}
 
     def _reindex(self, con: sqlite3.Connection, conversation_id: int) -> None:
+        feishu = _feishu_source(con, conversation_id)
+        if feishu is not None and (not feishu["active"] or not feishu["visible"]):
+            con.execute("DELETE FROM conversation_fts WHERE rowid=?", (conversation_id,))
+            return
         messages = con.execute("SELECT role,text FROM messages WHERE conversation_id=? ORDER BY position,id", (conversation_id,)).fetchall()
         text = "\n".join(row["text"] for row in messages)
         title = next((row["text"].strip().splitlines()[0][:120] for row in messages if row["role"] == "user"), "(无用户消息)")
@@ -619,6 +637,8 @@ class Archive:
         with nullcontext(connection) if connection is not None else self.connect() as con:
             if not con.in_transaction:
                 con.execute("BEGIN IMMEDIATE")
+            if _feishu_source(con, conversation_id) is not None and project_id != _feishu_project(con):
+                raise ValueError("飞书内容统一归属飞书项目，不能单独改归属")
             if not con.execute("SELECT 1 FROM projects WHERE id=?", (project_id,)).fetchone():
                 raise ValueError("项目不存在")
             if not con.execute("UPDATE conversations SET project_id=? WHERE id=? RETURNING id", (project_id, conversation_id)).fetchone():
@@ -666,6 +686,8 @@ class Archive:
         with nullcontext(connection) if connection is not None else self.connect() as con:
             if not con.in_transaction:
                 con.execute("BEGIN IMMEDIATE")
+            if _feishu_project(con) in (source_id, target_id):
+                raise ValueError("飞书项目需保持统一绑定，首版不支持合并")
             if con.execute("SELECT COUNT(*) FROM projects WHERE id IN (?,?)", (source_id,target_id)).fetchone()[0] != 2:
                 raise ValueError("项目不存在")
             if con.execute("SELECT COUNT(DISTINCT kind) FROM projects WHERE id IN (?,?)", (source_id,target_id)).fetchone()[0] != 1:
@@ -761,7 +783,10 @@ class Archive:
             rows = con.execute(sql, args).fetchall()
             results = []
             for index,row in enumerate(rows, 1):
-                fields = "id AS _message_id,source_key,position,role,text,timestamp" if include_message_ids else "position,role,text"
+                feishu = _feishu_source(con, row["id"]) if row["source"] == "feishu" else None
+                if feishu is not None and (not feishu["active"] or not feishu["visible"]):
+                    continue
+                fields = "id AS _message_id,source_key,position,role,text,timestamp" if include_message_ids or feishu is not None else "position,role,text"
                 message_sql = f"SELECT {fields} FROM messages WHERE conversation_id=?"
                 message_args = (row["id"],)
                 if hub_project_ids:
@@ -780,6 +805,13 @@ class Archive:
                 item["rank"] = index
                 item["bm25_score"] = -item.pop("rank_score")
                 matched = select_matched_messages(messages, query_terms)
+                if feishu is not None:
+                    from .feishu import metadata
+                    for message in matched:
+                        message["feishu"] = metadata(con, message["_message_id"])
+                        if not include_message_ids:
+                            message.pop("_message_id", None)
+                            message.pop("source_key", None)
                 if include_message_ids:
                     for message in matched:
                         message["_query_match"] = not set(query_terms).isdisjoint(tokens(message["text"]))
@@ -796,7 +828,12 @@ class Archive:
                 "SELECT 1 FROM messages WHERE conversation_id=? LIMIT 1", (conversation_id,)
             ).fetchone()):
                 raise ValueError("对话不存在")
+            feishu = _feishu_source(con, conversation_id) if row["source"] == "feishu" else None
+            if feishu is not None and (not feishu["active"] or not feishu["visible"]):
+                raise ValueError("飞书来源已移出或尚未恢复读取资格，请重新检索")
             fields = "m.position,m.role,m.text,m.timestamp"
+            if feishu is not None:
+                fields += ",m.id AS _feishu_row_id"
             if include_message_ids:
                 fields += ",m.id AS _message_id,m.source_key"
             joins = ""
@@ -817,4 +854,8 @@ class Archive:
                 args.append(end)
             sql += " ORDER BY m.position,m.id"
             messages = [dict(m) for m in con.execute(sql,args)]
+            if feishu is not None:
+                from .feishu import metadata
+                for message in messages:
+                    message["feishu"] = metadata(con, message.pop("_feishu_row_id"))
         return {**dict(row), "messages": messages}

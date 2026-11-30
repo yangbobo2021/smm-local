@@ -433,7 +433,8 @@ def _decorate_local(db, hit, config):
             message["source_order"] = con.execute("SELECT COUNT(*) FROM messages WHERE conversation_id=? AND (position<? OR (position=? AND id<=?))", (hit["id"], message["position"], message["position"], message["_message_id"])).fetchone()[0]
     hit["reference"] = references.issue(db, hit["id"], hit["matched_messages"], project_ids=[hit["project_id"]] if hit.get("project_id") is not None else [])
     for message in hit["matched_messages"]:
-        message["reference"] = hit["reference"]
+        message["reference"] = (references.issue(db, hit["id"], [message])
+                                if hit["source"] == "feishu" and message.get("feishu") else hit["reference"])
         message.pop("source_key", None)
         message.pop("_message_id", None)
         message.pop("_query_match", None)

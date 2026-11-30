@@ -10,6 +10,12 @@ from .upload import LocalUpload
 
 
 def _snapshot(db, con, operation, data):
+    from .core import _feishu_project, _feishu_source
+    project = _feishu_project(con)
+    if operation == "assign" and _feishu_source(con, data["conversation_id"]) is not None and data["target_id"] != project:
+        raise ValueError("飞书内容统一归属飞书项目，不能单独改归属")
+    if operation == "merge" and project in (data["source_id"], data["target_id"]):
+        raise ValueError("飞书项目需保持统一绑定，首版不支持合并")
     config = hub_config(db)
     target_id = data["target_id"]
     target = con.execute("SELECT p.id,p.name,p.kind,k.remote_key FROM projects p LEFT JOIN hub_local_project_keys k ON k.id=p.id WHERE p.id=?", (target_id,)).fetchone()
