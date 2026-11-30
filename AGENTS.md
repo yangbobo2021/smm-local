@@ -19,8 +19,13 @@
 维护者确认当前阶段的产物后，将该版本提交到 Git，再进入下一阶段。
 
 1. **意图 `intent.md`**。说明现有问题、受影响的用户、期望结果、范围和约束，
-   并列出待确认的问题。起草时使用 [意图模板](changes/_templates/intent.md)
-   和 [起草 Prompt](changes/_templates/intent.prompt.md)。
+   并列出待确认的问题。创建或修改意图时，均使用 [意图模板](changes/_templates/intent.md)
+   和 [起草 Prompt](changes/_templates/intent.prompt.md)。先用一句用户语言表达核心想法，
+   再展开期望结果及范围，以非项目开发人员、产品负责人能轻松读懂并判断是否符合预期为标准。
+   保留用户明确要求和已确认约束；具体设计选择留给 SPEC，不作为意图确认的前置条件。
+   提交或交维护者确认前，使用 [意图审查 Prompt](changes/_templates/intent-review.prompt.md)
+   对照用户反馈和已确认要求审查，在 PR 中记录问题及处理结论；尚未创建 PR 时，
+   在交付说明中记录。此要求适用于本项目所有变更的意图创建和修订。
 2. **规格 `spec.md`**。根据已确认的意图，定义本次变更的可观察行为、
    关键边界和验收条件。编写或审阅规格时，使用 [规格模板](changes/_templates/spec.md)。
 3. **计划 `plan.md`**。根据已确认的规格，列出要修改的位置、实施顺序、
