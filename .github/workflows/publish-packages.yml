@@ -7,10 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       index:
-        description: Target Python package index
+        description: Validate without publishing, or select the target package index
         required: true
         type: choice
         options:
+          - verify
           - testpypi
           - pypi
       package:
@@ -28,30 +29,70 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      smm-local: ${{ steps.wheels.outputs.smm-local }}
-      smm-hub: ${{ steps.wheels.outputs.smm-hub }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.13.8"
       - run: python3 scripts/build_packages.py
-      - name: Pass wheels to the publish jobs
-        id: wheels
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smm-local
+          path: dist/packages/smm_local-*.whl
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smm-hub
+          path: dist/packages/smm_hub-*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    if: inputs.index == 'verify'
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Preserve repository source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.8"
+          python-version: "3.14"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: smm-*
+          merge-multiple: true
+          path: dist/packages
+      - name: Check independent installations and actual CLI/MCP reads
+        shell: bash
         run: |
-          for package in smm-local smm-hub; do
-            wheels=(dist/packages/"${package//-/_}"-*.whl)
-            wheel="${wheels[0]}"
-            [[ ${#wheels[@]} -eq 1 && -f "$wheel" ]]
-            # Keep the base64 value within the Linux per-variable size limit.
-            [[ $(wc -c < "$wheel") -lt 90000 ]]
-            printf '%s=%s:' "$package" "${wheel##*/}" >> "$GITHUB_OUTPUT"
-            base64 -w 0 "$wheel" >> "$GITHUB_OUTPUT"
-            printf '\n' >> "$GITHUB_OUTPUT"
-          done
+          uv venv --python 3.14 .release-local
+          uv venv --python 3.14 .release-hub
+          if [[ "$RUNNER_OS" == Windows ]]; then interpreter=Scripts/python.exe; else interpreter=bin/python; fi
+          uv pip install --python ".release-local/$interpreter" dist/packages/smm_local-*.whl
+          uv pip install --python ".release-hub/$interpreter" dist/packages/smm_hub-*.whl
+          uv run --no-project --python 3.14 python scripts/build_release.py --skill
+          uv run --no-project --python 3.14 python scripts/build_release.py --adapter-skill
+          uv run --no-project --python 3.14 python scripts/inspect_release_artifacts.py --checkout "$GITHUB_WORKSPACE" --output artifact-inspection.json
+          ".release-local/$interpreter" -I scripts/verify_release_packages.py --checkout "$GITHUB_WORKSPACE" --hub-python "$GITHUB_WORKSPACE/.release-hub/$interpreter" --output release-smoke.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-validation-${{ matrix.os }}
+          path: |
+            artifact-inspection.json
+            release-smoke.json
+          if-no-files-found: error
+          retention-days: 7
 
   publish:
+    if: inputs.index != 'verify'
     needs: build
     runs-on: ubuntu-latest
     strategy:
@@ -62,15 +103,10 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - name: Restore the wheel for this package
-        env:
-          PACKAGE: ${{ matrix.package }}
-          WHEEL: ${{ needs.build.outputs[matrix.package] }}
-        run: |
-          filename="${WHEEL%%:*}"
-          [[ "$filename" =~ ^${PACKAGE//-/_}-[A-Za-z0-9_.+-]+\.whl$ && "$WHEEL" == *:* ]]
-          mkdir dist
-          printf '%s' "${WHEEL#*:}" | base64 --decode > "dist/$filename"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.package }}
+          path: dist
       - if: inputs.index == 'testpypi'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:

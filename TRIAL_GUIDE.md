@@ -12,7 +12,7 @@ SMM 在本机保存 Codex 与 Claude Code 的可见对话文本，提供项目�
 
 ```text
 <安装环境的 Python> -m smm_local.cli stop-on-demand
-<安装环境的 Python> -m pip install --upgrade smm-local==0.4.0
+<安装环境的 Python> -m pip install --upgrade smm-local==0.5.0
 <安装环境的 Python> -m smm_local.installation install
 ```
 
@@ -55,17 +55,13 @@ Codex 默认读取 `~/.codex/sessions`，Claude Code 默认读取 `~/.claude/pro
 
 请在试用反馈中记录：安装是否独立完成、一次自己的历史问题是否找对原文、一次跨 Agent 搜索是否找对、哪一步费时或困惑。不要把私人对话原文发到公共 issue。
 
-## 本机文档检索（006，尚未发布）
+<a id="本机文档检索006尚未发布"></a>
 
-当前 README 快速安装的 0.4.0 和 Skill 首次安装器不含 006，重复安装同版本不会得到文档功能。预览可按 README 从源码安装，或在源码根目录运行 `python3 scripts/build_packages.py`，将 `dist/packages/smm_local-0.4.0-py3-none-any.whl` 安装到**独立新环境**。两个构建包仍使用未发布阶段版本字符串，以实际源码/wheel字节区分；不要覆盖日常安装。需要 Python 3.11+ 和 uv。
+## 本机文档检索
 
-```text
-uv venv .document-preview
-uv pip install --python <新环境的Python> dist/packages/smm_local-0.4.0-py3-none-any.whl
-<新环境的Python> -m smm_local.cli --db <独立档案的绝对路径> documents --help
-```
+0.5.0 正式包和搜索 Skill 首次安装器已支持本机文档检索。先按上方安装/升级步骤取得0.5.0，以下 `smm` 表示实际安装环境的入口；仅本机文档不需要Hub或管理员权限。对独立试用档案，每条命令在子命令前加 `--db <同一个独立档案>`，MCP用同环境 `smm-mcp --db <同一档案>`。macOS/Linux入口在环境的bin目录，Windows在Scripts目录。
 
-macOS/Linux 的解释器是 `.document-preview/bin/python`，Windows 是 `.document-preview\Scripts\python.exe`。以下用 `smm` 表示该环境的入口；需要隔离时，**每条命令**均在子命令之前加 `--db <同一个独立档案>`，MCP 用同环境 `smm-mcp --db <同一档案>`。仅本机文档不需要 Hub，也不需要管理员权限；含007时默认联合查询，明确`--local`保留006范围。Web 沿用本机服务；新档案默认仍配置 Agent 对话来源，若只演示合成文档，可将 `SMM_CODEX_ROOT` 与 `SMM_CLAUDE_ROOT` 指向事先创建的空目录后再启动服务。
+若只演示合成文档，可将 `SMM_CODEX_ROOT` 与 `SMM_CLAUDE_ROOT` 指向事先创建的空目录后再启动独立服务，以免导入日常对话。
 
 1. 打开本机 Web 主导航“文档”。“创建普通本机项目”返回项目 #ID；已有项目也可在“项目”页或 `smm projects` 取得。全局项目通过“项目”页或 `smm project ensure-global` 创建，它与普通项目同级，不自动包含在 A 项目检索中。
 2. 添加 **SMM 服务所在电脑**上当前账户可读的绝对文件或目录路径，不能填写浏览器另一台电脑的路径。来源支持 `.md`、`.markdown`、`.txt`（扩展名不区分大小写），严格 UTF-8，允许 BOM；006/007不含 Word、Excel、PDF；包含008的构建见下方新格式章节，图片仍不支持。来源可绑定零个、一或多个现有本机项目；零绑定只参加“全部文档”，共享资料不创建项目关联。CLI 可用 `smm documents add <绝对路径> --project-id ID --project-id ID`。
@@ -81,18 +77,19 @@ Agent 使用三个只读 MCP 工具 `list_document_sources` → `search_document
 
 维护者的源码回归、双包独立安装与三系统真实入口复跑前提见[验收探针](scripts/acceptance/README.md#006-本机文档可选实际包验证)。
 
-## 项目文档库与 Hub 同步（007，尚未发布）
+<a id="项目文档库与-hub-同步007尚未发布"></a>
 
-本节需要同时含007的 Local 和 Hub；公开0.4.0包及首次安装器尚不包含。两个源码构建包仍用0.4.0阶段版本号，必须以当前提交/模块及wheel摘要区分，重复安装同名公开包不会获得新功能。不覆盖日常实例或拿真实资料验收。
+## 项目文档库与 Hub 同步
 
-先在源码根构建，再分别安装到两个全新环境。以下解释器路径为macOS/Linux，Windows替换为对应环境下的`Scripts/python.exe`。uv不在PATH时传`--uv <实际uv绝对路径>`。
+本节需要 Local 和 Hub 均为0.5.0。已有Hub先运行 `smm-hub hub upgrade --version 0.5.0`，再按上方升级本机端；以下独立环境示例适合先用合成资料试用，不覆盖日常实例。
+
+下面示例从PyPI分别安装到两个全新试用环境。以下解释器路径为macOS/Linux，Windows替换为对应环境下的`Scripts/python.exe`。
 
 ```text
-python3 scripts/build_packages.py
 uv venv .preview-local
 uv venv .preview-hub
-uv pip install --python .preview-local/bin/python dist/packages/smm_local-0.4.0-py3-none-any.whl
-uv pip install --python .preview-hub/bin/python dist/packages/smm_hub-0.4.0-py3-none-any.whl
+uv pip install --python .preview-local/bin/python smm-local==0.5.0
+uv pip install --python .preview-hub/bin/python smm-hub==0.5.0
 ```
 
 下文`smm`、`smm-hub`指各独立环境的真实入口，不是已安装的日常命令。每条Local命令都可在子命令前加`--db <同一个独立数据库绝对路径>`；Hub所有管理命令都使用同一个`hub --state-dir <绝对目录>`。本机Web沿该独立档案启动`serve`；只演示文档时先将`SMM_CODEX_ROOT`、`SMM_CLAUDE_ROOT`指向任务空目录，避免导入日常对话。
@@ -150,26 +147,26 @@ Hub维护者查看`hub documents recovery-status`的冲突、影响及不透明s
 维护者的[007复跑入口](scripts/acceptance/README.md#007-项目文档库与hub同步)和[已确认平台要求](changes/007-hub-document-search/plan.md)列明自动用例、实际Web/CLI/stdio、服务身份、证据及尚未覆盖项；普通单测通过不等于所有平台交付通过。
 
 
-## Word、Excel、PDF（008，开发中，尚未发布）
+<a id="wordexcelpdf008开发中尚未发布"></a>
 
-需要包含008的同一次源码构建，公开0.4.0及首次安装器不含本功能。两个预览wheel仍使用0.4.0版本字符串，按提交与wheel摘要区分。使用独立环境、独立档案及Hub状态目录，勿覆盖日常实例。文档解析依赖是可选项；只接收本机已处理结果的Hub不需要安装它们或OCR。
+## Word、Excel、PDF
+
+0.5.0支持本节格式。文档解析依赖是可选项，安装到负责创建项目和处理文件的一端；只接收本机已处理结果的Hub无需处理依赖或OCR。初次试用可使用独立环境、独立档案和Hub状态目录。
 
 ### 安装创建端处理依赖
 
-在源码根目录运行python3 scripts/build_packages.py后，分别建立Local和Hub环境。用实际环境Python安装本轮wheel及documents依赖，例如：
+在实际运行组件的环境安装documents依赖。Skill安装的Local环境从 `~/.local/share/smm-local/install.json` 的 `package_environment` 取得；uv安装的Hub环境在 `uv tool dir` 返回目录的 `smm-hub` 子目录。下面的Python路径均指该环境：
 
 ~~~text
-uv venv <Local环境>
-uv pip install --python <Local环境Python> "<绝对路径>/dist/packages/smm_local-0.4.0-py3-none-any.whl[documents]"
-uv venv <Hub环境>
-uv pip install --python <Hub环境Python> "<绝对路径>/dist/packages/smm_hub-0.4.0-py3-none-any.whl[documents]"
+uv pip install --python <Local环境Python> "smm-local[documents]==0.5.0"
+uv pip install --python <Hub环境Python> "smm-hub[documents]==0.5.0"
 ~~~
 
-macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe。下面smm/smm-hub均指对应独立环境的入口；Local所有命令在子命令前加--db <独立档案>。Hub沿用实际服务状态目录，不能配置一个与服务无关的新默认档案。仅接收结果的Hub安装本次基础wheel，不加[documents]。
+macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe。下面smm/smm-hub均指对应独立环境的入口；Local所有命令在子命令前加--db <独立档案>。Hub沿用实际服务状态目录，不能配置一个与服务无关的新默认档案。仅接收结果的Hub安装基础包，不加[documents]。安装依赖后重启对应服务；新建Hub时也可直接运行 `uv tool install "smm-hub[documents]==0.5.0"`。
 
 DOCX、XLSX与有完整文字层的PDF可直接解析，不要求OCR。扫描页或原生页眉加扫描正文的PDF需要在创建端预先部署本地Tesseract 5及eng、chi_sim语言数据。部署好完整可执行程序及其运行依赖后，用绝对路径配置；SMM不会在处理或启动时联网下载组件。
 
-开发版维护者可从[008材料准备入口](scripts/acceptance/README.md)显式准备一套私有OCR及语言材料。该步骤需要联网，在指定的任务材料目录安装并校验锁定版本；不是SMM启动或查询时自动下载。准备成功后，从输出材料清单JSON取`ocr_executable`作为下方程序路径，取`ocr_data_dir`作为数据目录，不依赖终端PATH。自行部署时，程序须能运行`--version`；数据目录内须有`eng.traineddata`和`chi_sim.traineddata`，并能用该程序的`--tessdata-dir <该目录> --list-langs`列出两种语言。最后仍以所在档案、实际执行身份的`processing-status --check`确认就绪。
+维护者可从[008材料准备入口](scripts/acceptance/README.md)显式准备一套私有OCR及语言材料。该步骤需要联网，在指定的任务材料目录安装并校验锁定版本；不是SMM启动或查询时自动下载。准备成功后，从输出材料清单JSON取`ocr_executable`作为下方程序路径，取`ocr_data_dir`作为数据目录，不依赖终端PATH。自行部署时，程序须能运行`--version`；数据目录内须有`eng.traineddata`和`chi_sim.traineddata`，并能用该程序的`--tessdata-dir <该目录> --list-langs`列出两种语言。最后仍以所在档案、实际执行身份的`processing-status --check`确认就绪。
 
 ~~~text
 smm --db <独立档案> documents processing-status
@@ -245,7 +242,7 @@ smm --db <独立档案> documents reprocess --document-id <ID> --capture-id <CID
 管理员通过 uv 从 PyPI 安装独立的 `smm-hub` 包。
 
 ```sh
-uv tool install smm-hub==0.4.0
+uv tool install smm-hub==0.5.0
 smm-hub hub setup
 ```
 
@@ -313,9 +310,11 @@ smm-hub hub project unlink 1 2
 仓库身份变化后，维护者用 `smm-hub hub project list` 找到新仓库项目和相关设备项目，再用 `smm-hub hub project link <设备项目ID> <新仓库项目ID>` 建立关系，并按当前项目检索确认新对话已纳入。需要移除旧项目的关联时，用 `project unlink` 解除该关系，旧对话仍可全局检索。
 
 
-## 项目上传与联合检索（005，尚未发布）
+<a id="项目上传与联合检索005尚未发布"></a>
 
-本节需要同时使用包含 005 的 Local 和 Hub。0.4.0 正式包不支持上传规则和新引用，更新 Skill 不等于更新运行组件。预览可按 README 建立独立源码开发环境，再运行 `python3 scripts/build_packages.py` 构建两个 wheel。用 `uv venv <任务环境>` 建环境，`uv pip install --python <环境中的Python> <本次wheel实际路径>` 安装；分别为 Local、Hub 建环境，不覆盖日常安装。macOS/Linux 的 Python 位于 `bin/python`，Windows 位于 `Scripts/python.exe`；CLI 同目录为 `smm`/`smm.exe` 或 `smm-hub`/`smm-hub.exe`。下文 `smm`、`smm-hub` 均指这些实际入口，`--db <独立档案>` 加在子命令之前。正式发布后才可按该发布版本替换包管理器命令中的版本号。
+## 项目上传与联合检索
+
+本节需要 Local 和 Hub 均为0.5.0；0.4.0不支持上传规则和新引用。先升级Hub，再升级本机端并更新整个搜索Skill；只更新Skill不会替换正在运行的组件。按上方升级说明操作，或在独立环境从PyPI安装两个0.5.0包试用。macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe；CLI同目录为smm/smm.exe或smm-hub/smm-hub.exe。对独立档案，`--db <档案绝对路径>` 放在子命令之前。
 
 ### 先取得项目，再选择上传范围
 

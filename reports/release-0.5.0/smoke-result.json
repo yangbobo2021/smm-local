@@ -1,0 +1,302 @@
+{
+  "version": "0.5.0",
+  "python": "3.14.2 (main, Dec  5 2025, 16:49:16) [Clang 17.0.0 (clang-1700.6.3.2)]",
+  "checks": {
+    "smm-local": {
+      "version": "0.5.0",
+      "other_absent": true
+    },
+    "smm-hub": {
+      "version": "0.5.0",
+      "other_absent": true
+    },
+    "public_help": true,
+    "smm-search-zip": true,
+    "smm-source-adapter-zip": true,
+    "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+    "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+    "cli_import_search_original": true,
+    "stdio_mcp_search_original_schema": true,
+    "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+  },
+  "commands": [
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-c",
+        "import importlib.metadata as m,importlib.util as u,json;print(json.dumps({\"version\":m.version(\"smm-local\"),\"other_absent\":u.find_spec(\"smm_hub\") is None}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-c",
+        "import importlib.metadata as m,importlib.util as u,json;print(json.dumps({\"version\":m.version(\"smm-hub\"),\"other_absent\":u.find_spec(\"smm_local\") is None}))"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-m",
+        "smm_hub.cli",
+        "serve-hub",
+        "--help"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-m",
+        "smm_hub.cli",
+        "hub",
+        "vibeinsight",
+        "configure",
+        "--help"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "source",
+        "batches",
+        "--help"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-c",
+        "import smm_local;print(smm_local.__version__)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.mcp_server",
+        "--help"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "sync",
+        "--source",
+        "codex",
+        "--root",
+        "<tmp>/smm050-smoke-bb17xltk/source"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "search",
+        "releaseproof050",
+        "--local"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "read",
+        "1"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "project",
+        "create",
+        "local release document"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "documents",
+        "add",
+        "<tmp>/smm050-smoke-bb17xltk/local.txt",
+        "--project-id",
+        "2"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "documents",
+        "refresh",
+        "--source-id",
+        "453153a7a1384771848013d38243185b"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "documents",
+        "search",
+        "releasedocumentlocal050",
+        "--scope",
+        "project",
+        "--project-id",
+        "2"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/local-env/bin/python",
+        "-I",
+        "-m",
+        "smm_local.cli",
+        "--db",
+        "<tmp>/smm050-smoke-bb17xltk/archive.sqlite3",
+        "documents",
+        "read",
+        "--reference",
+        "r1.eyJhcmNoaXZlX2lkIjoiMmI5ZTQwMzVkODEwNDM5NmJkNWNjNzEzNDIwZTRmNmUiLCJkb2N1bWVudF9pZCI6IjQ5ZTIzYTFlN2YxZDQyY2JhOWQxODU4ZmQ3Yzg0OTQ0IiwiZW5kIjozNywiZm9ybWF0IjoxLCJraW5kIjoiZG9jdW1lbnQiLCJzb3VyY2VzIjpbeyJpZCI6IjQ1MzE1M2E3YTEzODQ3NzE4NDgwMTNkMzgyNDMxODViIiwicXVhbGlmaWNhdGlvbiI6MSwicmV2aXNpb24iOjF9XSwic3RhcnQiOjAsInZlcnNpb24iOjF9.e03b9b5fbd6177939cfe58f31d0602c2121bc1749bc3facf2464cbd0fdc5dcc5"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-m",
+        "smm_hub.cli",
+        "hub",
+        "--state-dir",
+        "<tmp>/smm050-smoke-bb17xltk/hub",
+        "project",
+        "create",
+        "hub release document"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-m",
+        "smm_hub.cli",
+        "hub",
+        "--state-dir",
+        "<tmp>/smm050-smoke-bb17xltk/hub",
+        "documents",
+        "add",
+        "<tmp>/smm050-smoke-bb17xltk/hub.txt",
+        "--project-id",
+        "1"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-m",
+        "smm_hub.cli",
+        "hub",
+        "--state-dir",
+        "<tmp>/smm050-smoke-bb17xltk/hub",
+        "documents",
+        "refresh",
+        "--source-id",
+        "83d9873f91a0472fb81938b0d391f934"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-m",
+        "smm_hub.cli",
+        "hub",
+        "--state-dir",
+        "<tmp>/smm050-smoke-bb17xltk/hub",
+        "documents",
+        "search",
+        "releasedocumenthub050",
+        "--scope",
+        "project",
+        "--project-id",
+        "1"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "<checkout>/.acceptance-local/release-0.5.0/hub-env/bin/python",
+        "-I",
+        "-m",
+        "smm_hub.cli",
+        "hub",
+        "--state-dir",
+        "<tmp>/smm050-smoke-bb17xltk/hub",
+        "documents",
+        "read",
+        "--reference",
+        "r1.eyJhcmNoaXZlX2lkIjoiN2JmOTAzMGI0ZTM5NGRiZTgyZGJmNDUwNTJhMGM5YjUiLCJkb2N1bWVudF9lcG9jaCI6Ijk5YjFlZGZhNTc1YTQ1MDQ4NDI1NzQ1NDY1NGEzNzBkIiwiZm9ybWF0IjoxLCJodWJfaWQiOiI3ODI4ZGIwNDY1MmQ0MTZkODBhMDg1ZjlkYjIyNWVkNiIsImtpbmQiOiJodWJfZG9jdW1lbnQiLCJvcmlnaW4iOnsiYXJjaGl2ZV9pZCI6IjdiZjkwMzBiNGUzOTRkYmU4MmRiZjQ1MDUyYTBjOWI1IiwiZGV2aWNlX2lkIjoiNzgyOGRiMDQ2NTJkNDE2ZDgwYTA4NWY5ZGIyMjVlZDYiLCJkb2N1bWVudF9pZCI6IjhmOGQ0MWY5ZWRmODRkOWRiZWMzMDY2MDY5YTNmMGFjIn0sInJlZmVyZW5jZSI6InIxLmV5SmhjbU5vYVhabFgybGtJam9pTjJKbU9UQXpNR0kwWlRNNU5HUmlaVGd5WkdKbU5EVXdOVEpoTUdNNVlqVWlMQ0prYjJOMWJXVnVkRjlwWkNJNklqaG1PR1EwTVdZNVpXUm1PRFJrT1dSaVpXTXpNRFkyTURZNVlUTm1NR0ZqSWl3aVpXNWtJam96TlN3aVptOXliV0YwSWpveExDSnJhVzVrSWpvaVpHOWpkVzFsYm5RaUxDSnpiM1Z5WTJWeklqcGJleUpwWkNJNklqZ3paRGs0TnpObU9URmhNRFEzTW1aaU9ERTVNemhpTUdRek9URm1PVE0wSWl3aWNYVmhiR2xtYVdOaGRHbHZiaUk2TVN3aWNtVjJhWE5wYjI0aU9qRjlYU3dpYzNSaGNuUWlPakFzSW5abGNuTnBiMjRpT2pGOS5lZTU2YTU4ZjU1Mzk4ZWMyMjY5MDQ1MTc2ODM5ZTNjZmU3NzEzMDg5Yzc3ZDJiOTUxN2YyZjQ2YjgwOTg4ZGNhIiwic2hhMjU2IjoiZDcyM2E2ZjBhMTkzZTYzYWU2ZWIxNGJmMDZhZjM4ZjUzZDk5M2QwZDU5MmViYjYxMDBjZWJkMzk4YmY0Y2U2MCIsInRleHRfbGVuZ3RoIjozNSwidGV4dF9zaGEyNTYiOiJhZTE0ZTZiNTQ3OWVjZmMyM2UzYWY0NDljYjQxYmY1ZmQwMTllMjg2M2U0ZDhkYzFjNTc5MjA4ZmUyMjU4Y2NiIiwidmVyc2lvbiI6MX0.f890aebe6481d669af8754fcfa836062b326b43df44c776f447b77728cb44e20"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "status": "passed"
+}
