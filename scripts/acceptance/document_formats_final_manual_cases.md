@@ -1863,13 +1863,13 @@
 
 完整执行方法：先执行本文件通用步骤1–8；本TC每个检查的所有实际目标/前状态/格式入口/平台原件合在一次当前结果中。原business action由真实测试/runner/服务执行，Agent逐原件观察，不冒手点业务。
 
-既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：该项以所列真实平台/原件操作为主，无单一pytest替代。。 补充叶子与方法：`scripts/acceptance/document_formats_browser_session.py`、`tests/test_document_formats_browser_session.py`、`tests/test_document_formats_browser_session_integration.py`。 本轮补充：`tests/test_document_formats_browser_session_production.py`。
+既有直接节点文件（定位依本轮case-map到真实item，不能按文件名假定全达）：该项以所列真实平台/原件操作为主，无单一pytest替代。。 补充叶子与方法：`scripts/acceptance/document_formats_browser_session.py`、`tests/test_document_formats_browser_session.py`、`tests/test_document_formats_browser_session_integration.py`。 本轮补充：`tests/test_document_formats_browser_session_production.py`。 补充停止组件及清理状态控制：`tests/test_document_formats_hub_shutdown.py`、`tests/document_formats_hub_shutdown.py`、`tests/test_document_formats_scm_stop_retry.py`。
 
 既有载体线索：`document-formats-cross-os.yml`、`document-formats-installed-content.yml`、`document-formats-installed-lifecycle.yml`、`document-formats-minimum.yml`、`document-formats-native-posix.yml`、`document-formats-native-scm.yml`、`document-formats-source.yml`；本TC完整业务边界以下列逐check预期为准。
 
 ### SC12/platform-matrix
 
-操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。 H3三平台必须在同一已认证Hub浏览器页/context跨实际服务停止/启动，允许原凭据输入按生产行为清空FileList；用window标记、同一输入节点和后续change事件确认无重选；前后分别发生该同页的认证search/read/original成功，无reload、goto重建页、重新选择凭据或借另一页请求充数。前置校准须在真实生产Hub页面认证后FileList为空时成功，再次选择后重新清空仍应拒绝；保留reload/reselect/替身页及真实replay的stdio/Local浏览器驱动控制。
+操作与输入：读取本轮最终冻结C1三OS、MIN三OS、E-content/E-lifecycle各三格、H真launchd/systemd/SCM三类和X六方向全部完整结果/身份/原件/独审；creator三份仅为真实来源准备，逐receiver方向独立，未到/skip/失证格明确未完成。 H3三平台必须在同一已认证Hub浏览器页/context跨实际服务停止/启动，允许原凭据输入按生产行为清空FileList；用window标记、同一输入节点和后续change事件确认无重选；前后分别发生该同页的认证search/read/original成功，无reload、goto重建页、重新选择凭据或借另一页请求充数。前置校准须在真实生产Hub页面认证后FileList为空时成功，再次选择后重新清空仍应拒绝；保留reload/reselect/替身页及真实replay的stdio/Local浏览器驱动控制。 共享36项源校准先在每个实际OS执行：真实Hub.server的两独立档案以已完成的HTTPS池连接保留/关闭对照验证原CLI25秒停止预算，清理方法直接走真实父类清空PID后的失败重试状态；只有完整登记可继承，未知/拒读失效，不能采样维护者自身，原8秒后代观察不变，失败保存与重试文件名分开。短ASCII证据目录仍保完整case标识/预期，不能降低授权或业务断言。校准不能代替真实服务同页重启、每份原文/全表/原件和最终账户/ACL/seclogon恢复回执。
 
 预期与完整观察：[SC12/platform-matrix] C1与E1三OS、H三类真实原生服务、X1六个方向均取得本版实际完整结果与独立复审，身份/入口/逐份材料/重启/清理符合SPEC矩阵。 重启后无需重新选择凭据这一行为由真实同页前后业务原件证明，单纯旧ref可用或新页重选认证不代替本项。
 

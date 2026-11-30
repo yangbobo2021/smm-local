@@ -1,5 +1,6 @@
 """Real Chromium/HTTP calibration; these controls do not certify a service."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -36,6 +37,18 @@ class CalibrationProbe:
         (self.evidence / (label + '.json')).write_text(json.dumps(value, indent=2), encoding='utf-8')
 
 
+def evidence_directory_name(nodeid):
+    # Native Windows ACL tools also visit these artifacts during cleanup.
+    return 'control-'+hashlib.sha256(nodeid.encode('utf-8')).hexdigest()[:24]
+
+
+def test_calibration_directory_names_are_short_stable_and_distinct():
+    labels=['x'*300+'alpha','x'*300+'beta']
+    names=[evidence_directory_name(label) for label in labels]
+    assert len(set(names))==2 and names[0]==evidence_directory_name(labels[0])
+    assert all(len(name)<=40 and name.isascii() and all(c.isalnum() or c=='-' for c in name) for name in names)
+
+
 @pytest.fixture
 def calibration(tmp_path, request):
     calls = []
@@ -67,7 +80,7 @@ def calibration(tmp_path, request):
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    evidence = Path(os.environ.get('ACCEPTANCE_EVIDENCE_DIR', tmp_path / 'evidence')) / request.node.name.replace('[', '-').replace(']', '')
+    evidence = Path(os.environ.get('ACCEPTANCE_EVIDENCE_DIR', tmp_path / 'evidence')) / evidence_directory_name(request.node.nodeid)
     evidence.mkdir(parents=True, exist_ok=True)
     probe = CalibrationProbe(server.server_port, evidence)
     try:

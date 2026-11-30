@@ -170,16 +170,54 @@ print(json.dumps({'case_equivalent_source_read_rejected':True}))
         if operation=='disable':
             import psutil
             from document_formats_platform import spawn_identity,matching_process
-            root=psutil.Process(self.service_pid)
-            stamps=[]
-            for process in [root,*root.children(recursive=True)]:
-                try:stamps.append(spawn_identity(process))
-                except (psutil.NoSuchProcess,psutil.ZombieProcess):continue
+            # Parent disable clears service_pid before descendant/audit checks.
+            # Only a complete prior enrollment may supply its retry identity.
+            attempt=getattr(self,'_native_stop_attempt',0)+1
+            self._native_stop_attempt=attempt
+            stamps=list(getattr(self,'_native_stop_stamps',[]))
+            self._native_stop_stamps=stamps
+            recorded=getattr(self,'_native_stop_root',None)
+            complete=getattr(self,'_native_stop_complete',False)
+            valid=bool(stamps) and complete and recorded in stamps
+            if self.service_pid is None:
+                if not valid:
+                    self._native_stop_complete=False
+                    raise RuntimeError('no complete recorded service identity')
+                self.service_pid=recorded['pid']
+            if type(self.service_pid) is not int or self.service_pid<=0:
+                self._native_stop_complete=False
+                raise RuntimeError('no complete recorded service identity')
+            try:root=psutil.Process(self.service_pid)
+            except (psutil.NoSuchProcess,psutil.ZombieProcess):
+                if not stamps:raise
+                if not valid or recorded['pid']!=self.service_pid:
+                    self._native_stop_complete=False
+                    raise RuntimeError('no complete recorded service identity')
+            except BaseException:
+                self._native_stop_complete=False
+                raise
+            else:
+                # Any new sampling failure stays unknown on a later retry.
+                self._native_stop_complete=False
+                root_stamp=spawn_identity(root)
+                if recorded is not None and recorded['pid']==root_stamp['pid']:
+                    assert recorded==root_stamp,'service creation identity changed'
+                fresh=[root_stamp]
+                for process in root.children(recursive=True):
+                    try:fresh.append(spawn_identity(process))
+                    except (psutil.NoSuchProcess,psutil.ZombieProcess):continue
+                for stamp in fresh:
+                    if stamp not in stamps:stamps.append(stamp)
+                self._native_stop_root=root_stamp
+                self._native_stop_complete=True
             result=super().rpc(request)
             deadline=time.monotonic()+8
             while any(matching_process(stamp) is not None for stamp in stamps):
                 assert time.monotonic()<deadline,'native service descendant survived stop';time.sleep(.01)
-            self.save('native-stopped-tree-'+str(len(self.service_events)),{'members':stamps,'all_gone':True,'at':now()})
+            self.save('native-stopped-tree-'+str(attempt),{'members':stamps,'all_gone':True,'at':now()})
+            self._native_stop_stamps=[]
+            self._native_stop_root=None
+            self._native_stop_complete=False
             return {**result,'actual_tree':stamps,'all_gone':True}
         if operation=='native_phase':
             assert set(request)=={'operation','phase'}

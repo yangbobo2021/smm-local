@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 from document_formats_source_suite import ROOT, bindings, item_evidence, write
 
 TESTS = [
+    'tests/test_document_formats_hub_shutdown.py',
+    'tests/test_document_formats_scm_stop_retry.py',
     'tests/test_document_formats_lifecycle_table_observer.py',
     'tests/test_document_formats_failure_detail_capture.py',
     'tests/test_document_formats_browser_session.py',

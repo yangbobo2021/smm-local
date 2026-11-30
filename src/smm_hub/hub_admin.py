@@ -423,7 +423,10 @@ class Hub:
         sync = VibeInsightSettings(self.root, archive)
         server = uvicorn.Server(uvicorn.Config(create_hub(archive, token, lifespan=sync.lifespan),
             host=cfg["bind"], port=cfg["port"], ssl_certfile=str(self.certificate),
-            ssl_keyfile=str(self.key)))
+            # Completed pooled TLS peers may wait for their next read before
+            # acknowledging close. Keep draining inside Service.stop's 25s
+            # budget, with time left for application/document cleanup.
+            ssl_keyfile=str(self.key), timeout_graceful_shutdown=10))
         server.smm_stop_documents = archive._document_shutdown_event.set
         return server
 
