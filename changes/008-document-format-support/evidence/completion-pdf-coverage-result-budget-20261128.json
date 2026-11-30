@@ -1,0 +1,72 @@
+{
+  "schema": "smm-008-pdf-coverage-source-result-budget-v1",
+  "status": "passed_selected_components",
+  "pdf": {
+    "finding": "Actual native borderless text was readable with no invented grid, but the result lacked explicit supported table scope/non-exhaustive detection disclosure. No claim every borderless file must become partial.",
+    "change": "Canonical coverage.table_structure reports supported complete single-page horizontal rectangular unmerged grids, outside-scope unsupported and geometric detection non-exhaustive; pdf_pipeline v2. Existing detected nongrid instances still yield specific page/bbox unsupported coverage and partial, ordinary prose stays ready. Explicit future processing emits this metadata; no automatic rewrite or reprocessing of old snapshots.",
+    "red": "complex-pdf-boundary-red-v1:2fail0skip0.91s; two native borderless cases reached all text/location/raw checks before missing disclosure, other kinds not reached.",
+    "green": "complex-pdf-boundary-green-v1:2pass0skip1.85s; all6docs8pages, actual rendered PNGs, cross-page merged geometry unsupported/partial, independent supported2x2 grid intact, prose/borderless text ready without fake rows.",
+    "regression": "pdf-pipeline-v2-regression-v1:28pass0skip8.82s; complete existing native/mixed/realOCR/private-reader safety files, independently recomputed CER=0 for tested OCR material. Not a general OCR-quality guarantee."
+  },
+  "source_results": {
+    "run": "source-result-128mib-v1",
+    "passed": 2,
+    "skipped": 0,
+    "seconds": 22.74,
+    "checks": "Each actual Word worker canonical result is exactly16777216B, independently checked against the source 8388104-character text and1x1 cell/paragraph location. Eight independent paths/IDs share one physical raw/result SHA but count128MiB logical source bundles and publish all8; nine count144MiB, fail entire refresh, no prefix/ninth publication. Raw source is only81KB, so not a raw quota confound. Full canonical source truth, all IDs/first+last legal text windows/info/raw verified; giant cell refuses16000-character view limit rather than truncating. After withdrawal every old view fails specifically collection-version invalid, distinguished from initial window limit; controls full unchanged.",
+    "boundary": "128MiB and144MiB logical result totals, not an exact128MiB+1 source-result experiment."
+  },
+  "reviews": {
+    "complex-pdf-negative-design-v1": {
+      ".md": "77eff86398e9cc912d99f92ce1de7ac6637f2e92cb674524fc90abe21454b73c",
+      ".json": "6ef7a6e828f34131da39f45c659b4ea551afae849baf41fe8cd49cf3dc2af117"
+    },
+    "complex-pdf-negative-candidate-review-v1": {
+      ".md": "1f191909d2969077b74fa86a0376e0228b8c88e93bf2dd1e91dd54fe29cc5ea8",
+      ".json": "d356fd3c1015749cb49e90725f4a06bf45c72be220df9eb6b2596d37e926f29e"
+    },
+    "complex-pdf-boundary-red-execution-review-v1": {
+      ".md": "b943b78c9d56f55ea8d6739d54b7b9a6a27ee6f058bcc1b014fd28863ca145e4",
+      ".json": "602c8b4e48416c1ee71a8bc7693d16b2ca61a3802e82d8c2a2dfe6e0770e0034"
+    },
+    "complex-pdf-boundary-green-execution-review-v1": {
+      ".md": "e4f01b7b0f7f437503795cdb06c29db8fbc681078d3ad74085f87deb64f03db7",
+      ".json": "30e630c046329b2da2b7a82a2bb61fdbdea939249104db0b4a8a8ba9ff36bd42"
+    },
+    "pdf-pipeline-v2-regression-execution-review-v1": {
+      ".md": "374f742350061c30185db099328a7da3d558a1b9428b589eb16147c4df4c2620",
+      ".json": "3ca738d01bf23faa7f8fe9fc30339a82b707f39080279da68afd593c1eaa0de2"
+    },
+    "source-result-budget-candidate-review-v1": {
+      ".md": "ad06bb5a7617b23240195ec8369bed74c836155a4f7063f7da7627edcaf05d8d",
+      ".json": "55ab10d5d56a81fd079db1563d0b8ae2b7d0161071ee794454762ef4c5808359"
+    },
+    "source-result-budget-execution-review-v1": {
+      ".md": "54a3f03c58921e4e2eab6334dac831f473518929f68e9c4b67e1cecda8bf2117",
+      ".json": "6e1505b140fac00afaaa8b1d5ffbcf444c03d18f37a208857ada70e508d37ca4"
+    }
+  },
+  "limits": "Scoped development components. PDF node observes zeroOCR/subprocess, not zero network. Original HTTP binary custody limitations remain explicit in regression review. No current installed/threeOS/E/H/X/formalR008 delivery pass is inferred.",
+  "exact_plus_one_supplement": {
+    "run": "source-result-tight-v1",
+    "passed": 2,
+    "skipped": 0,
+    "seconds": 21.78,
+    "scope": "Exact complete logical result total128MiB and128MiB+1, two independent source targets. Eight15MiB head bundles plus8MiB tail all published; actual new tail latest CID/AID/raw binds real8MiB+1 canonical blob, full bytes/text/1x1/locations, then entire source rejects with no tail publication or prefix search. All prior refs fail by qualification, preserved old published V1P1 state and independent controls full unchanged.",
+    "reviews": {
+      "source-result-tight-candidate-review-v1": {
+        ".md": "082cafa855618e0de525ad4a71dd4db38ab9be5975da06001d66389502ae62c2",
+        ".json": "003e69e2867065b47ca438fa7764ef3971bd557d7ec74f7eb530536b3aff5562"
+      },
+      "source-result-tight-candidate-review-v2": {
+        ".md": "655a006adb1aa117da17ba456caa11ee298ec34b16c336e3dd3517827a15650e",
+        ".json": "dc11694e4fe11054d6102b915100e4795d592ea46e5026adbfbd1d098244da13"
+      },
+      "source-result-tight-execution-review-v1": {
+        ".md": "ef7d54b905d5cbdd7323ebbe082421db1a48cea1e8ad81dbc439ebc1f18f04c3",
+        ".json": "3e73504d482faa2ed6a0801251fb94eaf9fa45cde4dff501c39a639014c06110"
+      }
+    },
+    "limitation": "Frozen source component only; prior128/144 run remains unchanged and is not relabeled exact+1. Current-capture result blob read and original canonical retained after first candidate gap."
+  }
+}

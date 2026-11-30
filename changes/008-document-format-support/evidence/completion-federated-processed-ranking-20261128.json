@@ -1,0 +1,48 @@
+{
+  "schema": "smm-008-federated-processed-ranking-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "passed_scoped_source_api_component",
+  "run": "federated-ranking-v1",
+  "passed": 1,
+  "skipped": 0,
+  "seconds": 2.61,
+  "checks": [
+    "Actual normally returned Local/Hub candidates independently match source text/hash. Candidate union full identity includes raw version and processing version; independent token counts/BM25 produce every score and exact order, not original FTS score.",
+    "Private processed Word ranks above shared. Identical shared Local/Hub V1P1 merges; while paused saved-byte profile retry creates Local V1P2 alongside Hub V1P1, with five complete view sets bound origin/V/P/raw/resultSHA, full text/1x1 table/location/profile/info/raw.",
+    "Actual parent HTTP audit has 76 events/41 unique payloads, shared raw/canonical positive; private raw/canonical/name/documentID/sourceID/SHAs absent. Private/project scope exact and source-file read guard unchanged."
+  ],
+  "reviews": {
+    "federated-ranking-candidate-review-v1": {
+      ".md": "5ca608d2d71fb1cb7c74004a3fd826c9c026e9bf3993f8888d32dec101b4cddf",
+      ".json": "c77b06e33059603bbe853bcaf152ebc3aee82cec9acf22dfcc35ad2c4e3b3612"
+    },
+    "federated-ranking-candidate-review-v2": {
+      ".md": "7c6a49846c2ba5b3b595f70c0390a377f96227099acaf9dd41f0e277c943e263",
+      ".json": "6bc24f33bd47c4db0b6415f69068ec993a9c10c8bd27b576697d44b9f65b3945"
+    },
+    "federated-ranking-execution-review-v1": {
+      ".md": "d92dd4d0dbaa091ffbb48d70f1f769962812f9d2b035a6f78d3141d3c35c40c4",
+      ".json": "84badb094ee2586478318d2889133bff1f8c32d63912928c1e765afa5c9f7645"
+    }
+  },
+  "limits": "Local source TestClient + real Hub HTTP; parent API query/sync wire audit is not whole CLI/worker network monitoring or final installed/platform/native acceptance. Candidate v1 BM25-field and metadata gaps were fixed before actual execution.",
+  "formal_execution_passed": false,
+  "fts_rebuild_supplement": {
+    "run": "federated-ranking-v2",
+    "passed": 1,
+    "skipped": 0,
+    "seconds": 3.03,
+    "checks": "Both actual Local/Hub FTS rebuild SQL committed. All rows in documents/captures/attempts/snapshotstate unchanged, fresh normal candidate union/source-derived scores/order/identity/ref unchanged. Every old frozen V1P1/V1P2 reference full text/table/info/raw still correct after rebuild with source body guard unchanged.",
+    "reviews": {
+      "federated-ranking-candidate-review-v3": {
+        ".md": "9859d32925178e5dedc171c90871505152f9912429c1cc1cc2f3eee953e135c0",
+        ".json": "deeac9f87a8e28562603bbce9a4bea44c82750d4bcd0bd0be87d1ce006acf1ee"
+      },
+      "federated-ranking-execution-review-v2": {
+        ".md": "f6157cd7596d7e6fa160a3a488dcb5761150ae289371c212b0d2242a19325293",
+        ".json": "266dcd231f3f5c990d39a3e2d19bad2a945c5a16e1e76de2175d3a3c802c48bc"
+      }
+    },
+    "limits": "No new CID/AID/domain changes; does not claim comprehensive direct parser or child process interception. v1 original component remains retained."
+  }
+}

@@ -83,7 +83,7 @@ def verify(reference: str, key: str) -> dict:
         raise ValueError("原文引用无效或已经损坏，请重新检索") from exc
 
 
-def atomic_json(path: Path, value: dict) -> None:
+def atomic_json(path: Path, value: dict, *, shared_readers: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)
     temporary = Path(temporary)
@@ -92,7 +92,24 @@ def atomic_json(path: Path, value: dict) -> None:
             stream.write(canonical(value) + b"\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        if shared_readers and os.name=='nt':
+            # MoveFileEx (os.replace) cannot replace an open destination even
+            # when its observer shares deletion. ReplaceFile supports that
+            # case, keeps the existing file's ACL, and still fails for readers
+            # that deny sharing. Only the live supervisor lease opts in.
+            import ctypes
+            from ctypes import wintypes
+            kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+            replace=kernel.ReplaceFileW
+            replace.argtypes=[wintypes.LPCWSTR,wintypes.LPCWSTR,wintypes.LPCWSTR,wintypes.DWORD,wintypes.LPVOID,wintypes.LPVOID]
+            replace.restype=wintypes.BOOL
+            if not replace(str(path),str(temporary),None,0,None,None):
+                error=ctypes.get_last_error()
+                if error!=2:
+                    failure=ctypes.WinError(error);failure.filename=str(temporary);failure.filename2=str(path)
+                    raise failure
+                os.replace(temporary,path)  # First lease creation, no old file.
+        else:os.replace(temporary, path)
         if os.name != "nt":
             directory = os.open(path.parent, os.O_RDONLY)
             try:

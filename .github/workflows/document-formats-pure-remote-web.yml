@@ -1,0 +1,63 @@
+name: Document formats pure remote Web acceptance
+on:
+  push:
+    branches: [codex/008-document-formats-impl]
+    paths:
+      - src/**
+      - tests/**
+      - scripts/acceptance/document_formats_pure_remote_web.py
+      - scripts/acceptance/document_formats_remote*
+      - scripts/acceptance/document_formats_prepare.py
+      - scripts/acceptance/document_formats_cross_os_collect.py
+      - scripts/acceptance/document_formats_evidence.py
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/document-formats-pure-remote-web.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+  UV_LINK_MODE: copy
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.acceptance-local/pure-web-browsers
+jobs:
+  web:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {version: '0.13.8', python-version: '3.14'}
+      - name: Install frozen source validation dependencies
+        run: |
+          mkdir -p .acceptance-local/pure-web-logs .acceptance-local/pure-web-work
+          uv sync --frozen --extra test --extra documents --extra acceptance > .acceptance-local/pure-web-logs/sync.stdout 2> .acceptance-local/pure-web-logs/sync.stderr
+      - name: Check shared observer channels and append integrity before business setup
+        run: uv run --frozen --no-sync python -m pytest -q --tb=short tests/test_document_formats_guard_channels.py tests/test_document_formats_guard_append.py tests/test_document_formats_observer_stream.py tests/test_document_formats_windows_stop.py > .acceptance-local/pure-web-logs/observer.stdout 2> .acceptance-local/pure-web-logs/observer.stderr
+      - name: Prepare actual independent materials
+        run: uv run --frozen --no-sync python scripts/acceptance/document_formats_prepare.py prepare --work .acceptance-local/pure-web-materials --output .acceptance-local/pure-web-materials.json > .acceptance-local/pure-web-logs/materials.stdout 2> .acceptance-local/pure-web-logs/materials.stderr
+      - name: Prepare actual browser
+        run: uv run --frozen --no-sync playwright install --with-deps chromium > .acceptance-local/pure-web-logs/browser.stdout 2> .acceptance-local/pure-web-logs/browser.stderr
+      - name: Verify pure remote documents through actual Local Web
+        run: uv run --frozen --no-sync python -I -X utf8 scripts/acceptance/document_formats_pure_remote_web.py --materials .acceptance-local/pure-web-materials.json --browsers .acceptance-local/pure-web-browsers --output .acceptance-local/pure-web-work/platform > .acceptance-local/pure-web-logs/business.stdout 2> .acceptance-local/pure-web-logs/business.stderr
+      - name: Preserve complete pure remote Web originals
+        if: always()
+        run: |
+          mkdir -p .acceptance-local/pure-web-work/outer-logs
+          cp .acceptance-local/pure-web-logs/* .acceptance-local/pure-web-work/outer-logs/
+          uv run --no-project --python 3.14 python scripts/acceptance/document_formats_cross_os_collect.py --work .acceptance-local/pure-web-work --materials .acceptance-local/pure-web-materials.json --output .acceptance-local/pure-web-evidence --context .acceptance-local/pure-web-context.json --job-key c1-pure-web-darwin
+      - name: Encrypt pure remote Web originals
+        if: always()
+        run: uv run --no-project --python 3.14 --with cryptography==50.0.2 python scripts/acceptance/document_formats_evidence.py pack --source .acceptance-local/pure-web-evidence --public-key changes/008-document-format-support/evidence/ci-completion-public-key.pem --context .acceptance-local/pure-web-context.json --output .acceptance-local/pure-web.smm-evidence --receipt .acceptance-local/pure-web-generated.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 008-c1-pure-web-darwin-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
+          path: .acceptance-local/pure-web.smm-evidence

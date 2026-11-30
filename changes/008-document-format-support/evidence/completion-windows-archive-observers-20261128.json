@@ -1,0 +1,122 @@
+{
+  "schema": "smm-008-windows-archive-observers-and-raw-name-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "current_mac_component_green_actual_windows_green_pending",
+  "spec_sha256": "99f0acc008f5be8201c12ff1a620457a17e4e79754131b23e829f76f38fa7986",
+  "scope": "Task-only source components. Home Windows SSH administrator is not ordinary-user C1, installed E, LocalService H, or cross-OS X acceptance. Final exact-head carriers and native formal reviews remain pending.",
+  "history": {
+    "a485_windows": "four legacy helper teardown exit15 rejects and two root/parser equality assertions prevented later business checks; not six proven product failures",
+    "windows_v2": "5 passed/2 failed. Raw ZIP witness had been normalized by Windows fixture construction; 006 guard relative separator differed. Original binding_equal=false retained; remote subsequent verification found only two regenerated egg-info files differed, all 428 other inputs unchanged. No fabricated historical post-install snapshot.",
+    "windows_v3": "6 passed/1 failed in 215.91s, source bindings true. Legacy four business nodes passed. Local security preparation asserted normalized name; corrected to read orig_filename. This failure is a fixture fault, not a valid product red."
+  },
+  "valid_product_red": {
+    "source_zip": {
+      "path": ".acceptance-local/008/completion-20261128/windows-unsafe-name-red-v4/source.zip",
+      "bytes": 2220834,
+      "sha256": "abd3118ec7a7c3bdea367ca1714c6079a22916b7e0db6204ee925b24fb387d20"
+    },
+    "result_zip": {
+      "path": ".acceptance-local/008/completion-20261128/windows-unsafe-name-red-v4/result.zip",
+      "bytes": 332346,
+      "sha256": "f26cbeafce5be44ebe8df412b4be1599c3e3f2c7bb9a8e3276592d3b906219e0"
+    },
+    "input": {
+      "path": ".acceptance-local/008/completion-20261128/windows-unsafe-name-red-v4/actual-unsafe.docx",
+      "bytes": 2716,
+      "sha256": "001d032900307eb8063398c86a16d637eb9b693f41fc460af53a18ddf4094f0c"
+    },
+    "tests": 1,
+    "failures": 1,
+    "seconds": 51.11,
+    "bindings_equal": true,
+    "observation": "Actual uploaded ZIP original member contains U+005C. Windows normalized filename and Package validated only normalized spelling; public upload committed and published ready. Violates unsafe-member refusal. No filesystem extraction/escape demonstrated.",
+    "independent_review": {
+      "md": {
+        "path": ".acceptance-local/008/completion-20261128/windows-unsafe-raw-name-red-review-v4.md",
+        "bytes": 6493,
+        "sha256": "a5f11bbc82bad6f3d6d6257fa6e3c431c35ae7a957a8908cedf6c38a9d1442b5"
+      },
+      "json": {
+        "path": ".acceptance-local/008/completion-20261128/windows-unsafe-raw-name-red-review-v4.json",
+        "bytes": 4387,
+        "sha256": "4d083667e7b5df4d09fa52b8272ae4f7b52ef972a6b2d316c59d709a83a5c6a3"
+      }
+    }
+  },
+  "repair": "Validate original ZIP member spelling before separator normalization or NUL truncation, rejecting spelling differing from filename and retaining all prior member/path/expanded-size/link/XML/macro guards. Fixture explicitly preserves source spelling, then checks readback orig_filename.",
+  "observer_repairs": [
+    "live parser-to-task-root ancestry with PID, creation, parent chain, token/module, executable and cwd; all owned members must exit",
+    "record successful termination requests on verified historical tree; Windows15 only after actual owned terminate and no remaining/force, port closed",
+    "serialize archive guard relative paths as POSIX; retain complete before/after observations before first comparison",
+    "exclude generated build egg-info from frozen source, verify all inputs after dependency preparation and after test"
+  ],
+  "independent_failure_reviews": {
+    "windows-legacy-security-failure-review-v1": {
+      "md": {
+        "path": ".acceptance-local/008/completion-20261128/windows-legacy-security-failure-review-v1.md",
+        "bytes": 5894,
+        "sha256": "46b14903741b2b6eb6eea64643f9179e3ee145aa5562c28fe4d2910558d5cca6"
+      },
+      "json": {
+        "path": ".acceptance-local/008/completion-20261128/windows-legacy-security-failure-review-v1.json",
+        "bytes": 8198,
+        "sha256": "abfba048082e0e2d9302550fe25eda52047ed34631fabf1f8872355dce30c835"
+      }
+    },
+    "windows-legacy-security-failure-review-v2": {
+      "md": {
+        "path": ".acceptance-local/008/completion-20261128/windows-legacy-security-failure-review-v2.md",
+        "bytes": 8819,
+        "sha256": "93bbc845144d684017f6142cba82cee527d8ffe891e81f581e031e0af52be6e7"
+      },
+      "json": {
+        "path": ".acceptance-local/008/completion-20261128/windows-legacy-security-failure-review-v2.json",
+        "bytes": 12386,
+        "sha256": "d642f8e9ca74ebeccd107e378f715f8b48644b9df689b6e21e97f2d3fb47b0ae"
+      }
+    }
+  },
+  "current_mac": {
+    "tag": "legacy-security-observer-posix-v5",
+    "tests": 7,
+    "failures": 0,
+    "skipped": 0,
+    "seconds": 25.54,
+    "bindings_equal": true,
+    "process": {
+      "path": ".acceptance-local/008/completion-20261128/legacy-security-observer-posix-v5/process.json",
+      "bytes": 1196,
+      "sha256": "1d63d90b8240a970dce3bbb6d43e50e9bf5b7af388258b2fe23f63e9bafb51c0"
+    },
+    "junit": {
+      "path": ".acceptance-local/008/completion-20261128/legacy-security-observer-posix-v5/junit.xml",
+      "bytes": 1390,
+      "sha256": "2f22bb57010baf654d331f6cf6953b3f1cd5b6c0b3a2c2a8dd4cfcaed25e4c9e"
+    }
+  },
+  "current_windows": {
+    "tag": "windows-legacy-security-green-v5",
+    "status": "running"
+  },
+  "current_matching": "12 v10 matches full/not_executed; independent registration_ready; earlier v9 stale helper binding review remains needs_revision.",
+  "matching_independent_review": {
+    "md": {
+      "path": ".acceptance-local/008/completion-20261128/final-observer-v10-registration-review-v1.md",
+      "sha256": "29d757b07fe6dfb81e89a38ad3b18b9e31a540e6663bf3101f9daa16e6de407f"
+    },
+    "json": {
+      "path": ".acceptance-local/008/completion-20261128/final-observer-v10-registration-review-v1.json",
+      "sha256": "1b2b7fadb377e2d1e116680a1727db1e0cd6a0db37356e536111937345b5ee96"
+    }
+  },
+  "code_independent_review": {
+    "md": {
+      "path": ".acceptance-local/008/completion-20261128/pr43-final-candidate-code-review-v3.md",
+      "sha256": "6e3ac5ad1ccb57eddd554c2e7c156439924f8ec260817f9989fc9583c9d9f395"
+    },
+    "json": {
+      "path": ".acceptance-local/008/completion-20261128/pr43-final-candidate-code-review-v3.json",
+      "sha256": "2a408b33d6e050964ed24f0eed702454ae6cabd7e9aa9e798c7ff6291ada5597"
+    }
+  }
+}

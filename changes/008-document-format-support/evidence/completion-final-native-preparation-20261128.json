@@ -1,0 +1,86 @@
+{
+  "schema": "smm-008-final-native-preparation-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "prepared_not_executed",
+  "definitions_sha256": "16154976ac894fc68f2abcd148273bcea3e506391192896b262d6a78cba69633",
+  "original_checks": 145,
+  "original_tc_ids_preserved": 62,
+  "original_action_expected_pairs_preserved": 106,
+  "previous_design_gaps_assigned_once": 39,
+  "unique_complete_tc": 80,
+  "scene_case_entries": 83,
+  "scenes_designed_and_matched": 12,
+  "manual_source": "scripts/acceptance/document_formats_final_manual_cases.md",
+  "manual_source_sha256": "c90db6c10346fd9438490c6c27b65f4605f2d2107de1329d3aaea71db7fcd2f2",
+  "scope": "Original business checks stay intact; manual means predesigned actual long CI execution plus perTC complete raw evidence observation, not dispatch-exit0 or job-green pass. Actual current source objects came from records source; inspected file SHAs refreshed; three shared TC source blocks contain every scene obligation.",
+  "carriers": {
+    "source": 3,
+    "minimum_py311": 3,
+    "installed_content": 3,
+    "installed_lifecycle": 3,
+    "native_posix": 2,
+    "native_windows_scm": 1,
+    "cross_os_creators_and_receivers": 9,
+    "specific_evidence_probe": 1
+  },
+  "reviews": {
+    "formal-carrier-candidate-review-v1": {
+      ".md": "f6157caea9125a138b5b47a781a22777ef7824c8473f596a2ebea1a13f5b7164",
+      ".json": "2560694b94f571cd6a4ed920c1c3c6ccac933d71d69a8ba5ee81e90daa824f46"
+    },
+    "final-natural-design-candidate-review-v1": {
+      ".md": "78d79eb47c878bf7106c2f4c8481b11e26b489b3dc0dcc01bedee5ea28daebea",
+      ".json": "913a51972ea958087d4837126457857b4c72edda0e4c6f71fd936a4c4dc64235"
+    },
+    "final-manual-source-finalization-review-v1": {
+      ".md": "5111e8cd3975eb7da0904c9c8941631f2b773b78613d38bdac31bbda8917fa23",
+      ".json": "03f46f2a1df4b50d84885cfd7defcc9082dffe93a5d808735a622850de4900f2"
+    },
+    "final-carrier-trigger-method-review-v1": {
+      ".md": "4d1d4a64096bd767de735542c11a08477301733e9ae8cb879b72ac7315e4115e",
+      ".json": "4e10d5bd2e051d602595bc45fdf355044adcf8b67c87217b889e9f407ec4a0f0"
+    }
+  },
+  "matches": {
+    "match-final-sc4-carriers-v4": {
+      "receipt_sha256": "b203624e9a7b7cc0da04b30db46025f634cf29de812b51bd115ef8401a0b885f"
+    },
+    "match-final-sc9-carriers-v4": {
+      "receipt_sha256": "966a4cdeb96b6a61d2775e0ccfe9faf4cf41fc828a89330b242410bc945cdf94"
+    },
+    "match-final-sc12-carriers-v4": {
+      "receipt_sha256": "46c2f797fc1166481015f184f26cbc9c1e790183d45e28752ee8ffb28c1140ea"
+    },
+    "match-final-sc11-carriers-v4": {
+      "receipt_sha256": "50fd8083f154a708a6cc23e88704505a2f30b5cdef495302c54fb061bec315f6"
+    },
+    "match-final-sc7-carriers-v4": {
+      "receipt_sha256": "cc65f9eb4ea389bc6e38d77182dc919f8322fb08110e0bc3db6b27b917538c1e"
+    },
+    "match-final-sc1-carriers-v4": {
+      "receipt_sha256": "e364e3008761d00588b4014ab1e45cab957b7e824fa6724ecd17cec8163878eb"
+    },
+    "match-final-sc2-carriers-v4": {
+      "receipt_sha256": "d3def684aa9ba0a47043237f637716f0f98d6e12a27671bca12016c26898bb23"
+    },
+    "match-final-sc3-carriers-v4": {
+      "receipt_sha256": "98c02deed497f9804b1388ef8c490b1897493880832ca13fbe325038b56ffcbe"
+    },
+    "match-final-sc10-carriers-v4": {
+      "receipt_sha256": "aeee7f28a8f505e3a672149d6998fc44b2c444d6080eb65b26a09e6b6611ffe2"
+    },
+    "match-final-sc6-carriers-v4": {
+      "receipt_sha256": "ed3d2e21473837d8493958cb56cc3f9323e72a8dd6c8b3d9ee194a8e75c9ecfd"
+    },
+    "match-final-sc5-carriers-v4": {
+      "receipt_sha256": "417d823a234a2ffe46adef2074d3fabda0e646037a60ad69a94a475dc6bfbd33"
+    },
+    "match-final-sc8-carriers-v4": {
+      "receipt_sha256": "c45b4ddb56db9cc0ff0392159efec296835ca25d0510311ec99f53493313b57c"
+    }
+  },
+  "formal_execution_passed": false,
+  "limitations": "Preparation only. Final fresh exact-version runs, authenticated originals, actual perTC observations/execution reviews and R008 delivery judgment still required.",
+  "final_source_whitespace": "A single terminal empty line was removed after check; all business text unchanged, actual sources and all12matches refreshed with official records source.",
+  "trigger_method": "Four newly triggered push carriers may be used only after current design/match and exact immutable HEAD validation; missing carriers and remaining four use workflow_dispatch. Both events share identical jobs and no event-dependent business branches; no old run relabeling."
+}

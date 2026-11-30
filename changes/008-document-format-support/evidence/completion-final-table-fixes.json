@@ -1,0 +1,153 @@
+{
+  "scope": "Narrow final table fixes and production-auth observation repair; full platform services, whole scenarios and R008 still pending. Do not merge.",
+  "preceding_commit": "3f18ab0bd5c50f6fd2ec4255b87b8f5bacf189f7",
+  "source_sha256": {
+    "src/smm_local/document_formats/ocr.py": "caf275131f6d13a8dae1c8e86f5f604b89d8814232ba074694198262eb33c4a0",
+    "src/smm_local/document_results.py": "f1ce97cb44754f359d2110071034fa7bcaa521fbfa14f268836a2cec40ed1886",
+    "src/smm_local/static/index.html": "2b90eaa50c877b5bd75eca610b1cb429ecb4e0f2bfd4427915a8646586324ce7",
+    "src/smm_hub/static/index.html": "7c039903df8f7ace4c88878afec079cc9ef94b33141dbc630ad82e7b2530a200",
+    "scripts/acceptance/document_formats_browser_session.py": "34b830300cc6c329ffb3019a197ae2268b5b7e9107c634bf826d10de8489cb95"
+  },
+  "scoped_tdd": [
+    {
+      "scope": "single-column-ocr-v2",
+      "primary_passed": 6,
+      "regression_passed": 14,
+      "target": "green-final-single-column-ocr-v2",
+      "target_sha256": "6f8e1481a11905c426ccdce4f6a61502da8071e28f9a1ead9b8ceb1bcd49ac06",
+      "green_status": "green_observed",
+      "independent_review_request": "review-green-final-single-column-ocr-v2",
+      "review_registered": true,
+      "independent_review_sha256": "bbe8904b289a32219f1f16504b04b0663f2f74d729d19153cb69fcff0e47681f",
+      "judgments": {
+        "TC-008-pdf-ocr": "passed"
+      }
+    },
+    {
+      "scope": "sparse-merge-web-local-v3",
+      "primary_passed": 4,
+      "regression_passed": 2,
+      "target": "green-final-sparse-merge-web-local-v3",
+      "target_sha256": "cafac231f0d9e76134ced2f65955bef854d16c52d566645bc9a0903d60a18503",
+      "green_status": "green_observed",
+      "independent_review_request": "review-green-final-sparse-merge-web-local-v3-line-correction-v1",
+      "review_registered": true,
+      "independent_review_sha256": "271ab4643953217dba35a9bddbb87abeeadd61fd9792ab08827b1377772a9b52",
+      "judgments": {
+        "TC-008-reference-web": "passed"
+      }
+    },
+    {
+      "scope": "sparse-merge-web-hub-v3",
+      "primary_passed": 4,
+      "regression_passed": 2,
+      "target": "green-final-sparse-merge-web-hub-v3",
+      "target_sha256": "dd91e8b783f46ea8787214446a63b774ce1e8539567f10041755f91fa52bdfbb",
+      "green_status": "green_observed",
+      "independent_review_request": "review-green-final-sparse-merge-web-hub-v3",
+      "review_registered": true,
+      "independent_review_sha256": "1388119884f1ba7dc97842d4ad3d1b74376a990213e8a75cfc4f8bdf58d0ba8b",
+      "judgments": {
+        "TC-008-reference-web": "passed"
+      }
+    },
+    {
+      "scope": "received-header-rows-v4",
+      "primary_passed": 14,
+      "regression_passed": 25,
+      "target": "green-final-received-header-rows-v4",
+      "target_sha256": "8fbc8feb66f1d9d90903c7cdc7092da964ec12e4200853b58e62f0e19d087320",
+      "green_status": "green_observed",
+      "independent_review_request": "review-green-final-received-header-rows-v4",
+      "review_registered": true,
+      "independent_review_sha256": "05b3cae634cf9a58e4c68cf3b47caed50184986781d58a1032cea7500d86f774",
+      "judgments": {
+        "TC-008-processed-bundle-validation": "passed"
+      }
+    },
+    {
+      "scope": "received-merge-marker-v1",
+      "primary_passed": 3,
+      "regression_passed": 20,
+      "target": "green-final-received-merge-marker-v1",
+      "target_sha256": "a2c5444ccd45dde7fc55ad674eb1fe597f01f1b52e4932391f16ed34838d0990",
+      "green_status": "green_observed",
+      "independent_review_request": "review-green-final-received-merge-marker-v1",
+      "review_registered": true,
+      "independent_review_sha256": "63b8cfbab5c6afd52f3eab702b8c366b90ce8d64e8e0bc4fd8867829c6a9cffb",
+      "judgments": {
+        "TC-008-processed-bundle-validation": "passed"
+      }
+    }
+  ],
+  "additional_regression": {
+    "web_per_item": {
+      "passed": 12,
+      "trace_files": 8,
+      "png_files": 84,
+      "raw_files": 975,
+      "raw_bytes": 118776286,
+      "all_8_html_responses_match_current_source": true,
+      "independent_review": "passed_scoped_supplement",
+      "independent_review_sha256": "5f0693fbfb17fbe33aae43feafabe55b0a1db149a37698f2c551a6d3a2372c78",
+      "limits": "12 actual current regression items, not complete natural TC/SC9/H/R008. All8 browser item traces and84PNG retained;4 pure controls have no browser trace."
+    },
+    "retained_auth_production_and_controls": {
+      "passed": 10,
+      "actual_os_restart": false
+    },
+    "build": {
+      "status": "passed",
+      "wheels": [
+        {
+          "wheel": "dist/packages/smm_local-0.4.0-py3-none-any.whl",
+          "sha256": "dfdded8e60693c2c3693ed8bf89a4ba58f08cf57d9a476c1094c2f07313cfed6",
+          "members": [
+            {
+              "member": "smm_local/document_results.py",
+              "sha256": "f1ce97cb44754f359d2110071034fa7bcaa521fbfa14f268836a2cec40ed1886",
+              "source": "src/smm_local/document_results.py"
+            },
+            {
+              "member": "smm_local/document_formats/ocr.py",
+              "sha256": "caf275131f6d13a8dae1c8e86f5f604b89d8814232ba074694198262eb33c4a0",
+              "source": "src/smm_local/document_formats/ocr.py"
+            },
+            {
+              "member": "smm_local/static/index.html",
+              "sha256": "2b90eaa50c877b5bd75eca610b1cb429ecb4e0f2bfd4427915a8646586324ce7",
+              "source": "src/smm_local/static/index.html"
+            }
+          ]
+        },
+        {
+          "wheel": "dist/packages/smm_hub-0.4.0-py3-none-any.whl",
+          "sha256": "41434026a2f4beef368da96e8d24b1d99da7237826f932ff82836f3fb0fcbe31",
+          "members": [
+            {
+              "member": "smm_hub/_archive/document_results.py",
+              "sha256": "f1ce97cb44754f359d2110071034fa7bcaa521fbfa14f268836a2cec40ed1886",
+              "source": "src/smm_local/document_results.py"
+            },
+            {
+              "member": "smm_hub/_archive/document_formats/ocr.py",
+              "sha256": "caf275131f6d13a8dae1c8e86f5f604b89d8814232ba074694198262eb33c4a0",
+              "source": "src/smm_local/document_formats/ocr.py"
+            },
+            {
+              "member": "smm_hub/static/index.html",
+              "sha256": "7c039903df8f7ace4c88878afec079cc9ef94b33141dbc630ad82e7b2530a200",
+              "source": "src/smm_hub/static/index.html"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Regression subprocesses in TDD green preserve stdout/stderr, not separate per-item attachments; primary cases preserve original bundles and observations.",
+    "InlineStr empty continuation inputs are omitted by the XLSX parser; sparse UI cases do not exercise stored merged_into UI cells.",
+    "Authenticated ASGI receiver tests do not prove socket/TLS or other operating systems.",
+    "The original 3f18 three-platform native-service failures remain failed and preserved; actual final services must rerun."
+  ]
+}

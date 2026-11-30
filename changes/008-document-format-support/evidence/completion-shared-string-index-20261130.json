@@ -1,0 +1,74 @@
+{
+  "schema": "smm-008-shared-string-index-repair-v1",
+  "scope": "SPEC B2 XLSX ordinary shared values and formula cached values, both creation ends. Narrow repair and listed regressions only; not overall SC3/R008/platform/merge approval.",
+  "problem": "A negative shared-string index was interpreted using Python negative indexing, publishing unrelated text. Both Local and Hub actual public entries reproduced it.",
+  "repair": "Validate 0 <= integer index < actual shared-string table length before indexing. Existing missing-cache rules and valid boundary indices remain unchanged.",
+  "source_sha256": "cf5aa3f9fde38801fe26bb8dbded5ff5dba1cdf15b3dc4122c049fc354efdf3d",
+  "test_file": "tests/test_document_formats_shared_string_indices.py",
+  "test_sha256": "7166757430d185330b6f61909e4b09c0f40a8956dcfeeff7d33a2fe65b7ce998",
+  "attempts": [
+    {
+      "id": "red-final-shared-string-index-v1",
+      "actual": "16failed8passed",
+      "review": "needs_revision: test requested zero-width half-open table window; historical attempt retained"
+    },
+    {
+      "id": "red-final-shared-string-index-v2",
+      "actual": "9failed11passed4errors",
+      "review": "insufficient_evidence: SQLite I/O environment failure interrupted 5 valid controls; historical attempt retained"
+    },
+    {
+      "id": "red-final-shared-string-index-v3",
+      "actual": "8failed16passed,11.89s",
+      "review": "expected_failure, independently reviewed and formally registered; all8 valid controls complete"
+    },
+    {
+      "id": "green-final-shared-string-index-v1",
+      "actual": "24passed11.52s;31regressionspassed26.84s",
+      "review": "passed, new independent Reviewer, formally registered"
+    }
+  ],
+  "targets": "Both creators × ordinary cell/formula cache × -1,-2,out-of-range2,noninteger1.0,valid0,valid1. Invalid inputs fail without publication or search eligibility; valid inputs exact E2 text/cache/origin/version/fulltext/original bytes.",
+  "regressions": [
+    "test_document_formats_xlsx.py",
+    "test_document_formats_empty_formula_cache.py",
+    "test_document_formats_missing_typed_formula_cache.py",
+    "test_document_formats_table_context.py",
+    "test_document_formats_table_preview.py"
+  ],
+  "reports": {
+    "pr43-full-current-code-review-v3": {
+      "sha256": "95128ffae98abb5225b1c4b72a0b181c3d2b88fa468bedc13de8fded34fdff4e",
+      "private_originals": "retained with target receipts, complete input/output hashes and independent reviews"
+    },
+    "shared-index-design-red-review-v1": {
+      "sha256": "89dad0dff3f5851b4d37111e831d969e1dbf0481c1a38ad40ac404e207134e88",
+      "private_originals": "retained with target receipts, complete input/output hashes and independent reviews"
+    },
+    "shared-index-design-red-review-v2": {
+      "sha256": "54f08c7e26d901879366232560a89772c38aa8af6f65bf2578b2eb135bf00f65",
+      "private_originals": "retained with target receipts, complete input/output hashes and independent reviews"
+    },
+    "shared-index-design-red-review-v3": {
+      "sha256": "87610101ef6799fcfdedb3872fb7b4b1d44a3dd1c216326ec57376255fb4b196",
+      "private_originals": "retained with target receipts, complete input/output hashes and independent reviews"
+    },
+    "shared-index-green-review-v1": {
+      "sha256": "e714402131b9d516b68fa20bfe9167bf38d5d9da4de0f3eedf85eaa2e2c023e6",
+      "private_originals": "retained with target receipts, complete input/output hashes and independent reviews"
+    }
+  },
+  "packages": {
+    "smm_local-0.4.0-py3-none-any.whl": {
+      "bytes": 213544,
+      "sha256": "bcfd99439bdb06f163573f87405d5f421bf0649a91c74c5f5059031225e4c049",
+      "parser_member_exact_current_source": true
+    },
+    "smm_hub-0.4.0-py3-none-any.whl": {
+      "bytes": 204551,
+      "sha256": "e1c6a1424dd011888e496709e8d8e3c8531e4dbfc7cf47ef3817d7df246752b3",
+      "parser_member_exact_current_source": true
+    }
+  },
+  "delivery": "PR43 remains draft/open; new product leaf requires current qualification and pending platform/original aggregates before R008 judgment; do not merge."
+}

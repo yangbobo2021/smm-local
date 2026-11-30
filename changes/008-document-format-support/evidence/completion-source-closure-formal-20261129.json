@@ -1,0 +1,90 @@
+{
+  "scope": "Three complete natural cases, six checks. Preserves original failed/insufficient verdicts and platform skips. No whole C1/E/H/X/R008 or merge assertion.",
+  "observed_workspace_head": "430e6cd56825c16508ca4d67536bcb7318538dd8",
+  "unchanged_product_content": "6239ef75fdf1cab85a15aee9cc85eb0b31e4da33",
+  "product_binding_count": 67,
+  "product_binding_scope": "65 src files plus pyproject.toml and uv.lock",
+  "actual_source_run": 46239607747,
+  "actual_source_head": "19cd2c0eb25e98ef32158a6e2c4da38269f48292",
+  "carriers": {
+    "macOS": {
+      "total": 701,
+      "passed": 680,
+      "failed": 0,
+      "skipped": 21
+    },
+    "Linux": {
+      "total": 701,
+      "passed": 682,
+      "failed": 0,
+      "skipped": 19
+    },
+    "Windows": {
+      "total": 701,
+      "passed": 658,
+      "failed": 2,
+      "skipped": 41,
+      "failure_scope": "Two legacy Web cleanup fixtures; retained failures, not counted as pass."
+    }
+  },
+  "new_selected_per_platform": {
+    "resource": {
+      "passed_nodes": 2,
+      "complete_original_files": 1186,
+      "oversize_correct_sha_rejections": 8,
+      "legal_same_bundle_publications": 8
+    },
+    "runtime": {
+      "passed_nodes": 2,
+      "complete_original_files": 22,
+      "scope": "Actual independent parent and child E/X default/fallback socketpair and asyncio plus denied business connect/create_connection."
+    },
+    "portability": {
+      "passed_nodes": 9,
+      "complete_original_files": 78,
+      "scope": "Two real pre-business missing-config failures with original stderr/context/recovered bytes; seven UTF8/BOM/CRLF key-format controls. A successful evidence recovery does not turn a failed business preparation into success."
+    }
+  },
+  "original_custody": "All three official encrypted artifacts authenticated locally with unchanged canonical AEAD decoder, every nested original checked by type/size/SHA. Complete originals privately preserved; independent fresh full-file hash and five-original readback preceded removal of local duplicate full ZIPs. Public evidence contains no private key or raw conversation/document content.",
+  "cases": [
+    {
+      "case": "TC-008-complete-resource-boundaries",
+      "scene": "SC10",
+      "manual_target_sha256": "d87b75313f2eb2227b415dbac1df2c50ca7c72b932f3f952813e1feb5585053b",
+      "review_sha256": "5e7d9da8c777dfde69007cb6bf355284f4993f382fc2439147896cb9a50dfc13",
+      "reviewer_session": "/root/source_closure_formal_review_v1",
+      "status": "passed",
+      "covers": [
+        "canonical-other-paths",
+        "expiry-other-paths",
+        "other-budgets",
+        "task-supervision"
+      ],
+      "record": ".acceptance/native-v1/AT-SMM-008/records/SC10/review-review-source-closure-sc10-complete-resource-boundaries-19cd-v3.json"
+    },
+    {
+      "case": "TC-008-evidence-text-portability",
+      "scene": "SC12",
+      "manual_target_sha256": "472db7fb572c343c193b0493ba0a0588eb159e925da5920dbbbca5356027bdc2",
+      "review_sha256": "967217e5fddaf51b1050da8527ad8fcc057e4f5cf0ba0e834af26ee34351325f",
+      "reviewer_session": "/root/source_closure_formal_review_v1",
+      "status": "passed",
+      "covers": [
+        "evidence-text-portability"
+      ],
+      "record": ".acceptance/native-v1/AT-SMM-008/records/SC12/review-review-source-closure-sc12-evidence-text-portability-19cd-v3.json"
+    },
+    {
+      "case": "TC-008-platform-runtime-controls",
+      "scene": "SC12",
+      "manual_target_sha256": "731524dada86a8b2edd79ef7ddcd958dd23e34908fd585a387da4d1ec3b5e459",
+      "review_sha256": "e3284fc78610a6f1a5745f45e0ee1f1606b8d8dde5812286d2967255bd69800a",
+      "reviewer_session": "/root/source_closure_formal_review_v1",
+      "status": "passed",
+      "covers": [
+        "platform-runtime-controls"
+      ],
+      "record": ".acceptance/native-v1/AT-SMM-008/records/SC12/review-review-source-closure-sc12-platform-runtime-controls-19cd-v3.json"
+    }
+  ]
+}

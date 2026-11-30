@@ -1,0 +1,77 @@
+{
+  "scope": "Narrow B4/B5/B7 managed new-submission versus unchanged path refresh; no wholeTC/SC7/OS/H/R008/PR grant.",
+  "code_commit": "3f18ab0bd5c50f6fd2ec4255b87b8f5bacf189f7",
+  "user_effect": "With another continuously authorized source, a new upload of the same bytes could reuse old capture and processing output while publishing a new configuration profile. Explicit new uploads now create a new capture/attempt; replay of the same valid submission remains idempotent. Unchanged path refresh retains its saved result and references.",
+  "implementation": {
+    "path_refresh": "Snapshots.capture passes required reuse_published=True.",
+    "new_managed_submission": "ManagedDocumentUploads.register passes required reuse_published=False. Its existing _prior receipt check still happens first.",
+    "no_contract_change": "Applies confirmed SPEC B4/B5/B7; does not change user CLI parameters, product task budgets or source authorization policy."
+  },
+  "matrix": "4 nodes: Local/Hub x unchanged/edited processing configuration; each ordinary/global project has2 independent targets,16 documents. Real HTTP chunked uploads, public CLI overlapping source, actual worker, full independent text/3tables/raw, profile/snapshot and old-reference checks, same-submission recovery. No browserUI or threeOS claim.",
+  "history": {
+    "v1": "4failed27.99s from test KeyError before update request; independent needs_revision registered as review-red-final-managed-profile-capture-v1r2. Root malformed review wrappers also retained as blocked, never counted passed.",
+    "v2_red": "4failed27.66s at real new-CID business assertion;641 artifacts, source B continuous/revision valid; expected_failure registered before product modification.",
+    "v2_green": "4passed36.42s, same frozen tests/command;1218 artifacts;17 current bindings.",
+    "regression": "9passed219.77s:configrefresh4,same_profile2,update_replay_C1source1+owners2. Regression has original stdout/exit and bound source, not newly claimed full per-request raw.",
+    "independent": "Fresh /root/managed_capture_green_review passed narrow green; registered review-green-final-managed-profile-capture-v2."
+  },
+  "targets": {
+    "red": ".acceptance-local/native-v1/AT-SMM-008/tdd-red/red-final-managed-profile-capture-v2/result.json",
+    "red_sha256": "4b9310572c0e38356f4a6d134eb9f7b54c427811c757e656ccad65e0901c3da0",
+    "green": ".acceptance-local/native-v1/AT-SMM-008/tdd-green/green-final-managed-profile-capture-v2/result.json",
+    "green_sha256": "401b9adc2794b00a168f22e168a47319d0caee9d4c95282c6fc54466431679ca"
+  },
+  "reviews": [
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-red-review-v1.md",
+      "sha256": "8621f45b21ab3f1b08a1cafd6480755dfb080ad97bb3d0f6fd6732f2475d8fb1"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-red-review-v1.json",
+      "sha256": "f1676cdf163e433251e1b4b665c13c7128316fcba2e9426b7af34bd07c7d1e41"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-red-review-v1.audit.json",
+      "sha256": "d0ebf5e459936ccc584c28ad303c19c73b8dd40b55ad38aaf4a02a015482dfab"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-red-review-v2.md",
+      "sha256": "fbca5d98c8e914067f1fee8bac859281940474234f7170c842baa5394a0f5f6f"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-red-review-v2.json",
+      "sha256": "5af3d7aa11cb61b227b933f13cb6166be1fb0daca722196cf7a0c6538ee8de96"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-red-review-v2.audit.json",
+      "sha256": "abfad84dd86a1ca066f64d22463b5d58ddf2e372a5a5d30c49298b50ff190925"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-green-review-v1.md",
+      "sha256": "1dd5d81227dfae73f020cc7e7349c926508ff47d82d0cd7a7639da2d5effbe8c"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-green-review-v1.json",
+      "sha256": "3a91029907e587d70486927ace7bf50979e5525d775e1b140dcb6b94be1b7135"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/managed-profile-capture-green-review-v1.audit.json",
+      "sha256": "0f84cb5f6cd821340c5441d496dec87bbc6106d6836f47145a54b2d89d0d45e0"
+    }
+  ],
+  "source_bindings": [
+    {
+      "path": "src/smm_local/document_snapshots.py",
+      "sha256": "c4fc826be0192053307701bc4f1b294ea4999c3b6b5f76938bb352451952a59f"
+    },
+    {
+      "path": "src/smm_local/managed_document_uploads.py",
+      "sha256": "d23c7f4bf119011495a17d1f399589fc8814c3fb231a25e714880322bb65a370"
+    },
+    {
+      "path": "tests/test_document_formats_managed_capture.py",
+      "sha256": "0f15cd30123347df30ad9cf0249658b0efad0fba245f3d2c7f7973c5d6cbbadd"
+    }
+  ],
+  "current_platform": "Actual3f18 CI in progress; do not relabel historical green executions or infer complete platform delivery."
+}

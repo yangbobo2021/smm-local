@@ -1,0 +1,69 @@
+{
+  "schema": "smm-008-continuous-source-publication-v1",
+  "status": "passed_scoped_development_component",
+  "problem": "Hub rejected a completed saved-byte reprocessing result after one overlapping source was removed, although another original source continuously authorized the same capture. The valid update could not publish.",
+  "fix": "Freeze initially valid Hub-owned(source ID,revision) pairs. At publication accept at least one still-valid original pair, keeping the existing Hub context, precise current CID/AID/config and snapshot authorization checks. On failure, terminate only the still-current exact originally authorized token after confirming the Hub context, even when a source disappeared.",
+  "red": {
+    "id": "post-result-source-red-v4",
+    "passed": 1,
+    "failed": 1,
+    "skipped": 0,
+    "seconds": 41.27,
+    "detail": "Local eight-target control passed; first Hub target failed after true complete result and public source removal despite the surviving original authorization."
+  },
+  "green": {
+    "id": "post-result-source-green-v2",
+    "passed": 2,
+    "skipped": 0,
+    "seconds": 56.66,
+    "bindings": 354,
+    "targets": 16,
+    "controls": 4,
+    "checks": [
+      "Two ends ×ordinary/global×ready/partial×two independent targets",
+      "Same CID/new AID with profile revision2 real result held before publication; remove one original source while the other retains its original current revision",
+      "Held oldP1 text/fulltable/info/raw still valid via surviving authorization; newV1/P2 full independently verified; oldP1 four read/download views reject",
+      "Actual source-read guard in server and CLI with positive/negative controls, exact path coverage and unchanged business log; complete cleanup"
+    ]
+  },
+  "negative_controls": {
+    "id": "post-result-source-revocation-v1",
+    "passed": 4,
+    "skipped": 0,
+    "seconds": 105.99,
+    "targets": 32,
+    "controls": 8,
+    "checks": "Two ends×last-source removal or both-source revision change. True completed new-profile result cannot restore effective authority or change the new source configuration. Exact current token becomes failed, V/P remains1/1, stale retry cannot create another attempt; old text/table/info/raw reject and controls remain fully readable.",
+    "qualification_boundary": "Revision changes leave physical active rows/memberships stored, but their old revision no longer matches the source and sources are pending. Zero effective authorization and no resurrected qualification are verified; no claim of deleting every historical row."
+  },
+  "reviews": {
+    "late-source-continuous-red-execution-review-v1": {
+      ".md": "402e25ba9a7f0291b5cb054decc20cd3861a3073b16a2011c3a4d5ec4be648b0",
+      ".json": "d523169c6dc63b31cf51b138d9e7eeda401e17de0b2844144d477bf86175cc51"
+    },
+    "source-continuity-fix-candidate-review-v1": {
+      ".md": "5aff132b3b305ccf07a9134eddec40efcf1746bfc252908f170f0bd9a8a70354",
+      ".json": "866a1f70f3ab4517224165992cf9652b3841ef759c1040bef56291cbe4137552"
+    },
+    "source-continuity-candidate-review-v1": {
+      ".md": "38368079d9e51838b0977725ab3f27f809093b5c45d2dacdf2d1255eb2f6bda2",
+      ".json": "fd03d06bd584d2eb6e423daeaa60882b1712f66e6b3485623c5046b4d10fa3d3"
+    },
+    "source-continuity-green-execution-review-v1": {
+      ".md": "70253d7753e6dba179bb3a5bb0f2b3fcadfa6125f96a69feda58d7e6d36eaca7",
+      ".json": "7feed9168ec3407374fd46d75337409ca2157393199d3c9a34e3a85bfffd14e8"
+    },
+    "source-revocation-execution-review-v1": {
+      ".md": "a5c40d7e47d9369671426a64b7102067369c7c957804b8009ab3ab4c1aeb0953",
+      ".json": "27cbfbda0fe3aeafa5d34d0a4f33ade002568efe22a7fa549cc846f66cef0ff3"
+    }
+  },
+  "product": {
+    "src/smm_hub/documents.py": "7c8707e8472f00e7875ecb49ad7be9821fe3d46e4bb084ec4b7cce1860b63b26"
+  },
+  "limits": [
+    "Source macOS component only, not final installed/platform/native wholeSC8.",
+    "Refresh-id/heir, same-profile and pause/shared-offline lifecycle are separate remaining evidence.",
+    "Original Local audit comparison fault in red-v1 and weaker old green-v1 retained; latest guarded same-test red-v4/green-v2 used."
+  ]
+}

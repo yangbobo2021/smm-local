@@ -1,0 +1,50 @@
+{
+  "scope": "Sanitized candidate validation only. Installed three-platform execution and wholeR008 remain pending; no merge or release.",
+  "product_content": "6239ef75fdf1cab85a15aee9cc85eb0b31e4da33:65src+pyproject.toml+uv.lock unchanged",
+  "observed_head": "19cd2c0eb25e98ef32158a6e2c4da38269f48292 with new runner/workflow frozen by exact hashes; not relabelled CI artifact",
+  "runner": {
+    "path": "scripts/acceptance/document_formats_real_ocr_failures.py",
+    "sha256": "40346e2dda0926be129709c8c3f605279c2193daadad1d86951358711d31833e"
+  },
+  "workflow": {
+    "path": ".github/workflows/document-formats-ocr-failures.yml",
+    "sha256": "3206b7e57a642fb12806e27f6a4b920b0756c1b37402cef8b18828640b6b6b74"
+  },
+  "actual_debug": {
+    "os": "macOS15.3.1 arm64",
+    "ordinary_identity": true,
+    "exit": 0,
+    "targets": 48,
+    "creators": 2,
+    "projects_per_condition": 2,
+    "faults": [
+      "actualengineENOENT",
+      "actuallanguagereaddenied",
+      "actualenginelaunchdenied"
+    ],
+    "pre_states": [
+      "none",
+      "ready",
+      "partial",
+      "usable-native"
+    ],
+    "real_Web_filechooser_replacements": 8,
+    "source_unchanged": true,
+    "cleanup_ports_closed": true
+  },
+  "independent_candidate": {
+    "reviewer": "/root/real_ocr_web_candidate_v11_review",
+    "revision": "v13",
+    "status": "passed",
+    "opinion_sha256": "52a173b7317dceb7902c18dde70aa6c94112e03e82bc23228ce0b6cc8170ec63",
+    "positive_oracle_controls": 72,
+    "negative_oracle_controls": 1344,
+    "actual_commands": 2158,
+    "actual_raw_responses": 1670,
+    "actual_CLI": 266,
+    "unexpected_audit_errors": 0
+  },
+  "prior_test_faults": "v11lackpartialidentity/pageoracle corrected. v12sourcefontrectangle rounding corrected fromsourcefontmetrics without relaxing .01tolerance. Historical originals preserved.",
+  "diagnostic": "Actualstderr TargetClosedError response callback preserved. Independent 58trace/final audit verifies everyrequired48terminalraw and8submissiontrace complete. Only redundant polls after screenshots41/45/47 have incomplete trace-stop tails;41finalhasbody,45/47nevercompleted. No URL/time in stderr, so cannot uniquely attribute it. This is not asserted as a product defect or evidence of entireE/H/X pass.",
+  "next": "Run independent installed real-OS supplement onLinux/Windows/macOS, recoverallauthoriginals, then distinctformalreview withexistingbadconfig/timeout/cancel/supervision evidence."
+}

@@ -1,0 +1,118 @@
+{
+  "scope": "Hub service stop fault class and test-controller cleanup methods; source Mac product TDD and method calibration only. Full actual OS H/R008 remains pending.",
+  "base_commit": "564c1ed5284a84e9cd1b43a32358f93139cd86f3",
+  "product_files": [
+    "src/smm_hub/hub_admin.py"
+  ],
+  "product_sha256": "179b0e166719f95d085ecb81aeeb4ad62bf1585840e165fc4a881f13c6061cdc",
+  "budgets": {
+    "existing_cli_stop_seconds": 25,
+    "http_graceful_drain_seconds": 10,
+    "known_descendant_observation_seconds": 8,
+    "document_budgets_changed": false
+  },
+  "old_scm_failure": {
+    "run_id": 46321999820,
+    "artifact_id": 15335126090,
+    "stop_cli_exit_code": 2,
+    "post_restart_reached": false,
+    "unique_wait_cause_proved": false,
+    "forensic_report_sha256": "0ca907ef45765ada411683de4862463b98819726267a9005a4c900137556aed0",
+    "secondary_test_errors": [
+      "repeat-stop lost process lookup",
+      "long calibration artifact path interrupted standard-user cleanup report"
+    ]
+  },
+  "red": {
+    "target": "red-final-hub-pooled-shutdown-v3",
+    "sha256": "e1fddf852d73d4b398eeb6eb16e5ed08b04c8b688f7c146da680474e34eeb8e1",
+    "failed_nodes": 1,
+    "passed_nodes": 1,
+    "reach": "closed alpha/beta passed; held alpha exceeded25s, held beta not reached",
+    "review": "expected_failure",
+    "earlier_attempts": "v1 blocked before execution due manual match; v2 two nonexistent-field KeyErrors, test error, never expected_failure"
+  },
+  "green": {
+    "target": "green-final-hub-pooled-shutdown-v3",
+    "sha256": "827c36a8521c3896028ebe8f8966ad42a7154c2230f40a9718d9e0081a4964b2",
+    "passed_nodes": 2,
+    "actual_targets": 4,
+    "registered_review": "review-green-final-hub-pooled-shutdown-v3",
+    "opinion_sha256": "de2a587ccbda5874cf033bbb2d59cceba7468a784f1371f53b2dee2e6b2c2f35",
+    "independent_report_sha256": "0129714536ffeb8244be8c77c48f079f1b3322badd1835d917096a8e58169159",
+    "limit": "Source component only; no actual Windows SCM or unique original incident attribution"
+  },
+  "evidence_limit": "Frozen test keep omitted stop.json. Actual red3/green-and-original-regression8/current-calibration4 controls were later losslessly preserved with original paths and SHA, independently compared; original formal attachments were not rewritten.",
+  "method_candidate": {
+    "v1_status": "needs_revision",
+    "v1_json_sha256": "e713e7c754ee3b82705442e2a81e013968a2a9b4f0b0842e62b48d0fe768d495",
+    "v2_status": "passed_ready_for_actual_CI",
+    "v2_json_sha256": "d8075940d79178874bb97b745cdd814f643c275523856cfdce18ce45a6265772",
+    "v2_audit_sha256": "939712b98a66ab7fd780ce0abdab900f9a5b7a6e340b20d5e567ea085f90c933",
+    "controlled_rpc_nodes": 13,
+    "real_parent_transition_exercised": true,
+    "unknown_identity_and_access_denied_stay_fail_closed": true,
+    "short_ascii_names_keep_full_case_metadata": true
+  },
+  "shared_calibration": {
+    "passed": 36,
+    "failed_error_skipped": 0,
+    "bindings_unchanged": true,
+    "raw_files": 1058,
+    "raw_bytes": 109002637,
+    "manifest_sha256": "b1f5d6746e244b5f70a854c175db2bcf03c5bd678db0e5930d5f32523ea4e2f7",
+    "scope": "Local source/browser/method calibration. Actual platform service and ACL cleanup not yet granted."
+  },
+  "build": {
+    "two_wheels_built": true,
+    "member_proof_sha256": "5d692d9c55772cb7cb43d5e3af298d16b881d71046dfdeb543f30fb1a62eb055"
+  },
+  "remaining": [
+    "Run frozen version actual SCM/launchd/systemd H1-H5 and same-page restart/cleanup",
+    "Restore complete83-entry/80TC/145-check matching and current evidence judgments",
+    "Final SC12 aggregates, independent R008 and clean-context PR review"
+  ],
+  "do_not_merge": true,
+  "windows_fixture_followup": {
+    "actual_failed_ci": {
+      "run": 46329187816,
+      "head": "0c74dc86a3500dc21c5cbb94b4307e544abd3822",
+      "artifact": 15337447427,
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46329187816",
+      "reached": "36 calibration items: 34 passed; both source TLS controls failed before Hub readiness; H1-H5 never entered",
+      "first_error": "ValueError: Hub data-root owner does not satisfy existing managed-service isolation policy",
+      "evidence_limit": "The owner check rejected first. No actual owner SID was captured and subsequent DACL checks were not reached. Not a product shutdown red."
+    },
+    "test_fixture_repair": "Use existing Service.preflight/protect_state on only each new administrator-owned Windows test root before keys/token/archive. No product permission or timer changes. Windows standard-account C1 explicitly marks these two administrator-only service controls inapplicable; only actual same-source SCM administrator calibration with all36 and zero skips can supply those controls. All H1-H5 still required.",
+    "new_raw_capture": "Subsequent source TLS packets now include actual stop.json; previous formal targets and omission history retained.",
+    "local_debug": {
+      "status": "ready_for_actual_CI_only",
+      "platform": "macOS source controller",
+      "passed": 36,
+      "skipped": 0,
+      "seconds": 119.0,
+      "source_bindings": 432,
+      "source_before_after_equal": true,
+      "raw_files": 1074,
+      "raw_bytes": 108072973,
+      "actual_stop_controls": 4,
+      "limitation": "macOS did not execute Windows setup/ACL branch. No Windows, SCM, H, platform or R008 grant."
+    },
+    "retained_controller_preparation_failure": "First local invocation omitted prepared Chromium environment:15passed21skipped; unchanged carrier correctly rejected ready. Fresh v2 adds only existing environment and keeps identical source/expectations.",
+    "independent_reports": {
+      "scm-0c74-custody-review-v1.json": {
+        "sha256": "823b317ec61349c17e4bd4caaf4ba0166ca529995821f820630a46be1466f2ae"
+      },
+      "scm-0c74-failure-forensic-review-v1.json": {
+        "sha256": "0f4c3d7f084e877e92364b80eebf7b51ad62440bf07fc583f7526c4e9b9b8fd0"
+      },
+      "windows-tls-fixture-candidate-review-v1.json": {
+        "sha256": "aa3ca1b5820b1ef4cf838f81faf5b0bbf407b5979b8c170a96396d5e0415e093"
+      },
+      "windows-tls-fixture-candidate-review-v1.audit.json": {
+        "sha256": "1fa8cfeeaa2a595fed9ad22f0199b053d902ce4fac4505036baf010206f1944d"
+      }
+    },
+    "final_status": "Implementation/test candidate valid; actual new Windows SCM/native36/H still pending. PR remains unmerged."
+  }
+}

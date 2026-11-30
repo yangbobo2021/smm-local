@@ -1,0 +1,37 @@
+{
+  "scope": "Windows OCR test-fixture ACL initialization candidate only; not ordinary-account/48-target/eight-Web/three-platform business acceptance.",
+  "product_baseline": "6239ef75fdf1cab85a15aee9cc85eb0b31e4da33",
+  "failed_formal": {
+    "run": 46247203602,
+    "head": "df4df409f6f7f6b168bbd4d8a5cf11136e326052",
+    "artifact": 15304592875,
+    "classification": "test_fault",
+    "completed_targets": 8,
+    "partial_targets": 1,
+    "not_started_targets": 39,
+    "cause": "icacls exposed AI auto-inheritance; Set-Acl restored ACEs but retained AI, so full original SDDL equality failed. Original full archive retained."
+  },
+  "repair": "Initialize only two private component copies before services or fault baselines; allow at most initial AI bit addition, require second write exact idempotence; each later fault still restores exact Owner/Group/ordered ACEs/all control flags and original inode/bytes. No product permission or business assertion changed.",
+  "actual_canary": {
+    "host": "Owner-authorized Windows VM76, MAC independently verified",
+    "identity": "SSH administrator, explicit bounded semantic canary",
+    "scope": "Exact frozen prepare_component_acls/windows_sddl AST, independent system-program copy and synthetic language file; no SMM business. Unchanged component_fault non-admin guard not bypassed.",
+    "real_denials": 4,
+    "old_first_write_mismatch_reproduced": true,
+    "exact_restoration": true,
+    "failed_standard_launch_attempts_preserved": 2
+  },
+  "reviews": {
+    "failure": {
+      "reviewer": "/root/ocr_windows_failure_execution_review_v1",
+      "sha256": "57c78aa9ce8649a034b15a35d346b0f735f5dd80d2e9449d8c1ea1a7d46b28a8"
+    },
+    "candidate": {
+      "reviewer": "/root/real_ocr_web_candidate_v11_review",
+      "sha256": "6de1e23e68a2416454ee3d73b3b6f1ff1a14c614fff0a9b2286342d2360f2e09",
+      "status": "passed",
+      "scope": "candidate_only_bounded_Windows_fixture_ACL_initialization"
+    }
+  },
+  "formal_followup": "Fixed-HEAD three-platform ordinary-account complete OCR execution and distinct formal business review still required. Existing Linux/macOS success remains at genuine df4 HEAD, not relabelled."
+}

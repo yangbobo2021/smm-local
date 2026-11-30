@@ -1,0 +1,59 @@
+{
+  "scope": "Narrow merge-pointer product fix and shared service-table observation method. Not complete SC7/platform/H/R008/PR-ready.",
+  "product_files": [
+    "src/smm_local/document_results.py"
+  ],
+  "preceding_head": "774ba46a2c1b5fdfe224076a5e10fdfc18bc57b5",
+  "current_product_sha256": "b3aa4d6988905e42d7729a4506ee2825810049c002434f0f722813df6792364b",
+  "red": {
+    "request_id": "red-final-received-merge-pointer-v2",
+    "result_sha256": "41a10c9b05d6b497ca4b3f8f35c91640fd47e164adfc9cde1b2d85c992eb4b24",
+    "failed": 14,
+    "passed": 10,
+    "review": "expected_failure",
+    "reach_limit": "Each bad node stopped at first alpha commit200. Beta/preservation/legitimate successor not reached in those red nodes."
+  },
+  "green": {
+    "request_id": "green-final-received-merge-pointer-v2",
+    "result_sha256": "d59a33cab8d752d7ebacc29aea68effeb93a5d62da74ab414de4637f09ba43dd",
+    "passed": 24,
+    "review": "review-green-final-received-merge-pointer-v2",
+    "reviewer_opinion_sha256": "1723022c1db39db070331dc9f274db44d3b398b30a6f9452139632dd3fdba197",
+    "independent_report_sha256": "4c088c4fc7f895fa5a3f792943076e7d0db1bba080d26bd3e07acd1901abf8a9",
+    "independent_audit_sha256": "0ee3293b556c7b5f1082716109e2fe0b6cb7076a2be5b22447057ef72137dee1",
+    "reach": "All double-target rejection, old publication/reference/read/original preservation and valid successor checks reached. Valid ordinary aliases and truly empty master controls passed."
+  },
+  "regression": {
+    "passed": 48,
+    "failed_error_or_skipped": 0,
+    "source_bindings_unchanged": true,
+    "raw_limit": "17 pre-existing receiver nodes kept JSON and outputs but no original DOCX/canonical packet in the original regression. Do not describe those as complete raw evidence. Other31 retained actual packages/downloads/traces as applicable.",
+    "supplement": {
+      "passed": 17,
+      "source_bindings_unchanged": true,
+      "source_packets": 102,
+      "observation": "Fresh unchanged tests with an observe-only Receiver.begin wrapper, preserving exact final wire raw/result/declaration before calling original. Separate run; does not rewrite original48 or formal target.",
+      "independently_reviewed": true
+    }
+  },
+  "observer_calibration": {
+    "status": "candidate_valid",
+    "passed": 20,
+    "original_failure_preserved": true,
+    "source_detail_and_cross_section_geometry": true,
+    "known_header_shift_rejected": true,
+    "report_sha256": "401b8819a224778adb671790335c594bc13c74d21c4e69b7cd57d562e6f1dc0e",
+    "audit_sha256": "1092a98babcffc9d93862ff6c249be40fc1f4501cd42bff57835444a77d73d66",
+    "limit": "Only source/browser observation-method controls; no actual service restart or OS H grant."
+  },
+  "build": {
+    "two_wheels_built": true,
+    "shared_member_bytes_equal_source": true,
+    "proof_sha256": "cbdaad581719e7f517be52b137a1564e090ec5ae32b379f0655a666c115bf11a"
+  },
+  "remaining": [
+    "Fresh actual OS H/E-lifecycle runs and complete original recovery/review",
+    "Whole source candidate applicability, prior evidence qualifications, SC12 and R008",
+    "Clean-context complete PR review; no merge authorized"
+  ]
+}

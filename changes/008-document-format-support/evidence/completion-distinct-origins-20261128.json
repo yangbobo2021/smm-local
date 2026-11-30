@@ -1,0 +1,30 @@
+{
+  "schema": "smm-008-completion-distinct-origins-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "passed_scoped_source_component",
+  "run": "distinct-origin-v2",
+  "passed": 1,
+  "skipped": 0,
+  "pytest_seconds": 4.499,
+  "checks": [
+    "两个实际独立Local档案/设备在真实Hub同步同名项目、文件及相同raw/result；各origin独立召回，仅同origin的Local/Hub副本合并。",
+    "移除第一来源仅撤回第一origin，第二全部旧引用保持；第一同bytes重新纳入保持V/P1但旧引用不复活，fresh精确全集和实际源读guard核。",
+    "旧remote代理引用按既有503+精确Hub400文案拒绝，另解封实际inner引用逐view/raw真实Hub400；不把所有路径HTTP400当未确认需求。"
+  ],
+  "independent_review_sha256": {
+    "distinct-origin-candidate-review-v2": {
+      ".md": "0550c7b56472ab06ec5a411e228ad5137283d80455e67d3e4d02c5343d2053a0",
+      ".json": "9758ab78c3b29002ecf0bee10c64de608f8f6ebea28a72cfc60efabf4ea58fd6"
+    },
+    "distinct-origin-proxy-failure-review-v1": {
+      ".md": "d27e973be99e8057bd859bfbfa8fce4079402478d0b0615cf19e8e4f4459e81a",
+      ".json": "3f109d14e4186edbc1c5cfb6fbf2b2c67b284e3517e14522130a04f2f129099a"
+    },
+    "distinct-origin-execution-review-v1": {
+      ".md": "fb6acea04651018796ccc155741b4c5523aceacc57c35e54841d494f18ff4ecf",
+      ".json": "833e35b711e2395fd6934a936ba33e9a6083cd5d5203094ed13635f206c5bcfc"
+    }
+  },
+  "limits": "Source identity component with real Hub HTTP, not dependency-free baseHub/crossOS receiver validation; v1 overly strict proxy status oracle failure retained.",
+  "formal_execution_passed": false
+}

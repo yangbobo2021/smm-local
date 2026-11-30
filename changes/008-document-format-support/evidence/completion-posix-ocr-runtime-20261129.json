@@ -1,0 +1,40 @@
+{
+  "scope": "Sanitized bounded test-runtime preparation repair; product unchanged. No Linux48+8 or3OS formal pass fromcomponent smoke.",
+  "official_failure": {
+    "run": 46245020221,
+    "head": "9d9680656064f0a97945cf738dac623f04543cbb",
+    "job": "e-real-ocr-linux",
+    "artifact_id": 15303348755,
+    "payload_sha256": "3e1c6a712a198e210835ea4cc9b2408d5045e01874bba635cfc1dfe94bbf86e5",
+    "all_manifest_members_verified": 103,
+    "classification": "test_preparation_fault",
+    "reason": "Copied Linux ELF needs libtesseract.so.5 via $ORIGIN/../lib; original prepared prefixversion/languages succeeded, cloneomittedlib andfailedbeforeproductservices/48loop",
+    "business_executed": false,
+    "independent_failure_opinion_sha256": "2b1dfc5e14c90174e2fd15379c8ef4d9acd00b715bf8d0e108116875c486b2da"
+  },
+  "repair": "ExistingDarwin private libtreecopy nowapplies tobothsupportedPOSIX OS. Windows DLLlogic andallbusinessassertions/states/counts/budgets unchanged. Mutableengine/lang files stayindependent copies; librarydata immutablelinked/copied.",
+  "actual_component_smoke": {
+    "machine": "ordinaryUbuntu22.04 x86_64 UID1000 physicalVM",
+    "interpreter": "systemPython3.10.12 executesonlyexactASTstdlibpreparationfunctions; NOTSMMproducttest/supportclaim",
+    "engine": "Tesseract5.5.4",
+    "engine_sha256_same_as_failedCI": "5acb81b04d09e3468233feb040c427da79eade158e0dda93cb2caffd3ea96e37",
+    "old_missinglib_reproduced": true,
+    "new_version_stdout_stderr_equal_original": true,
+    "new_language_enumeration": [
+      "eng",
+      "chi_sim"
+    ],
+    "actual_non_base_dependencies_loaded_from_private_lib": 38,
+    "mutable_original_bytes_inode_unchanged": true,
+    "exact_observation_zip_sha256": "cf244a5652df8599cb5260cf616b5790cd03320f356a3c2a8c0d5673ac941425"
+  },
+  "independent_candidate": {
+    "reviewer": "/root/real_ocr_web_candidate_v11_review",
+    "status": "passed_candidate_only",
+    "opinion_sha256": "3fb5ae0b6c9b0fb5639500e1089806b266f97088acaeee450c40a843d3b14029",
+    "audit_errors": 0,
+    "boundary": "Mac compatibility sameexecutedbody+oldactual48+8; Windowsstaticunchanged only. Originalterminfo ancillaryshare symlinknotELFclosure, wholeCondaprefixclone notclaimed."
+  },
+  "current_runner_sha256": "b8ce24e5fc5e758ecfc84c54bdd063c04a948feeba1cd40fe6cc7b4b282b92e1",
+  "next": "NewfixedHEAD complete3OS48+8CI withindependentformaloriginals review. Firstofficialfailure retained unchanged, notretagged."
+}

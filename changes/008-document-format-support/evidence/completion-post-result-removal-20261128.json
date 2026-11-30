@@ -1,0 +1,22 @@
+{
+  "schema": "smm-008-post-result-removal-v1",
+  "status": "passed_scoped_development_component",
+  "run": "late-removal-final-v2",
+  "passed": 2,
+  "skipped": 0,
+  "seconds": 34.0,
+  "targets": 32,
+  "controls": 4,
+  "scope": "Local/Hub ordinary/global ×ready/partial ×first/replacement×two independent managed targets. Remove after true result exists but before caller publication, release old result; all old management/retry/read/table/info/raw references cannot resurrect it. Retain and fully read all other targets and controls. Idempotent old chunk ACK allowed only when no domain resurrection occurs.",
+  "reviews": {
+    "late-result-removal-candidate-review-v1": {
+      ".md": "806c54cab3e0bb2b569cacc7e0ed2fb26d0f7be712be4496bc6755007ebc18a2",
+      ".json": "a1df8d2326c2086727dd236832a678b843adf5824aa3e214add18486d62cc9b4"
+    },
+    "late-removal-execution-review-v1": {
+      ".md": "42183217d5d9c791658dae2f66acff1c9e515d66f32c9e15ff8d4e514bf2188d",
+      ".json": "b39d314bc8dc8ce4af1d7889118309e8f8b151a521f2b323644989fb5612621e"
+    }
+  },
+  "later_regression": "Same removal tests also completed in processed-domain-regression-v1 selected51 with the pending-acceptance products. Source authorization/pause and final platform obligations remain separate."
+}

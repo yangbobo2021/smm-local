@@ -1,0 +1,53 @@
+{
+  "scope": "Sanitized MacsourceC1 candidate proof. Formal newfixedHEADMacCI stillrequired; no wholeTC/E/H/X/R008 ormerger grant.",
+  "product_content": "67productfiles exact6239ef75fdf1cab85a15aee9cc85eb0b31e4da33 unchanged",
+  "observed_head": "19cd2c0eb25e98ef32158a6e2c4da38269f48292 plus exactnewuncommittedsupplement below; no oldCIretag",
+  "runner": {
+    "path": "scripts/acceptance/document_formats_pure_remote_web.py",
+    "sha256": "a32d8838a9bce6d83084007411b2847203d037d0b9d2354e5ea42701a769aad9"
+  },
+  "workflow": {
+    "path": ".github/workflows/document-formats-pure-remote-web.yml",
+    "sha256": "8a95b09f73731c272ca4274cbb31c016151467fddd62671d72697e893d93249c"
+  },
+  "actual_debug": {
+    "os": "macOS15.3.1 arm64",
+    "ordinary_uid": true,
+    "exit": 0,
+    "source_unchanged": true,
+    "targets": 24,
+    "origin_kinds": [
+      "Hub-owned",
+      "other-device-projection"
+    ],
+    "project_kinds": [
+      "ordinary",
+      "global"
+    ],
+    "formats": [
+      "docx",
+      "xlsx",
+      "nativepdf"
+    ],
+    "per_condition": 2,
+    "reader_empty_before_and_after": true,
+    "all_responses_archive_scope": "hub",
+    "full_tables": 64,
+    "source_cells": 304,
+    "actual_downloads": 24,
+    "screenshots": 48,
+    "browser_responses": 257,
+    "normal_owned_process_exits": 5
+  },
+  "independent_candidate": {
+    "reviewer": "/root/pure_remote_web_candidate_v2_review",
+    "revision": "v3",
+    "status": "passed",
+    "opinion_sha256": "639bad5687676f980747fa2dfdce2fd4a772ab2ef3217963e615031834a7d33e",
+    "actual_frozen_sources": 400,
+    "positive_oracle_replays": 48,
+    "negative_oracle_replays": 168
+  },
+  "preserved_prior_tests": "v1 incorrectlyexpectedinternalHubrowIDinUI, correctedtosourceoriginwhileAPIHubIDstillstrict. v2datawasrightbutmissingbijectioncouldpermitrepeatedfirsttable; v3requires everyindependenttruth exactlyone matchedtable andretainsuniqueIDs/count. Both old failures/opinions/raw retained, no productdefect inferred.",
+  "next": "NewofficialMacCI fixedcommit execution andalloriginals recovery, then distinctwholeTC formalreview withunchangedhistoricalCLI/API/stdio andwrongHub evidence. SourceCI19cdselectedpaths unaffected bynewstandalonescript; preserveactualHEAD."
+}

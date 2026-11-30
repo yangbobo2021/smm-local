@@ -1,0 +1,81 @@
+{
+  "scope": "PR43 new four-finding narrow TDD supplements; neither complete natural cases nor platform/R008 acceptance.",
+  "baseline": "fbe026e2e9f8515b8ed914e080fd822a8e474399",
+  "findings": [
+    {
+      "id": "F1",
+      "problem": "Shared formula copy corrupts identifiers and omits whole-column/row references.",
+      "test": "tests/test_document_formats_shared_formulas.py",
+      "red": "14 failed, 4 passed",
+      "green": "18 passed",
+      "regression": "57 passed",
+      "prior_candidate": "18 passed and55 regressions did not cover legal intersection; independent needs_revision retained, then actual intersection2 failed before correction."
+    },
+    {
+      "id": "F2",
+      "problem": "Config edit plus unchanged path refresh replaces CID/AID and invalidates published references.",
+      "test": "tests/test_document_formats_config_refresh.py",
+      "red": "4 failed",
+      "green": "4 passed",
+      "regression": "7 passed",
+      "limits": "First outer60s suite timeout retained; second uses300s native suite limit only. Additional managed-overlap P1 is separate and still being repaired; this four-node green does not close that path."
+    },
+    {
+      "id": "F3",
+      "problem": "Actual cell details omit formula/cache and user-facing stale-cache explanation.",
+      "test": "tests/test_document_formats_web_feedback.py",
+      "red": "2 failed",
+      "green": "2 passed",
+      "regression": "2 passed",
+      "details": "Real Chromium HTTP two owners/two projects/independent XML formulas/cache values/actual original downloads."
+    },
+    {
+      "id": "F4",
+      "problem": "Empty-success uploads counted as failed batch.",
+      "test": "tests/test_document_formats_web_feedback.py",
+      "red": "2 failed",
+      "green": "2 passed",
+      "regression": "5 passed",
+      "details": "Actual chooser, all-empty and genuinely mixed broken/empty batches, counts and original downloads."
+    }
+  ],
+  "independent_reviews": [
+    {
+      "path": ".acceptance-local/008/completion-20261128/shared-formula-green-review-v2.md",
+      "sha256": "c66a3dfdce3bbcc02b76ea6f4bb1fd7c73ef72131ed79bdf7cae3c25662eb677"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/shared-formula-green-review-v2.json",
+      "sha256": "123f3affed04a438eb707eaa01d50e68d6deecfd29ec51b9f52096180e822818"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/shared-formula-green-review-v2.audit.json",
+      "sha256": "c5ef87a9b408cf39e2d6ee6371954d006f23b0a4a563c76bc8d8dd881d267db4"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/config-refresh-green-review-v1.md",
+      "sha256": "202fda492b230f97f28dd2bd101580b4f1c82d80e655c05f365d158976e6da2e"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/config-refresh-green-review-v1.json",
+      "sha256": "493fc39c88af82b5935ca6e7fe83faef5b6232ad14adb8028895390079d02281"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/config-refresh-green-review-v1.audit.json",
+      "sha256": "47aa8d1990d8adf8873131617e7d2920871b0ae0f5458753d6297c24ed0420cd"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/web-feedback-green-review-v1.md",
+      "sha256": "da3e6f62b519cceaa54d14c24a53fbb88ef4afaca862398b84999ffd215c7161"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/web-feedback-green-review-v1.json",
+      "sha256": "116716a2bf2dffce56c61bac644b6c39352d6be319c4da18e8b05a5b0cfcfd0d"
+    },
+    {
+      "path": ".acceptance-local/008/completion-20261128/web-feedback-green-review-v1.audit.json",
+      "sha256": "77da79c0403b00f4dbf7ee0f869915dee713791145ec96526996c526063260ec"
+    }
+  ],
+  "qualification": "Historical records preserve actual source snapshots. Subsequent source changes require current applicability assessment and mandatory fresh platform/source runs."
+}

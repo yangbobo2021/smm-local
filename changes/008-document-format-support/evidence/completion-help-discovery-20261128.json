@@ -1,0 +1,26 @@
+{
+  "schema": "smm-008-completion-help-discovery-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "passed_scoped_source_component",
+  "run": "help-discovery-v2",
+  "passed": 4,
+  "skipped": 0,
+  "pytest_seconds": 6.355,
+  "checks": [
+    "Local/Hub×全新/已有状态，38次真实CLI帮助，228正负控；帮助不创建状态目录、不打开对话/文档源、不启动子任务或联网，已有完整DB/配置/守卫保持。",
+    "四篇当前用户文档与54本地链接/锚点实读；明确私有冻结器通过显式documentation root读取真实主树文档，不虚构副本含文档。",
+    "实际1050子模块来源、UTF8模式/stdout与全部源码前后绑定保留；三链接目标的PLAN后续变化不倒改运行末原hash。"
+  ],
+  "independent_review_sha256": {
+    "help-discovery-candidate-review-v1": {
+      ".md": "85414adb833a0b0acee25fae80b773a7f77bc7d9fb99277afab2d3318d365d7a",
+      ".json": "673999b6088df111c3460a4a7b66d48bd79af57ee67851487de09765df7ee9c2"
+    },
+    "help-discovery-execution-review-v2": {
+      ".md": "47192de8141ca836bbe1980b9763a68763d9abe3e006654837f19cfdcd463137",
+      ".json": "be687362fd38ec8b435e13f3c2754bec09bb202cf125f457bf9151d39076fd55"
+    }
+  },
+  "limits": "Source help/discovery component; external documentation links were not requested and installed business path is independently covered by E.",
+  "formal_execution_passed": false
+}

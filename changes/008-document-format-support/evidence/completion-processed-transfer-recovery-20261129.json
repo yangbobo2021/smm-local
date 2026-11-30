@@ -1,0 +1,97 @@
+{
+  "schema": "smm-008-processed-transfer-recovery-v1",
+  "date": "2026-11-29",
+  "status": "passed_scoped_development_component",
+  "problem": "An interrupted processed transfer older than the receiver TTL was repeatedly retried by fresh ordinary sender processes using the expired identity, leaving documents pending. Existing cached bytes and valid upload policy could not be used by that ordinary retry.",
+  "red": {
+    "evidence_id": "processed-ttl-red-v3",
+    "passed": 1,
+    "failed": 1,
+    "skipped": 0,
+    "pytest_seconds": 11.89,
+    "scope": "First publication with an already published gamma and two cold large targets in one source. Only one actual1MiB raw-ACK transfer aged25h; two fresh CLI syncs still returned actual expired HTTP400. live-prefix control resumed correctly.",
+    "clock": "Only task-owned persisted created_at fixture; no OS clock change or real25h wait.",
+    "fault": "Client exception after actual HTTP ACK, not an OS network disconnect."
+  },
+  "change": [
+    "Only strict genuine TTL markers get a typed error and an additive machine code; human detail remains a string and HTTP remains400. Rejected/retired/unknown markers do not authorize automatic retry.",
+    "The production client recognizes only bounded exact processed-route HTTP400 expiry data. Generic errors and permission/rule/version changes remain errors.",
+    "Under existing guard/CAS, persist a fresh monotonic source submission and retry the same frozen spool at most once. No refresh, processing, new CID/AID, or policy-generation change. Late old publication ACK additionally compares submission and sequence.",
+    "The exception handler preserves error control flow, so an expired raw commit does not enqueue processing."
+  ],
+  "green": {
+    "evidence_id": "processed-ttl-green-v3",
+    "passed": 38,
+    "skipped": 0,
+    "pytest_seconds": 21.57,
+    "real_transport_cases": 2,
+    "safety_controls": 36,
+    "source_bindings_equal": true,
+    "source_changes": {
+      "src/smm_hub/_archive.py": {
+        "red": "97880a1040b915a08ba03dc157fead2c15b3887796f605e8bca140a09e2c1107",
+        "green": "0328576dd55af22f57429efe0bc9e08e96b64b555205a7dac1a6e0a5497f48bc"
+      },
+      "src/smm_hub/document_api.py": {
+        "red": "ff5a4735184b8be0484fea5979c4ebdf8bac638b639ec9a1cbe9e13a70e98bee",
+        "green": "972addb7aea52456a54999907eeb31489fbab6a31d051dc088774cd70fc7afdc"
+      },
+      "src/smm_local/document_sync.py": {
+        "red": "f77743cc72b21feee29080428ef9ca640b032cee017021e4f7485cf590daa7bd",
+        "green": "d2ab6e6b70f2a94cb802b9388a4d4b2065aa4b9615de5748f54fce9f9791f9c6"
+      },
+      "src/smm_local/document_transfers.py": {
+        "red": "5e08a881cfc941d6ecc8231dc278f08e283fbfaf7b4286b13b9198800f05b320",
+        "green": "34fc274dc45f8b8842a17d378ba5afe61717fa785f96a3208bf02c8aa95d5778"
+      },
+      "src/smm_local/federation.py": {
+        "red": "6e2feebdbaa35d047eb30b0c56ab243b76288a0667aa78c339760793039756f4",
+        "green": "c29515f56b5008e990c7c115e8533e24c902b98643f9dccaed3a87094a34bd15"
+      }
+    },
+    "checks": "Actual producer canonical originals retained and hashed against each Local snapshot; full source XML/paragraph/cell positions, raw/result wire chunk SHA, complete Hub text windows/table/info/original, independent origin/V/P/textSHA, old gamma and actual process cleanup checked. Three source files deleted before fresh sender CLI runs. Same modified whitelist has actual allowed-file/internal-socketpair/configured-Hub positives and five known source/import/spawn/resolve/external-connect negatives; business logs equal the control baseline."
+  },
+  "controls": [
+    "Strict TTL vs rejected/retired/unknown/numeric/extra/malformed markers",
+    "Bounded error parsing with generic400,401/403/409,wrong route/code/type/JSON/oversize/read errors",
+    "Expired raw commit cannot launch background processing",
+    "Source/current submission/sequence/signature/confirmed/generation/control/dirty/config CAS and stale replay",
+    "At most one retry per source attempt; non-expiry errors do not renew",
+    "Real old same-signature publication ACK cannot clear a newer pending source; later normal sync succeeds"
+  ],
+  "reviews": {
+    "processed-ttl-diagnostic-review-v1": {
+      ".md": "29739962dba09c3da574a42d4432b1cf74101e1e40157efe1cb262ba4b421390",
+      ".json": "138c3aa296dc905c8cd5f9f63bbbfc96d5344dd7e96fd43c5adb2c6ef5728066"
+    },
+    "processed-ttl-green-execution-review-v2": {
+      ".md": "82abe0d743e1844b54c9c69fd6e29f3ab6a9da0f51f684b76e764663cc6e753c",
+      ".json": "a135153d19204daf8dd6e3dde2b5b4c2ed139746e4651ad1fc259394375f4177"
+    }
+  },
+  "preserved_history": "Earlier green-v2 review v1 remains insufficient_evidence because actual producer canonical custody and modified-whitelist self-controls were missing. Explicit owned basetemp plus run-local canonical originals close those evidence gaps in v3; no historical result was rewritten.",
+  "limits": [
+    "Scoped Mac source/real localhost HTTP and control tests; not final installed/cross-OS matrix, SC7 or R008.",
+    "Only one cold raw-half nonce expires per case; the second cold member is a complete-publication control, not an independent expiry variant.",
+    "Hard process crash between inner blob commitment and domain acceptance is a separate remaining investigation."
+  ],
+  "wheels": [
+    {
+      "file": "smm_hub-0.4.0-py3-none-any.whl",
+      "sha256": "708ba8efca95ba6a63dd96fccc611ed62d5c31df73035d963d9575275abe6545",
+      "modules_match_source": {
+        "smm_hub/document_api.py": "972addb7aea52456a54999907eeb31489fbab6a31d051dc088774cd70fc7afdc",
+        "smm_hub/_archive/document_transfers.py": "34fc274dc45f8b8842a17d378ba5afe61717fa785f96a3208bf02c8aa95d5778"
+      }
+    },
+    {
+      "file": "smm_local-0.4.0-py3-none-any.whl",
+      "sha256": "7dd5e7fc924d5eed131b346d8830dc754c7da4e6be40d5dbfe788397997108e3",
+      "modules_match_source": {
+        "smm_local/document_sync.py": "d2ab6e6b70f2a94cb802b9388a4d4b2065aa4b9615de5748f54fce9f9791f9c6",
+        "smm_local/document_transfers.py": "34fc274dc45f8b8842a17d378ba5afe61717fa785f96a3208bf02c8aa95d5778",
+        "smm_local/federation.py": "c29515f56b5008e990c7c115e8533e24c902b98643f9dccaed3a87094a34bd15"
+      }
+    }
+  ]
+}

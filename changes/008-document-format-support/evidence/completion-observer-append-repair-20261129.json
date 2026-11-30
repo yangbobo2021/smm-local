@@ -1,0 +1,91 @@
+{
+  "scope": "Observer repair only; product bytes remain da06fe3. Windows/native E/SCM final results and R008 pending; PR draft, do not merge.",
+  "failed_run": {
+    "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46269586852",
+    "head": "da06fe34f38be462ac8b22850a39b87a6c693d79",
+    "artifact_id": 15313114613,
+    "original_payload_bytes": 49685292,
+    "original_payload_sha256": "d4637d65421c89340b47aee32b8644e93232238dd7b951341258ed88ace3336b",
+    "manifest_sha256": "a93b82b93b00427d56046a9af5a462deb2fe856715ac5d15f57fa846ba31b80d",
+    "verified_evidence_members": 767,
+    "classification": "observer_defect",
+    "stage": "Local child-system negative control, before dedicated OCR failure matrix; real preparation/uploads already executed",
+    "corrupt_record": {
+      "member": "platform/local-protocol-guard.jsonl",
+      "line": 233,
+      "byte_range": [
+        134427,
+        134439
+      ],
+      "hex": "64223a2066616c73657d0d0a"
+    },
+    "cause_confidence": "Windows shared EOF-seek/write competition strongly supported by independent original-byte model; no actual syscall schedule captured"
+  },
+  "repair": {
+    "shared_log_path": "unchanged",
+    "locking": [
+      "process-local RLock",
+      "same-task-directory OS file lock across processes"
+    ],
+    "windows": "msvcrt byte-range lock",
+    "posix": "flock",
+    "record": "complete UTF8 binary LF, loop positive short writes; lock/write failure visible; strict reader unchanged",
+    "product_semantics_changed": false,
+    "acl_widened": false
+  },
+  "bindings": {
+    "scripts/acceptance/document_formats_protocol_guards.py": "3d66dd080ccfb1c09be07c4dd1b67df6c07e7a3f83e5fa77c325f23db12692ba",
+    "tests/test_document_formats_guard_append.py": "9c14fd972e249ff4261720667049277c4cbb8b52d9bd670c498048a9cfafb93b",
+    "tests/test_document_formats_observer_stream.py": "98cff6b31c1182dc185fa3f5ec07dd47a1731204826d4152f1e1d2ea917f213a"
+  },
+  "calibration": {
+    "mac_baseline_frozen_v1": "2 failed /4 passed, observer failure not product TDD red",
+    "v1_independent": "needs_revision: unchecked-single-write mutant still passed all6",
+    "mac_v2": "10 passed, independent replay10passed",
+    "single_write_mutant_v2": "4 failed /6 passed",
+    "combined_preflight": "39 passed /1 Windows-specific skipped on macOS; skipped not passed",
+    "real_windows_e_scm": "Actual Windows11/Admin/session0 pure10calibration independentlypassed; business E/SCM separate. d8SCM CI success, full raw independentbusiness review pending.",
+    "windows_v2_actual": {
+      "run": 46277712201,
+      "head": "29e39fe1ffb48aca783e6b438cdf307870c46bcf",
+      "artifact": 15316239394,
+      "payload_sha256": "42c7ca96a67ac80e45831acf08c2f7e3b3ae26ebe5d189101769b39f63820cba",
+      "result": "1 failed /33passed /6skipped before business; 360 record identities already complete; failed only launcherPID equality",
+      "classification": "confirmed test portability error, not established writer corruption"
+    },
+    "v3_pid_revision": {
+      "expected_identity": "actual writer interpreter stdout key/os.getpid/successfulThreads/count; no log-derived expectedPID or launcher equality",
+      "assertions": "six unique interpreterPIDs; everyeventPID tied to its own key; exact360 unique IDs/fullpayload; actual thread errors yield child nonzero",
+      "mac": "39passed1Windowsspecificskip; newindependent reviewer39passed1skip, distinct launcher/writerPID positive and4negative controls passed",
+      "actual_windows": {
+        "scope": "ActualWindows11/Python3.14.10 Admin=true/session0 microcontrols only, notstandardE/LocalServiceH",
+        "baseline": "1failed9passed0skip, oldPopenPIDerror preserved",
+        "green": "10passed0skip7.93s",
+        "output_zip_sha256": "ebc928eb769fbd744fa5c5e669ef4a868eb24d7af0335fc50540037f89142e47",
+        "all82member_remote_readback": "byteexact independentlyverified",
+        "full720records": "both360record sets complete; everykey singlePID/payload correct; partialprefixes remainstrictly rejected",
+        "independent_execution_report_sha256": "7b9a979fbceae939cbbe6c6433f39ecc83cf4e03b1bad30fe4601df5263d22ef"
+      }
+    }
+  },
+  "private_independent_reports": {
+    "forensic": {
+      "sha256": "139fb5f375df64b9e921e6532208beb0013557c770be0d99a1113c1b213179e5"
+    },
+    "v1": {
+      "sha256": "ea0d14646c6a64126de633eddafca0bc9284c1142bfd7352748661959556a0b0",
+      "status": "needs_revision"
+    },
+    "v2": {
+      "sha256": "49aea8e1fbbee1ac27180ec23e4c4fea10fc44f97d2ce3bac121bb8523eba40c",
+      "status": "passed",
+      "scope": "design and macOS candidate calibration only"
+    },
+    "v3_pid_closure": {
+      "sha256": "0572d17349da6aba5edbe32ecca275114846aec1bd08955a61f515a2bec601b0",
+      "status": "passed",
+      "scope": "code and Mac candidate calibration only; actualWindows/E/SCM stillpending"
+    }
+  },
+  "redaction": "No credentials/private key, source database, raw trace, account/SID/host paths or personal addresses published. Full failed originals and original independent reports retained privately."
+}

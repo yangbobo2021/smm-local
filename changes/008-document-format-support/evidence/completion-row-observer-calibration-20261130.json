@@ -1,0 +1,65 @@
+{
+  "scope": "Browser selfcontrol calibration only; observer helpers/business AST and product bytes unchanged. Current full platform/original/R008 aggregates remain pending.",
+  "old_linux_failure": {
+    "run": 46266218584,
+    "head": "3cab55362855755524fe77892c0a8f164078ed0b",
+    "artifact": 15315295469,
+    "full_payload_sha256": "f3e5688cc9590dbc4cec5a4eb2cef3f154c4b611cc9c5d9e2c139a78b29dca7f",
+    "result": {
+      "passed": 692,
+      "failed": 1,
+      "skipped": 19
+    },
+    "failed_node": "test_web_row_observer_reopens_replaced_details_and_rejects_wrong_values",
+    "line": 214,
+    "classification": "selfcontrol implementation timing defect, no product defect established",
+    "cause_confidence": "high confidence: periodic replacement before first legal wait disrupts actionability; actual historical throw-site not recoverable because pytest.raises consumed it",
+    "independent_forensic_sha256": "798c84a37f9c302f6fe6a640624356d83ffacc04a84c7262f621c417e73fa0da"
+  },
+  "da06_macos_triage": {
+    "run": 46269586961,
+    "head": "da06fe34f38be462ac8b22850a39b87a6c693d79",
+    "artifact": 15317941848,
+    "actual_authenticated_payload_sha256": "2da926fe1f4da07aa52d47a270ec024b4f5d675be55eb6f6388d8a5f9a65ef22",
+    "scope": "12-member actual compact triage originals only, not complete source business raw archive",
+    "result": {
+      "passed": 708,
+      "failed": 1,
+      "skipped": 21
+    },
+    "failed_node": "test_web_row_observer_reopens_replaced_details_and_rejects_wrong_values",
+    "failed_line": 214,
+    "wait_count_was_unchanged": [
+      19,
+      19
+    ]
+  },
+  "revision": {
+    "test_sha256": "34adcdffdf7d597c3d2beaf10ac1cb7f0ac26a3dab73a5a1e50160a83cbe2ee1",
+    "baseline_test_sha256": "904994862a61983d2d2bd5a2308fd05ecb318f1a56ce7f1dae6472ba79d9097d",
+    "only_changed_AST_function": "test_web_row_observer_reopens_replaced_details_and_rejects_wrong_values",
+    "real_browser": "Start row swaps only after actual first legitimate wait; actual swap count required; independent watchdog may not fire; original .2s timeout and<2s ceiling retained",
+    "single_deadline_control": "Actual DOM plus observer-only logical clock100→100.6→101.2 vsinitial101deadline, exact2wait/2swap; thirdwait raises uncaught RuntimeError finite-step guard. Real Playwright/stdlib clocks remain real and patchedmodulebindings restored.",
+    "no_product_clock_or_budget_change": true
+  },
+  "calibration": {
+    "mac_current": "1passed6.62s; independent original node1passed6.575s",
+    "prior_candidate_v2": "needs_revision: real row-change deadline-reset mutant still passed due clicktimeout masking; old opinion retained",
+    "current_deadline_reset_mutant": "Both Local/Hub fail with actual resets at100.6/101.2 then thirdwait RuntimeError, bounded~3.1s",
+    "real_periodic_observations": {
+      "local": {
+        "waits": 1,
+        "replacements": 6,
+        "watchdog_fired": false
+      },
+      "hub": {
+        "waits": 1,
+        "replacements": 6,
+        "watchdog_fired": false
+      }
+    },
+    "independent_v3_report_sha256": "ff51eafc0ee1ee34bf210ada1f2275f547d6a7d8df2102bbed99da5951add743",
+    "windows_linux_current_candidate": "pending actual new CI; not inferred from Mac or logical clock"
+  },
+  "redaction": "Originals and complete independent reports privately preserved; no source database, secret/private key, machine address, user path or raw trace published."
+}

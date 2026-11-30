@@ -1,0 +1,26 @@
+{
+  "schema": "smm-008-completion-office-security-v1",
+  "acceptance_id": "AT-SMM-008",
+  "status": "passed_scoped_source_component",
+  "run": "real-security-packages-v2",
+  "passed": 2,
+  "skipped": 0,
+  "pytest_seconds": 15.882,
+  "checks": [
+    "两创建端24真实worker含17恶意输入和7合法正控：宏类型/成员、危险ZIP路径/链接/重复成员、XXE、错类型/缺失/截断包、密码Office及加密ZIP明确失败。",
+    "每实际worker有PID/ctime/argv/parser来源与9个文件/HTTP/子进程自控，业务无外部源读、网络、宏或公式执行；合法正文/完整表/定位/原件保持。",
+    "密码固定夹具correct/wrong密码及Office HMAC/ZIP全成员只读RAM独立验证，未将标签当有效加密；17failed DB全字段无发布/FTS并可精确重试。"
+  ],
+  "independent_review_sha256": {
+    "security-packages-candidate-review-v2": {
+      ".md": "e90bba6c87de9b6acff90b024d3b286e6748d26873699b6800b7cdef5f439a7a",
+      ".json": "95171e35c72e790177052933813194509b34d7687a264b167b427659b93e8e66"
+    },
+    "security-packages-execution-review-v1": {
+      ".md": "35a3d8e093ae6e7a78717fdf454cf914c992080979f6effccc7e7bb72da16c25",
+      ".json": "11635dd3b4b3de43f1d50e55ee99d969148ca7ecb25bcc87aef4118fea1ffde6"
+    }
+  },
+  "limits": "Source TestClient creator component and finite actual worker audit, not a universal kernel monitor, installed network Hub, or final platform delivery. v1 Local test tuple normalization failure remains unpassed history.",
+  "formal_execution_passed": false
+}
