@@ -400,6 +400,14 @@ Windows对应入口为`.feishu-preview\Scripts\python.exe`和`smm.exe`。以下`
 
 ### 在终端接入，网页选择会话
 
+已装其他版本时，不覆盖全局CLI，可独立安装已验证版本（需要Node.js/npm和安装时网络）：
+
+```text
+npm install --prefix <独立CLI目录> @larksuite/cli@1.0.58
+```
+
+原生可执行文件在该目录的`node_modules/@larksuite/cli/bin/lark-cli`；Windows为`node_modules\@larksuite\cli\bin\lark-cli.exe`。在终端用此绝对路径加`--version`核对；SMM的`--cli`填写这份原生文件，不填写npm命令或`.cmd`包装入口。应用配置、授权与下面命令均使用这份CLI。安装其他平台版本不等于已验证该系统的真实授权路径。
+
 1. 使用已部署的**官方飞书CLI 1.0.58**及其已授权的用户profile。该版本的安装方式见[官方CLI仓库](https://github.com/larksuite/cli)，运行所安装的原生`lark-cli --version`核对；不要用其他版本替代已验证版本。Windows引用其原生`lark-cli.exe`，不能填写cmd/bat包装脚本。用`lark-cli profile list`取得profile名称，`lark-cli --profile <名称> auth status --json`检查**用户**身份；不以机器人授权代替。需要的只读权限为`im:chat:read`、`im:message:readonly`、`im:message.group_msg:get_as_user`、`im:message.p2p_msg:get_as_user`及`offline_access`。缺权限/授权时按CLI管理员流程处理；不要把令牌或密码粘到SMM网页或Agent聊天。
 缺少授权时，先在终端设置所引用的配置目录：macOS/Linux使用`export LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`，Windows PowerShell使用`$env:LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`。在同一终端用官方原生CLI执行（不要求把令牌交给SMM）：
 

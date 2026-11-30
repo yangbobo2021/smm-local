@@ -1,0 +1,37 @@
+{
+  "macos": {
+    "version": "15.3.1",
+    "architecture": "arm64",
+    "actual_cli_version": "1.0.58",
+    "existing_user_auth_refreshed": true,
+    "live_selected_group_messages": 34,
+    "cli_stdio_one_message_exact": true,
+    "launchagent_restart_old_reference_exact": true,
+    "limits": [
+      "one existing small group; no live human-DM history sample",
+      "no fresh authorization ceremony",
+      "no real-server writes or manufactured mutations"
+    ]
+  },
+  "windows_11": {
+    "reachable": true,
+    "cli_on_path": false,
+    "config_in_default_or_env_dir": false,
+    "live_auth": "unverified"
+  },
+  "ubuntu_vm": {
+    "actual_version": "22.04.5",
+    "spec_required_version": "24.04",
+    "cli_on_path": false,
+    "config_in_default_or_env_dir": false,
+    "live_auth": "unverified"
+  },
+  "raw_probe_sha256": {
+    "windows-os-utf8.stdout": "f924d667d533a8b44e6dffb2924c8a8c812f0ef860d60d0897bdc1ef17cfdf2f",
+    "ubuntu-os.stdout": "3b40afa72235d5b620fa69d489db17c7ffb775178eabab3fe4340f224fd5e5d5",
+    "macos-version.stdout": "ef57b709ac6e32a72aef7458fad907cef26280f1fc297fa0bf5e272896d50b63",
+    "ubuntu.stdout": "d3cbc60fc0371ca9ea8fc5d57909401f904aa88166d14360828bc31d8ee89fc3",
+    "windows.stdout": "0cedfb961e8a2c986e1a3cec39be43b640b7f636532068dfed57aeaeded6eade"
+  },
+  "limits": "Prerequisite probe checks PATH and default/environment-referenced config, not all custom disk paths. CI synthetic contracts are separate from live credentials."
+}

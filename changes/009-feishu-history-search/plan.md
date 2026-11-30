@@ -96,3 +96,6 @@
 - 新增独立Python进程的中断/恢复、running中止、真实stdio和Hub上传正负控制；POSIX可执行夹具直接核对生产argv/env。Windows原生CLI和真实授权仍须专门证据，不能用Python夹具替代。
 - 增加快速三平台Feishu契约CI；沿用全仓库CI/构建，不把Windows Server当Win11真实授权验证。候选版本号未发布，README/指南/Skill明确与已发布0.5.0区分。
 - 家庭ESXi Windows 11/Ubuntu可达，但探测未见官方CLI配置；不复制macOS凭据、不替用户发起登录。这部分按真实缺口交付，继续条件是各用户环境完成独立官方CLI授权。
+
+- 独立PR复审确认并修复官方sender.id/id_type显示、CLI更新丢失结构化错误、同档案接入/授权指引及长任务状态展示。五项测试断言不足通过独立包装补齐，保留原函数/原断言和19项有效意见；正式执行按稳定19项、增补5项分批复审。
+- 实测环境为macOS15.3.1/arm64；家庭Ubuntu为22.04.5而非规格24.04，因此不能用该VM替代E-L。Windows11未找到已授权CLI引用，两个环境的真实授权验证保留未完成。继续条件见evidence/platforms.json。
