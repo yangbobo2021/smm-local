@@ -17,6 +17,8 @@ TESTS = [
     'tests/test_document_formats_received_merges.py',
     'tests/test_document_formats_received_merge_pointers.py',
     'tests/test_document_formats_received_validation.py',
+    'tests/test_document_formats_processed_acceptance.py',
+    'tests/test_document_formats_transfer_recovery_controls.py',
 ]
 
 

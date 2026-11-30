@@ -39,16 +39,19 @@ class Snapshots:
                 CREATE INDEX IF NOT EXISTS document_captures_document ON document_captures(document_pk);
                 CREATE INDEX IF NOT EXISTS document_attempts_capture ON document_processing_attempts(capture_id);
             ''')
-            for event, row in (('DELETE', 'OLD'), ('INSERT', 'NEW')):
-                c.executescript(f'''CREATE TRIGGER IF NOT EXISTS document_snapshot_on_{event.lower()}
-                AFTER {event} ON documents BEGIN
-                    DELETE FROM document_processing_attempts WHERE capture_id IN
-                        (SELECT id FROM document_captures WHERE document_pk={row}.pk);
-                    DELETE FROM document_capture_authorizations WHERE capture_id IN
-                        (SELECT id FROM document_captures WHERE document_pk={row}.pk);
-                    DELETE FROM document_captures WHERE document_pk={row}.pk;
-                    DELETE FROM document_snapshot_state WHERE document_pk={row}.pk;
-                END;''')
+            # Blob transfer users can construct Snapshots before Documents.
+            # Documents installs these hooks after creating its own tables.
+            if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents'").fetchone():
+                for event, row in (('DELETE', 'OLD'), ('INSERT', 'NEW')):
+                    c.executescript(f'''CREATE TRIGGER IF NOT EXISTS document_snapshot_on_{event.lower()}
+                    AFTER {event} ON documents BEGIN
+                        DELETE FROM document_processing_attempts WHERE capture_id IN
+                            (SELECT id FROM document_captures WHERE document_pk={row}.pk);
+                        DELETE FROM document_capture_authorizations WHERE capture_id IN
+                            (SELECT id FROM document_captures WHERE document_pk={row}.pk);
+                        DELETE FROM document_captures WHERE document_pk={row}.pk;
+                        DELETE FROM document_snapshot_state WHERE document_pk={row}.pk;
+                    END;''')
         # Establish stable archive identity before any body-admission lock.
         # A database filename can later be reused by a different archive.
         from .references import material
