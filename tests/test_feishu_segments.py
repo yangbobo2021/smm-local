@@ -46,7 +46,7 @@ def test_large_day_pagination_keeps_all_messages_and_next_day_identity(tmp_path)
     assert body['total_messages']==153 and body['next_page_token'] is None
     previous=k.read(ref,page_token=body['previous_page_token'],limit=50)
     assert (previous['start'],previous['end'],previous['total_messages'])==(100,150,153)
-    assert [m['feishu']['message_id'] for m in previous['messages']]==['msg-'+str(i).zfill(3) for i in range(100,150)]
+    assert [(m['feishu']['message_id'],m['text']) for m in previous['messages']]==[('msg-'+str(i).zfill(3),'daykeyword 原文 '+str(i)) for i in range(100,150)]
 
 
 def test_history_append_edit_move_and_unmodified_references(tmp_path):
