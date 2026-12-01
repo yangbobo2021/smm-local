@@ -35,9 +35,9 @@ Word/Excel/PDF文件项目沿用0.5.0能力：负责创建和处理文件的一�
 4. 干净上下文按项目PR Review Prompt独立审查发行diff、用户入口和实际证据；合并发行准备PR，在固定tag执行 `index=pypi, package=both` Trusted Publishing。不新增TestPyPI轮次。
 5. 读回两个PyPI版本，下载核索引SHA、版本/RECORD及源码；创建GitHub正式版与两个Skill ZIP/摘要侧车，实际公开下载核字节和latest指向。仅发布，不改变本机日常SMM安装。
 
-当前为发行准备；本机/CI/独立意见及正式公开发布以随后实际记录为准，不提前将未执行动作记为完成。
+本文件记录发行准备与验证；实际固定标签、PyPI及公开附件验证以正式GitHub Release中的最终执行记录为准。
 
-本机预检已通过：两wheel与两个Skill ZIP逐成员/版本/依赖/RECORD核对（[构建清单](build-artifacts.json)）；两fresh环境独立安装、21条实际命令/UTF-8控制/stdio MCP及Local/Hub文本项目精确读回（[烟测摘要](smoke-result.json)）；安装器旧组件提示两项回归通过。后续三OS发布专用CI仍须完成，此处不预认。
+本机预检已通过：两wheel与两个Skill ZIP逐成员/版本/依赖/RECORD核对（[构建清单](build-artifacts.json)）；两fresh环境独立安装、21条实际命令/UTF-8控制/stdio MCP及Local/Hub文本项目精确读回（[烟测摘要](smoke-result.json)）；安装器旧组件提示两项回归通过。三OS实际结果见下节，不以本机预检替代其余平台。
 
 
 ### 托管Mac容量故障的局部补验
@@ -45,3 +45,15 @@ Word/Excel/PDF文件项目沿用0.5.0能力：负责创建和处理文件的一�
 首轮发行CI [46667042114](https://github.com/yangbobo2021/smm-local/actions/runs/46667042114) 构建、Windows及Ubuntu成功；Mac未分配runner，GitHub原始annotation为“The job was not acquired by Runner of type hosted even after multiple attempts”，并提示macOS arm64容量约束。runner_id=0，无测试执行或Mac业务失败，不把首轮run failure改绿。
 
 只补缺失Mac：为既有发布工作流增加白名单`verify_platform`选择，默认`all`保持原三OS，显式`macos-15-intel`只跑同macOS15的Intel环境；验证命令、包构建、发布权限/环境及检查脚本不变。[官方运行器标签](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)支持该普通Intel池。本机ARM64/macOS15.3.1的0.6.0包内容与21命令预检已通过；本次保留其范围，不伪称首轮ARM CI已运行。Windows/Ubuntu原成功证据按同产品/依赖/验证代码保留，不重新执行。最终平台结论由首轮两端和独立Mac补验组合，架构及每轮状态分别记录。
+
+
+## 三平台发行验证结果
+
+首轮[46667042114](https://github.com/yangbobo2021/smm-local/actions/runs/46667042114)，代码bf11146：构建、Windows2022与Ubuntu24.04成功；Mac ARM因托管容量未取得runner，原run为failure。仅缺失项的补验[46670877705](https://github.com/yangbobo2021/smm-local/actions/runs/46670877705)，代码41df13f：构建及macOS15 Intel成功。两次publish均按verify模式skipped，不使用发布身份。
+
+三OS各21条实际命令、UTF-8控制、CLI/真实stdio原文、Local/Hub文本项目检索与准确读取通过；两wheel和两个Skill完整成员/版本/metadata/依赖/RECORD均核对。七份原始artifact ZIP分别按GitHub API digest、CRC及成员SHA核验，[CI索引](ci-validation.json)记录各run、平台、架构和真实状态。本机ARM64/macOS15.3.1为另一次真实预检，不改称ARM CI通过。平台ZIP容器元数据可不同，成员与同一checkout一致；正式附件以后续公开下载的精确SHA认领。
+
+bf11146→41df13f仅新增已说明的verify runner选择和发行记录，产品/依赖/Skill/检查脚本均逐字相同，Windows/Ubuntu原结果继续有效。本轮不会为追加CI或审查记录再重复业务。最终独立意见及固定标签/公开发布以实际后续记录为准。
+
+
+最终干净上下文发行审查ready、0 findings，见[审查摘要](review-summary.json)。Reviewer独立核源码差异、用户入口/授权/升级、实际本机与三OS原件及7ZIP；允许合并发行准备、固定标签和可信发布，但未将未来公开下载预记通过。其后仅追加本记录及索引，产品/Skill/验证脚本/工作流/依赖与41df13f逐字相同，不重复业务。正式PyPI及公开附件验证记录发布在GitHub Release，不回写历史测试事实或移动已发布标签。

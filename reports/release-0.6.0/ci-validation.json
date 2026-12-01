@@ -1,0 +1,195 @@
+{
+  "runs": [
+    {
+      "run_id": 46667042114,
+      "head_sha": "bf11146f0f530ffc12f2b3f9c81e0974e0675c15",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46667042114",
+      "artifacts": [
+        {
+          "name": "release-validation-ubuntu-24.04",
+          "artifact_id": 15499095967,
+          "zip_sha256": "a21f029a70a04dea386b34127cb79cc9a5c3a01a89316b7421c53b703afa6db2",
+          "bytes": 6985,
+          "members": {
+            "artifact-inspection.json": "7e1e6a25b7d88c9be98fcf6c500f0b6cb28e89114f66d62599598d78d6057d98",
+            "release-smoke.json": "79155e961dacd1ba0b8d4674a135f89a38a7bab53a2b17c9809cf2a68968252d"
+          }
+        },
+        {
+          "name": "smm-hub",
+          "artifact_id": 15497871286,
+          "zip_sha256": "49de9a5df76ed3d986e58d8338027554909bb8b06c66f477c07a5cabbd17cc8d",
+          "bytes": 207001,
+          "members": {
+            "smm_hub-0.6.0-py3-none-any.whl": "a63b218ee27f512b81ff611e48408c1df2b9a58d77e7cec7df45adadd46cf4de"
+          }
+        },
+        {
+          "name": "smm-local",
+          "artifact_id": 15497417130,
+          "zip_sha256": "f7d94665eb062d9959555ba9d5a6ccaad28af6d109c866196681e94ccd031ce9",
+          "bytes": 268346,
+          "members": {
+            "smm_local-0.6.0-py3-none-any.whl": "bc2f79c074cdb3526ae81e74029b7d406c95aaa3bb46f76489dd3b6339f3b9a4"
+          }
+        },
+        {
+          "name": "release-validation-windows-2022",
+          "artifact_id": 15497361275,
+          "zip_sha256": "2a7aebb6e191c7f119949bb366f93f0e6f071eae6a0ed91784627691d78ab02d",
+          "bytes": 7054,
+          "members": {
+            "artifact-inspection.json": "9338fc3ebf399e17362383ea2324faf7f4811491931ea2462442683131978ec7",
+            "release-smoke.json": "9a8b4ce10dc337c02d6ddda4e5e4e5a3095b578f5ec142a109d9b5af6dd18fa4"
+          }
+        }
+      ]
+    },
+    {
+      "run_id": 46670877705,
+      "head_sha": "41df13f0cc220ebba2a4421eb0b98021ff19453b",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46670877705",
+      "artifacts": [
+        {
+          "name": "release-validation-macos-15-intel",
+          "artifact_id": 15501685029,
+          "zip_sha256": "815c4588d9ded6474c9d125eb1154f106f075549691fa48545de0f5cddc7c396",
+          "bytes": 7041,
+          "members": {
+            "artifact-inspection.json": "298cbc1878005e48ea3a4ada545cfcaae4b6d1cc4614758457e5bc94f81b239a",
+            "release-smoke.json": "defdd974ee6039e30e2a18a9a407e6bbf382c0de5880bb0d60e3779d8c1fba18"
+          }
+        },
+        {
+          "name": "smm-hub",
+          "artifact_id": 15499713687,
+          "zip_sha256": "365a3753eae16491d5a57bd37613d356258ccdfeceae0e533ea6319595825eaf",
+          "bytes": 207003,
+          "members": {
+            "smm_hub-0.6.0-py3-none-any.whl": "d4c6f4fa9238a3b99bf7545aefdcdf7b16d5eec830417e029e458b173bc401c2"
+          }
+        },
+        {
+          "name": "smm-local",
+          "artifact_id": 15499069557,
+          "zip_sha256": "c7e25a8040d234b14b700977b3805543d3caf04503670fcf3ce08f5a24c7d40b",
+          "bytes": 268345,
+          "members": {
+            "smm_local-0.6.0-py3-none-any.whl": "a5f9b8d43c5f2f8e99f6d6ca52861a1cbb614e194739f137f30fe19c72c52b00"
+          }
+        }
+      ]
+    }
+  ],
+  "platforms": {
+    "ubuntu-24.04": {
+      "run_id": 46667042114,
+      "status": "passed",
+      "commands": 21,
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.6.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.6.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      },
+      "inspection_sha256": "7e1e6a25b7d88c9be98fcf6c500f0b6cb28e89114f66d62599598d78d6057d98",
+      "smoke_sha256": "79155e961dacd1ba0b8d4674a135f89a38a7bab53a2b17c9809cf2a68968252d",
+      "wheel_sha256": {
+        "smm_local": "bc2f79c074cdb3526ae81e74029b7d406c95aaa3bb46f76489dd3b6339f3b9a4",
+        "smm_hub": "a63b218ee27f512b81ff611e48408c1df2b9a58d77e7cec7df45adadd46cf4de"
+      },
+      "skill_zip_sha256": {
+        "smm-search": "e3f677dc7708761abd0163edc48b12b0cbd32362857ff8ce173e3d4e26b0e2be",
+        "smm-source-adapter": "8957d8cf0eee82750de4304901ca5654aadc05670c625363c6f81bad094d7d0d"
+      }
+    },
+    "windows-2022": {
+      "run_id": 46667042114,
+      "status": "passed",
+      "commands": 21,
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.6.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.6.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      },
+      "inspection_sha256": "9338fc3ebf399e17362383ea2324faf7f4811491931ea2462442683131978ec7",
+      "smoke_sha256": "9a8b4ce10dc337c02d6ddda4e5e4e5a3095b578f5ec142a109d9b5af6dd18fa4",
+      "wheel_sha256": {
+        "smm_local": "bc2f79c074cdb3526ae81e74029b7d406c95aaa3bb46f76489dd3b6339f3b9a4",
+        "smm_hub": "a63b218ee27f512b81ff611e48408c1df2b9a58d77e7cec7df45adadd46cf4de"
+      },
+      "skill_zip_sha256": {
+        "smm-search": "a11b0647187cac2ee432122da46b011b4713b058d92675fef8a05258e3ea7032",
+        "smm-source-adapter": "7daa5efa6a1147ffe9e973af47f27632a345b5718166909c9a75e49367f5e24a"
+      }
+    },
+    "macos-15-intel": {
+      "run_id": 46670877705,
+      "status": "passed",
+      "commands": 21,
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.6.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.6.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      },
+      "inspection_sha256": "298cbc1878005e48ea3a4ada545cfcaae4b6d1cc4614758457e5bc94f81b239a",
+      "smoke_sha256": "defdd974ee6039e30e2a18a9a407e6bbf382c0de5880bb0d60e3779d8c1fba18",
+      "wheel_sha256": {
+        "smm_local": "a5f9b8d43c5f2f8e99f6d6ca52861a1cbb614e194739f137f30fe19c72c52b00",
+        "smm_hub": "d4c6f4fa9238a3b99bf7545aefdcdf7b16d5eec830417e029e458b173bc401c2"
+      },
+      "skill_zip_sha256": {
+        "smm-search": "e3f677dc7708761abd0163edc48b12b0cbd32362857ff8ce173e3d4e26b0e2be",
+        "smm-source-adapter": "8957d8cf0eee82750de4304901ca5654aadc05670c625363c6f81bad094d7d0d"
+      }
+    }
+  },
+  "scope": "Release package transfer, exact member/source identity and independent installation/CLI/stdio/text-project checks only; prior business evidence reused by unchanged implementation, not rerun.",
+  "skill_zip_note": "Platform ZIP container metadata can differ; every packaged member matches the same checkout. Official release attachments are checked by their own exact SHA.",
+  "mac_capacity_failure": "First run had zero acquired Mac ARM runner and no executed Mac steps. Its failure is preserved; only missing macOS15 verification was executed on the supported Intel pool. Local ARM64/macOS15.3.1 preflight remains separate."
+}
