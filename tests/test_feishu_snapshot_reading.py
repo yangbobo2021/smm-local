@@ -46,7 +46,8 @@ def test_dirty_daily_snapshot_is_visible_as_pending(tmp_path):
     with rig.db.connect() as con: fence=k.controls(con,k.source(con,source['id']))
     k.start('organize',source['id'],**fence);KnowledgeJobs(rig.db,rig.manager).run_pending(once=True)
     hit=k.search('oakrootunique',local=True)['results'][0]
-    assert k.read(hit['reference'])['snapshot_state']=='ready'
+    body=k.read(hit['reference']);assert body['snapshot_state']=='ready'
+    assert (body['start'],body['end'],body['total_messages'])==(0,6,6)
     rig.state['chat']['group-a'].append(message('new','group-a','latemessageunique',9000));rig.sync()
     assert k.read(hit['reference'])['snapshot_state']=='pending_update'
     assert k.search('oakrootunique',local=True)['results'][0]['snapshot_state']=='pending_update'

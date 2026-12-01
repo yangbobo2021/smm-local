@@ -409,14 +409,14 @@ npm install --prefix <独立CLI目录> @larksuite/cli@1.0.58
 原生可执行文件在该目录的`node_modules/@larksuite/cli/bin/lark-cli`；Windows为`node_modules\@larksuite\cli\bin\lark-cli.exe`。在终端用此绝对路径加`--version`核对；SMM的`--cli`填写这份原生文件，不填写npm命令或`.cmd`包装入口。应用配置、授权与下面命令均使用这份CLI。安装其他平台版本不等于已验证该系统的真实授权路径。
 
 1. 使用已部署的**官方飞书CLI 1.0.58**及其已授权的用户profile。该版本的安装方式见[官方CLI仓库](https://github.com/larksuite/cli)，运行所安装的原生`lark-cli --version`核对；不要用其他版本替代已验证版本。Windows引用其原生`lark-cli.exe`，不能填写cmd/bat包装脚本。用`lark-cli profile list`取得profile名称，`lark-cli --profile <名称> auth status --json`检查**用户**身份；不以机器人授权代替。需要的只读权限为`im:chat:read`、`im:message:readonly`、`im:message.group_msg:get_as_user`、`im:message.p2p_msg:get_as_user`及`offline_access`。缺权限/授权时按CLI管理员流程处理；不要把令牌或密码粘到SMM网页或Agent聊天。
-缺少授权时，先在终端设置所引用的配置目录：macOS/Linux使用`export LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`，Windows PowerShell使用`$env:LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`。在同一终端用官方原生CLI执行（不要求把令牌交给SMM）：
+首次授权或重新授权前，先在终端设置所引用的配置目录：macOS/Linux使用`export LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`，Windows PowerShell使用`$env:LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`。运行同profile的`auth status --json`，仅在本机保留`appId`、`identities.user.openId`和`identities.user.scope`。把原scope完整保留，与本次实际缺少、已由应用维护者启用的读取权限取并集；新账号确实没有原授权时，原集合才为空。下方占位符必须换成这个完整并集，不能直接用一组消息权限覆盖已有授权：
 
 ```text
-lark-cli --profile <名称> auth login --scope "im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access"
+lark-cli --profile <名称> auth login --scope "<原scope与本次缺少读取权限的完整并集>"
 lark-cli --profile <名称> auth status --json
 ```
 
-`im:chat:read`用于列目录，三个消息权限用于读取消息、群和人类单聊，`offline_access`供CLI正常刷新。应用需要由有权限的维护者配置这些只读权限并对当前用户可用；浏览器授权不能突破企业或会话的限制。原CLI尚未配置应用时按上述官方仓库的首次配置流程完成，再从`profile list`取得名称。Windows可把命令入口替换为原生exe绝对路径。
+授权后再次核对同一appId、openId及全部原scope仍在，未确认之前不要改动SMM接入配置。`im:chat:read`用于列目录，三个消息权限用于读取消息、群和人类单聊，`offline_access`供CLI正常刷新。应用需要由有权限的维护者配置这些只读权限并对当前用户可用；浏览器授权不能突破企业或会话的限制。原CLI尚未配置应用时按上述官方仓库的首次配置流程完成，再从`profile list`取得名称。Windows可把命令入口替换为原生exe绝对路径。
 
 2. 在运行SMM服务的同一系统账户下接入：
 
@@ -479,7 +479,7 @@ smm --db <档案> feishu status
 
 整理/更新返回的是任务ID，不是成功收据。用状态页或`status`查看独立的每日整理、资料更新任务，并核对逐份资料的ready、failed、unsupported及覆盖缺口；中止沿用`feishu stop <任务ID>`。CLI保存选择前会读取当前控制版本，遇到并发变化会拒绝，不自动重提旧选择；网页提交所展示的版本。
 
-文档/表格可能需要消息读取之外的只读权限。缺权限时消息功能仍可用，先核相同用户/profile的`auth status --json`及接口返回的缺少权限。Docx需文档只读能力，Sheets需表格只读能力，Bitable需Base本体、表、字段和记录的只读能力，知识库解析需Wiki只读能力。只补实际缺少的读取权限；发起授权时保留原scope集合并取并集，完成后核对同一应用/用户。不要仅用一组新最小权限覆盖共享CLI原有授权，也不切换机器人身份或新增写权限来绕过拒绝。凭据始终由原CLI保管。
+文档/表格可能需要消息读取之外的只读权限。缺权限时消息功能仍可用，先核相同用户/profile的`auth status --json`及接口返回的缺少权限。Docx需文档只读能力，Sheets需表格只读能力，Bitable需Base本体、表、字段和记录的只读能力，知识库解析需Wiki只读能力。只补实际缺少的读取权限；发起授权时保留原scope集合并取并集，完成后核对同一应用/用户。不要仅用一组新最小权限覆盖共享CLI原有授权，也不切换机器人身份或新增写权限来绕过拒绝。凭据始终由原CLI保管。具体scope以官方只读接口的拒绝信息为准：同profile可用`api GET /open-apis/docx/v1/documents/<Docx资源标识> --as user`、`sheets +workbook-info --url <表格链接> --as user --format json`、`api GET /open-apis/bitable/v1/apps/<Base资源标识>/tables --as user`核对；Base字段用`api GET /open-apis/bitable/v1/apps/<Base资源标识>/tables/<表ID>/fields --as user`，记录用`base +record-list --base-token <Base资源标识> --table-id <表ID> --limit 1 --as user --format json`。这些命令均以`lark-cli --profile <名称>`开头；表ID来自Base目录的table_id，资源标识来自对应链接的/docx/或/base/之后。把错误列出的缺失读取scope交应用维护者启用，再与原集合取并集；不依据能力名称猜授权，不用写权限绕过拒绝。知识库链接另需节点读取能力，也可请资料维护者提供解析后的实际文档/表格链接诊断。网页“接入、重新授权与资料权限说明”包含同样的本机操作路径。
 
 ### 搜索内容并核对原文
 

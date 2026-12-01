@@ -331,6 +331,7 @@ class Knowledge:
                 result = {"kind": "day", "date": row["date"], "source_id": row["source"], "version": row["version"],
                           'source_name':source['name'],'account_key':source['account'],
                           **payload, "messages": payload["messages"][offset:offset+limit], "total_messages": len(ids),
+                          "start": offset, "end": min(offset+limit,len(ids)),
                           'snapshot_state':self._snapshot_state(con,row['source'],payload)}
                 related={mid for m in result['messages'] for mid in (m['feishu'].get('root_id'),m['feishu'].get('parent_id')) if mid and mid not in ids}
                 result['related_messages']=[]
