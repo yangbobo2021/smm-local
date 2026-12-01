@@ -28,6 +28,33 @@ def _identity(hit):
 
 def _local(db, config, options, query):
     result = Documents(db).search(query, **options)
+    from .feishu_knowledge import Knowledge
+    knowledge = Knowledge(db)
+    project = knowledge.feishu.project()
+    exact = options.get('exact_project_ids')
+    if exact is None and options.get('scope') == 'project':
+        exact = db.effective_projects(options['project_id'])
+    if project and (exact is None or project['id'] in exact):
+        cloud = knowledge.search(query, scope='all', local=True, limit=50, resource_only=True)
+        for hit in cloud['results']:
+            hit.update(path='feishu://'+hit['type']+'/'+hit['id'], display_name=hit['title'],
+                       project_ids=[project['id']], format='feishu_'+hit['type'],
+                       text_length=len(hit['text']), start=0, end=len(hit['text']),
+                       start_line=1,end_line=hit['text'].count('\n')+1)
+            result['results'].append(hit)
+        if cloud['results']:
+            counters = [Counter(tokens(h['text'])) for h in result['results']]
+            average = max(1,sum(sum(c.values()) for c in counters)/len(counters))
+            for hit, counter in zip(result['results'],counters):
+                score = 0
+                for term in set(tokens(query)):
+                    tf = counter[term]
+                    if tf:
+                        df = sum(term in c for c in counters)
+                        score += math.log1p((len(counters)-df+.5)/(df+.5))*tf*2.2/(tf+1.2*(.25+.75*sum(counter.values())/average))
+                hit['rerank_score'] = score
+            result['results'].sort(key=lambda h:(-h['rerank_score'],str(h['id'])))
+            result['results'] = result['results'][:options['limit']]
     for hit in result["results"]:
         hit.update(
             origin=_origin(db, config, hit),
@@ -360,6 +387,30 @@ def read(db, reference, *, start=None, end=None, view='text',table_id=None,row_s
     if view!='text':options['view']=view
     payload = references.decode(db, reference)
     kind = payload.get("kind")
+    if kind == 'feishu_knowledge' and payload.get('type') == 'resource':
+        from .feishu_knowledge import Knowledge
+        knowledge = Knowledge(db)
+        if view == 'original-info':
+            value = knowledge.read(reference)
+            return {**value,'available':False,'reason':'飞书云资料保存的是可读快照，不存在上传文件的原件', 'original_available':False}
+        value = knowledge.read(reference,start=start,end=end,**options)
+        value.update(format='feishu_'+value['type'],display_name=value['title'],
+                     original_available=False,processing_status=value['status'],
+                     origin=_origin(db,federation.hub_config(db),value),origin_kind='local',device_name='本机',sha256=None)
+        value['tables'] = [{**t,'table_id':t['id'],'location':{'resource_id':value['id'],'type':value['type']}} for t in value.get('tables',[])]
+        if 'text' in value:
+            with db.connect() as con:
+                full = __import__('json').loads(con.execute('SELECT payload FROM feishu_resources WHERE id=?',(value['id'],)).fetchone()[0])['text']
+            value['start_line'] = full[:value['start']].count('\n')+1
+            value['end_line'] = full[:value['end']].count('\n')+1
+        if 'table' in value:
+            from .feishu_cloud import text_value
+            table = value['table']
+            value.update(table_id=table['id'],rows=table['rows'],columns=table['columns'],
+                         location={'resource_id':value['id'],'coordinate_kind':table['coordinate_kind']},
+                         cells=[{**c,'text':text_value(c['value']),'row_span':1,'column_span':1,
+                                 'location':{'resource_id':value['id'],'table_id':table['id'],**{k:c[k] for k in ('row','column','record_id','field_id') if k in c}}} for c in table['cells']])
+        return value
     if kind == "document":
         value = Documents(db).read(reference, start=start, end=end, **options)
         config = federation.hub_config(db)

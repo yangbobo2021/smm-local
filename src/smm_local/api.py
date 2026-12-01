@@ -24,6 +24,7 @@ from .managed_document_uploads import ManagedDocumentUploads
 from .document_sync import DocumentSync, schedule as schedule_documents, hub_projects, hub_sources, combined_listing
 from .document_search import search as search_documents,read as read_document,original as original_document
 from .feishu import Feishu
+from .feishu_knowledge_jobs import KnowledgeJobs
 from .feishu_cli import FeishuError
 
 
@@ -152,6 +153,34 @@ class SearchRequest(BaseModel):
     hub_project_id: StrictInt | None = None
 
 
+class FeishuKnowledgeControl(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    source_id: str | None = None
+    account_key: str
+    configuration_revision: StrictInt
+    source_generation: StrictInt | None = None
+    policy_revision: StrictInt | None = None
+
+
+class FeishuMaterialChoice(FeishuKnowledgeControl):
+    source_id: str
+    enabled: bool
+
+
+class FeishuKnowledgeSearch(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    query: str
+    scope: Literal['all', 'project'] = 'project'
+    project_id: StrictInt | None = None
+    local: bool = False
+    limit: StrictInt = 5
+
+
+class FeishuKnowledgeRead(DocumentRead):
+    page_token: str | None = None
+    limit: StrictInt = 20
+
+
 class MapRequest(BaseModel):
     path: str
     project_id: int
@@ -229,6 +258,8 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     library = ManagedDocuments(db)
     native_uploads = ManagedDocumentUploads(library)
     feishu = Feishu(db)
+    knowledge_jobs = KnowledgeJobs(db, feishu)
+    knowledge = knowledge_jobs.knowledge
     stop = threading.Event()
     run_lock = threading.Lock()
     active: SyncJob | None = None
@@ -308,6 +339,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     async def lifespan(app: FastAPI):
         stop.clear()
         feishu.start_worker()  # Only persisted, explicitly requested tasks; no new pull round.
+        knowledge_jobs.start_worker()
         processing_worker = threading.Thread(target=native_uploads.run_pending, name="smm-document-resume", daemon=True)
         processing_worker.start()
         worker = None
@@ -321,6 +353,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
             yield
         finally:
             feishu.close()
+            knowledge_jobs.close()
             with run_lock:
                 stop.set()
                 pending.clear()
@@ -413,7 +446,10 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     @app.get("/api/feishu/status")
     def feishu_status(request: Request):
         feishu_input(request)
-        return feishu.status()
+        result = feishu.status()
+        state = knowledge.materials()
+        result['knowledge'] = {k: state[k] for k in ('sources', 'tasks', 'update_mode')}
+        return result
 
     @app.post("/api/feishu/check")
     def feishu_check(request: Request):
@@ -445,7 +481,41 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     @app.post("/api/feishu/stop")
     def feishu_stop(body: FeishuStop, request: Request):
         feishu_input(request, control=True)
-        return feishu.stop(body.task_id)
+        return knowledge.stop(body.task_id)
+
+    @app.get('/api/feishu/materials')
+    def feishu_material_list(request: Request):
+        feishu_input(request)
+        return knowledge.materials()
+
+    @app.post('/api/feishu/materials')
+    def feishu_material_set(body: FeishuMaterialChoice, request: Request):
+        feishu_input(request, control=True)
+        return knowledge.set_policy(**body.model_dump())
+
+    @app.post('/api/feishu/organize')
+    def feishu_organize(body: FeishuKnowledgeControl, request: Request):
+        feishu_input(request, control=True)
+        result = knowledge.start('organize', **body.model_dump())
+        knowledge_jobs.start_worker()
+        return result
+
+    @app.post('/api/feishu/materials/refresh')
+    def feishu_material_refresh(body: FeishuKnowledgeControl, request: Request):
+        feishu_input(request, control=True)
+        result = knowledge.start('materials', **body.model_dump())
+        knowledge_jobs.start_worker()
+        return result
+
+    @app.post('/api/feishu/knowledge/search')
+    def feishu_knowledge_search(body: FeishuKnowledgeSearch, request: Request):
+        feishu_input(request)
+        return knowledge.search(**body.model_dump())
+
+    @app.post('/api/feishu/knowledge/read')
+    def feishu_knowledge_read(body: FeishuKnowledgeRead, request: Request):
+        feishu_input(request)
+        return knowledge.read(**body.model_dump())
 
     @app.post("/api/feishu/context")
     def feishu_context(body: FeishuContext, request: Request):

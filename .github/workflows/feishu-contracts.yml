@@ -1,9 +1,9 @@
 name: Feishu read-only contracts
 on:
   push:
-    paths: ['src/**', 'tests/**', 'pyproject.toml', 'uv.lock', '.github/workflows/feishu-contracts.yml']
+    paths: ['src/**', 'tests/**', 'pyproject.toml', 'uv.lock', 'scripts/acceptance/feishu*', '.github/workflows/feishu-contracts.yml']
   pull_request:
-    paths: ['src/**', 'tests/**', 'pyproject.toml', 'uv.lock', '.github/workflows/feishu-contracts.yml']
+    paths: ['src/**', 'tests/**', 'pyproject.toml', 'uv.lock', 'scripts/acceptance/feishu*', '.github/workflows/feishu-contracts.yml']
 permissions:
   contents: read
 env:
@@ -15,7 +15,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2022]
+        include:
+          - {os: ubuntu-24.04, python: '3.14'}
+          - {os: macos-15, python: '3.14'}
+          - {os: windows-2022, python: '3.14'}
+          - {os: ubuntu-24.04, python: '3.11'}
     runs-on: ${{ matrix.os }}
     steps:
       - run: git config --global core.autocrlf false
@@ -23,12 +27,21 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.13.8'
-          python-version: '3.14'
+          python-version: ${{ matrix.python }}
       - run: uv sync --extra test
       - name: Controlled upstream, actual stdio and process cleanup (not live OAuth)
-        run: uv run --no-sync python -m pytest -q tests/test_feishu_entry.py tests/test_feishu_capture.py tests/test_feishu_interfaces.py tests/test_feishu_protocols.py tests/test_feishu_processes.py tests/test_feishu_review_guards.py tests/test_vibeinsight_test_process.py tests/test_feishu_failures.py tests/test_feishu_doctor.py --junitxml=feishu-results.xml
+        run: uv run --no-sync python -m pytest -q tests/test_feishu_entry.py tests/test_feishu_capture.py tests/test_feishu_interfaces.py tests/test_feishu_protocols.py tests/test_feishu_processes.py tests/test_feishu_review_guards.py tests/test_vibeinsight_test_process.py tests/test_feishu_failures.py tests/test_feishu_doctor.py tests/test_feishu_segments.py tests/test_feishu_knowledge_interfaces.py tests/test_feishu_cloud_documents.py tests/test_feishu_cloud_retention.py tests/test_feishu_docx_structure.py tests/test_feishu_knowledge_protocols.py --junitxml=feishu-results.xml
+      - name: Build independent candidate wheels
+        run: uv run --no-sync python scripts/build_packages.py
+      - name: Installed native CLI, API and stdio knowledge paths
+        run: uv run --no-sync python scripts/acceptance/feishu_knowledge_installed.py --wheels dist/packages --output "${{ runner.temp }}/smm-010-installed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: feishu-contracts-${{ matrix.os }}
-          path: feishu-results.xml
+          name: feishu-contracts-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            feishu-results.xml
+            ${{ runner.temp }}/smm-010-installed/*.json
+            ${{ runner.temp }}/smm-010-installed/*.stdout
+            ${{ runner.temp }}/smm-010-installed/*.stderr
+            ${{ runner.temp }}/smm-010-installed/**/calls.jsonl

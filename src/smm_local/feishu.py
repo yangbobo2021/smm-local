@@ -116,6 +116,8 @@ class Feishu:
         self._thread_lock = threading.Lock()
         with db.connect() as con:
             con.executescript(SCHEMA)
+            from .feishu_knowledge_store import initialize
+            initialize(con)
 
     def config(self, con=None):
         if con is None:
@@ -253,6 +255,8 @@ class Feishu:
             if not row:
                 raise FeishuError("input", "未知飞书来源，请从status取得来源ID")
             con.execute("UPDATE feishu_sources SET active=0,visible=0,generation=generation+1,revision=revision+1,status='removed',error=NULL WHERE id=?", (source_id,))
+            from .feishu_materials import withdraw_unlinked
+            withdraw_unlinked(con)
             con.execute("DELETE FROM conversation_fts WHERE rowid=?", (row["conversation_id"],))
         return {"source_id": source_id, "status": "removed", "archive_retained": True, "project": self.project()}
 
@@ -381,7 +385,17 @@ class Feishu:
         if thread and thread_id != thread:
             raise FeishuError("protocol", "话题页返回了其他话题的消息")
         state = "recalled" if deleted else "current_at_capture"
+        from .feishu_materials import targets, sync_message
         version = digest([mid, body, created, sender, root, parent, thread_id, kind])
+        links = targets(raw)
+        if old:
+            old_base = digest([mid, old["text"], old["created_ms"], json.loads(old["sender"]), old["root_id"], old["parent_id"], old["thread_id"], old["msg_type"]])
+            if version == old_base and links == targets(json.loads(old["raw"])):
+                version = old["version"]  # Keep pre-010 citations valid on unchanged replay.
+            elif links:
+                version = digest([version, links])
+        elif links:
+            version = digest([version, links])
         timestamp = _timestamp(created)
         if old:
             row_id = old["id"]
@@ -400,6 +414,9 @@ class Feishu:
                state, version, _json(raw), task["id"], task["id"], utcnow()))
         if not old or old["version"] != version or old["source_state"] != state:
             con.execute("UPDATE feishu_sources SET revision=revision+1 WHERE id=?", (source["id"],))
+            from .feishu_knowledge_store import mark_dirty
+            mark_dirty(con, source["id"])
+        sync_message(con, source, raw)
         if thread_id:
             con.execute("INSERT OR IGNORE INTO feishu_threads(source,thread_id,round_id) VALUES(?,?,?)", (source["id"], thread_id, task["id"]))
         con.execute("UPDATE conversations SET started_at=CASE WHEN started_at IS NULL OR started_at>? THEN ? ELSE started_at END,updated_at=CASE WHEN updated_at IS NULL OR updated_at<? THEN ? ELSE updated_at END WHERE id=?", (timestamp, timestamp, _timestamp(max(created, updated)), _timestamp(max(created, updated)), source["conversation_id"]))

@@ -65,7 +65,7 @@ def create_mcp(archive: Archive | None = None) -> FastMCP:
 
     @server.tool(annotations=readonly)
     def list_feishu_sources() -> str:
-        """Read cached Feishu account/project/source/task state. No network or authorization. Set up with smm feishu configure, select chats, then explicitly sync. All Feishu sources share one local project; documents arrive in a later feature."""
+        """Read cached Feishu account/project/source/task state. No network or authorization. Set up with smm feishu configure, select chats, then explicitly sync; organize days and allow/refresh associated materials in Web/CLI. One local Feishu project."""
         from .feishu import Feishu
         return json.dumps(Feishu(db).status(), ensure_ascii=False)
 
@@ -74,6 +74,29 @@ def create_mcp(archive: Archive | None = None) -> FastMCP:
         """Expand saved Feishu context using a single matched message reference. Default 20, range 1–50. Use returned previous/next tokens with the same limit. Roots/parents are separate related messages; missing coverage is explicit. Never fetches Feishu or attachments."""
         from .feishu import Feishu
         return json.dumps(Feishu(db).context(reference, page_token, limit), ensure_ascii=False)
+
+    @server.tool(annotations=readonly)
+    def search_feishu_knowledge(query: str, scope: str = 'project', project_id: StrictInt | None = None,
+                               local: bool = False, limit: StrictInt = 5) -> str:
+        """Search saved Beijing-calendar days, Feishu Docx, Sheets and Bitable together. Default Feishu project; other roots use direct project links. Never fetches/organizes upstream content. Use each result's reference for exact reading."""
+        from .feishu_knowledge import Knowledge
+        return json.dumps(Knowledge(db).search(query,scope,project_id,local,limit),ensure_ascii=False)
+
+    @server.tool(annotations=readonly)
+    def read_feishu_knowledge(reference: str, page_token: str | None = None, limit: StrictInt = 20,
+                             start: StrictInt | None = None, end: StrictInt | None = None, view: str = 'text',
+                             table_id: str | None = None, row_start: StrictInt | None = None,
+                             row_end: StrictInt | None = None, column_start: StrictInt | None = None,
+                             column_end: StrictInt | None = None) -> str:
+        """Read exact saved day/message, cloud document or table from its signed reference. Days paginate 1–50 messages; text uses character windows, table rows/columns are 1-based end-exclusive. Bitable returns stable record/field IDs. No upstream calls or original-file export."""
+        from .feishu_knowledge import Knowledge
+        return json.dumps(Knowledge(db).read(reference,page_token,limit,start,end,view,table_id,row_start,row_end,column_start,column_end),ensure_ascii=False)
+
+    @server.tool(annotations=readonly)
+    def list_feishu_materials(source_id: str | None = None) -> str:
+        """List saved associated cloud materials including unread/failed/partial states and source controls. No discovery, authorization, refresh or content processing. Enable and refresh explicitly using Web/CLI."""
+        from .feishu_knowledge import Knowledge
+        return json.dumps(Knowledge(db).materials(source_id),ensure_ascii=False)
 
     @server.tool(annotations=readonly)
     def resolve_project(cwd: str) -> str:

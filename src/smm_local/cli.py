@@ -208,6 +208,23 @@ def main() -> None:
     fc.add_argument("--limit", type=int, default=20, help="1至50，默认20，续页保持一致")
     fa.add_parser("stop", help="主动中止任务，重启后不自动恢复").add_argument("task_id")
     fa.add_parser("remove", help="来源移出检索/读取；归档保留，不改飞书").add_argument("source_id")
+    fa.add_parser('organize', help='明确按北京时间整理缓存，每会话每天一段；返回任务ID').add_argument('--source-id')
+    fm = fa.add_parser('materials', help='会话统一选择Docx、普通表格和多维表格；不发送外部处理服务')
+    fma = fm.add_subparsers(dest='materials_action', required=True)
+    fms = fma.add_parser('set', help='保存读取选择，不立即拉取；关闭后已有有效快照仍可查')
+    fms.add_argument('source_id'); fms.add_argument('--enabled', choices=['yes','no'], required=True)
+    fma.add_parser('list', help='查看资料身份、状态及控制版本，不调用飞书').add_argument('--source-id')
+    fma.add_parser('refresh', help='明确只读更新已允许会话的关联资料，返回任务ID').add_argument('--source-id')
+    fks = fa.add_parser('search', help='共同检索已保存的每日片段和关联资料')
+    fks.add_argument('query'); fks.add_argument('--scope', choices=['all','project'], default='project')
+    fks.add_argument('--project-id', type=int); fks.add_argument('--local', action='store_true')
+    fks.add_argument('--limit', type=int, default=5)
+    fkr = fa.add_parser('read', help='沿搜索reference读本地原文/表格，不拉取资料')
+    fkr.add_argument('--reference', required=True); fkr.add_argument('--page-token')
+    fkr.add_argument('--limit', type=int, default=20)
+    fkr.add_argument('--view', choices=['text','table'], default='text'); fkr.add_argument('--table-id')
+    for option in ['start','end','row-start','row-end','column-start','column-end']:
+        fkr.add_argument('--'+option, type=int)
     args, unknown = parser.parse_known_args()
     if unknown:
         if args.command == "feishu":
@@ -226,11 +243,43 @@ def main() -> None:
         if args.command == "feishu":
             from .feishu import Feishu
             manager = Feishu(db)
+            from .feishu_knowledge import Knowledge
+            knowledge = Knowledge(db, manager)
             action = args.feishu_action
             if action == "configure":
                 result = manager.configure(args.cli, args.config_dir, args.profile)
             elif action == "status":
                 result = manager.status(args.check)
+                state = knowledge.materials()
+                result['knowledge'] = {k: state[k] for k in ('sources','tasks','update_mode')}
+            elif action == 'search':
+                result = knowledge.search(args.query, scope=args.scope, project_id=args.project_id, local=args.local, limit=args.limit)
+            elif action == 'read':
+                result = knowledge.read(**{k: getattr(args,k) for k in ('reference','page_token','limit','start','end','view','table_id','row_start','row_end','column_start','column_end')})
+            elif action == 'materials' and args.materials_action == 'list':
+                result = knowledge.materials(args.source_id)
+            elif action == 'organize' or action == 'materials':
+                from .service import _request as local_request
+                from urllib.error import HTTPError
+                from .feishu_cli import FeishuError
+                if args.source_id:
+                    with db.connect() as con:
+                        controls = knowledge.controls(con, knowledge.source(con,args.source_id))
+                else:
+                    cfg = manager.config() or {}
+                    controls = {'account_key':cfg.get('account_key'), 'configuration_revision':cfg.get('revision')}
+                body = {'source_id':args.source_id, **controls}
+                route = '/api/feishu/organize' if action == 'organize' else '/api/feishu/materials/refresh'
+                if action == 'materials' and args.materials_action == 'set':
+                    route = '/api/feishu/materials'; body['enabled'] = args.enabled == 'yes'
+                try:
+                    result = local_request(ensure_service(db,sync_on_start=False),route,method='POST',data=body,timeout=10)
+                except HTTPError as exc:
+                    try:
+                        error = json.load(exc)['error']
+                        raise FeishuError(error['code'],error['message']) from None
+                    except (KeyError,TypeError,json.JSONDecodeError):
+                        raise FeishuError('operation','本机资料服务拒绝操作；请刷新状态并检查控制版本') from None
             elif action == "chats":
                 result = manager.chats(args.page_token, args.limit)
             elif action == "add":
@@ -252,7 +301,7 @@ def main() -> None:
                         raise FeishuError("operation", "本机飞书服务拒绝更新，请查看同档案feishu status") from None
                     raise FeishuError(error["code"], error["message"]) from None
             elif action == "stop":
-                result = manager.stop(args.task_id)
+                result = knowledge.stop(args.task_id)
             else:
                 result = manager.remove(args.source_id)
         elif args.command == "maintenance":

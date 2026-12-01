@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "smm-feishu-controlled-cli"
+version = "0.0.1"
+requires-python = ">=3.11"
+[project.scripts]
+lark-cli-fixture = "smm_feishu_fixture:main"
+[tool.setuptools]
+py-modules = ["smm_feishu_fixture", "feishu_fixture", "feishu_knowledge_fixture"]
