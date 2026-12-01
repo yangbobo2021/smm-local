@@ -31,6 +31,12 @@ def test_real_hub_excludes_days_materials_and_derivatives(tmp_path):
     k.start('organize',source['id'],**controls());KnowledgeJobs(local,rig.manager).run_pending(once=True)
     k.set_policy(source['id'],True,**controls());k.start('materials',source['id'],**controls());KnowledgeJobs(local,rig.manager).run_pending(once=True)
     assert all(t['status']=='complete' for t in k.materials()['tasks'])
+    for query,kind,text in [('docxcellunique','docx','表内原文 docxcellunique'),
+                            ('sheetendunique','sheets','末页末列 sheetendunique\n第二行'),
+                            ('bitableendunique','bitable','多维表末页 bitableendunique')]:
+        hit=k.search(query,local=True)['results'];assert len(hit)==1 and hit[0]['type']==kind
+        assert k.read(hit[0]['reference'])['text'].startswith(text)
+    rig.forbid=True
     histories=tmp_path/'history';histories.mkdir();empty=tmp_path/'empty';empty.mkdir()
     local.set_settings(codex_root=str(histories),claude_root=str(empty),sync_paused=False)
     ordinary=add_local(SimpleNamespace(local=local,histories=histories),'ordinary-010','Ordinary','ordinary_upload_positive_010')
@@ -59,6 +65,10 @@ def test_real_hub_excludes_days_materials_and_derivatives(tmp_path):
         federation.configure_hub(local,f'http://127.0.0.1:{port}','synthetic-010',str(token_file))
         federation.choose_upload(local,'all',[]);federation.push_pending(local)
         transfer=DocumentSync(local)
+        cache_source=docs.add(str(local.db_path.parent),project_ids=[rig.manager.project()['id']])
+        docs.refresh(cache_source['id'])
+        with local.connect() as con:
+            assert [r[0] for r in con.execute('SELECT text FROM documents WHERE text IS NOT NULL')]==['ordinary_document_positive_010']
         for project in transfer.status()['projects']:
             transfer.choose(project['project_key'],True,project['hub_id'],project['generation'])
         transfer.sync()
@@ -79,15 +89,23 @@ def test_real_hub_excludes_days_materials_and_derivatives(tmp_path):
         assert k.search('docxcellunique',project_id=ordinary['project_id'],local=True)['results'][0]['type']=='docx'
         # Freeze actual stored outputs and independent source anchors, not only
         # the values a hypothetical uploader is expected to enumerate.
-        forbidden={'docxcellunique','sheetendunique','bitableendunique','documentOne','spreadsheetOne','baseOne',
+        forbidden={'oakrootunique','mapleoldunique','回复雪松','docxcellunique','sheetendunique','bitableendunique','documentOne','spreadsheetOne','baseOne',
                    'fixture-user','fixture-app','group-a','cloud-links','root-a','reply-a1'}
         with local.connect() as con:
             forbidden.update(str(r[0]) for r in con.execute('SELECT id FROM feishu_days'))
+            forbidden.update(r[0] for r in con.execute("SELECT text FROM messages WHERE conversation_id IN (SELECT conversation_id FROM feishu_sources)") if r[0])
+            for row in con.execute('SELECT payload FROM feishu_days'):
+                forbidden.add(row[0])
             forbidden.update(str(r[0]) for r in con.execute('SELECT id FROM feishu_resources'))
             forbidden.update(str(r[0]) for r in con.execute('SELECT id FROM feishu_sources'))
             for row in con.execute('SELECT payload FROM feishu_resources WHERE payload IS NOT NULL'):
                 body=json.loads(row[0]);forbidden.update([body['title'],body['text']])
-        forbidden.update(h['reference'] for h in k.search('docxcellunique',local=True)['results'])
+        for query in ('docxcellunique','sheetendunique','bitableendunique','oakrootunique','mapleoldunique'):
+            for hit in k.search(query,local=True)['results']:
+                forbidden.add(hit['reference'])
+                forbidden.update(msg['reference'] for msg in hit.get('matched_messages',[]))
+                body=k.read(hit['reference'])
+                forbidden.update(msg['reference'] for msg in body.get('messages',[]))
         def inspect(text):
             for value in forbidden:
                 assert value not in text,('private knowledge leaked',value[:40])

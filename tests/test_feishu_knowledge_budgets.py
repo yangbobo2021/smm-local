@@ -103,3 +103,39 @@ def test_thousand_independent_resources_and_cumulative_pages(cloud):
     assert len(failed)==1 and json.loads(failed[0]['error'])['code']=='budget'
     with cloud.db.connect() as con:
         assert con.execute('SELECT count(*) FROM feishu_capture_attempted WHERE task=?',(task['id'],)).fetchone()[0]==1000
+
+
+def test_bitable_cumulative_field_value_boundary(cloud):
+    # Isolate the counter's cumulative boundary with the full normal record
+    # parser; prior records may have consumed all but this page's allowance.
+    count=sum(len(v)*len(cloud.cloud['fields']) for v in cloud.cloud['records'].values())
+    capture=Capture(cloud.manager._client());capture.values=1_000_000-count
+    result=capture.bitable('baseOne')
+    assert capture.values==1_000_000
+    assert sum(len(t['cells']) for t in result['tables'])==count
+    capture=Capture(cloud.manager._client());capture.values=1_000_001-count
+    with pytest.raises(FeishuError) as error:capture.bitable('baseOne')
+    assert error.value.code=='budget' and capture.values>1_000_000
+
+
+def test_normalized_round_persisted_counter_boundary(cloud,monkeypatch):
+    from smm_local.feishu_knowledge_jobs import KnowledgeJobs
+    monkeypatch.setattr('smm_local.feishu_cloud.utcnow',lambda:'2024-01-01T00:00:00+00:00')
+    cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    with cloud.db.connect() as con:
+        total=sum(len(r[0].encode()) for r in con.execute('SELECT payload FROM feishu_resources WHERE payload IS NOT NULL'))
+    def attempt(initial):
+        task=cloud.k.start('materials',cloud.source['id'],**controls(cloud))
+        with cloud.db.connect() as con:
+            con.execute('INSERT INTO feishu_capture_budget(task,result_bytes) VALUES(?,?)',(task['id'],initial))
+        KnowledgeJobs(cloud.db,cloud.manager).run_pending(once=True)
+        with cloud.db.connect() as con:
+            state=con.execute('SELECT status FROM feishu_knowledge_tasks WHERE id=?',(task['id'],)).fetchone()[0]
+            used=con.execute('SELECT result_bytes FROM feishu_capture_budget WHERE task=?',(task['id'],)).fetchone()[0]
+        return state,used
+    assert attempt(ROUND_BYTES-total)==('complete',ROUND_BYTES)
+    state,used=attempt(ROUND_BYTES-total+1)
+    assert state=='failed' and used<=ROUND_BYTES
+    assert any(r['status']=='failed' and json.loads(r['error'])['code']=='budget' for r in cloud.k.materials()['resources'])
+    for query in ('docxcellunique','sheetendunique','bitableendunique'):
+        assert cloud.k.read(cloud.k.search(query,local=True)['results'][0]['reference'])['text']

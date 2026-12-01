@@ -28,21 +28,14 @@ def verify(*,root,profile,db,cli,py,source,wait):
             row=dict(con.execute('SELECT * FROM feishu_knowledge_tasks WHERE id=?',(task_id,)).fetchone())
         row['progress']=json.loads(row['progress']);return row
 
+    from feishu_knowledge_processes import owned_service, service_command, calibrate
+    calibrate(db)
     def service():
-        matches={}
-        for process in psutil.process_iter():
-            try:
-                argv=process.cmdline()
-                if argv[1:3]==['-m','smm_local.cli'] and '--db' in argv and argv[argv.index('--db')+1]==str(db) and 'serve' in argv:
-                    matches[process.pid]=process_identity(process)
-            except (psutil.NoSuchProcess,psutil.ZombieProcess,psutil.AccessDenied):continue
-        roots=[p for pid,p in matches.items() if psutil.Process(pid).ppid() not in matches]
-        assert len(roots)==1
-        return roots[0]
+        return owned_service(db)
 
     def crash():
         original=service();members=process_tree(original)
-        servers=[p for p in members if p['argv'][1:3]==['-m','smm_local.cli'] and 'serve' in p['argv']]
+        servers=[p for p in members if service_command(p['argv'],db)]
         for p in servers:
             current=matching_process(p)
             if current is not None:current.kill()

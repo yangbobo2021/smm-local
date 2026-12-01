@@ -101,3 +101,12 @@ def test_default_text_pages_previous_last_empty_and_wrong_token(cloud):
     other=cloud.k.search('sheetendunique',local=True)['results'][0]['reference']
     for wrong,options in [(other,{}),(ref,{'limit':21})]:
         with pytest.raises(ValueError):cloud.k.read(wrong,page_token=first['next_page_token'],**options)
+
+    # Keep the payload parseable and corrupt only its signature.
+    for token,options in [(ref,{}),(ref,{'page_token':first['next_page_token']})]:
+        original=options.get('page_token',token)
+        wrong=original[:-1]+('A' if original[-1]!='A' else 'B')
+        if options:
+            with pytest.raises(ValueError):cloud.k.read(token,page_token=wrong)
+        else:
+            with pytest.raises(ValueError):cloud.k.read(wrong)

@@ -69,22 +69,10 @@ def verify(*, repo, root, profile, db, cli, py, refs, expected, wait):
         temporary.write_text(json.dumps(value), encoding='utf-8')
         temporary.replace(target)
 
+    from feishu_knowledge_processes import owned_service, service_command, calibrate
+    calibrate(db)
     def service():
-        matches = {}
-        for process in psutil.process_iter():
-            try:
-                argv = process.cmdline()
-                if (argv[1:3] == ['-m', 'smm_local.cli'] and '--db' in argv
-                        and argv[argv.index('--db') + 1] == str(db) and 'serve' in argv):
-                    matches[process.pid] = process_identity(process)
-            except (psutil.NoSuchProcess, psutil.ZombieProcess, psutil.AccessDenied):
-                continue
-        # Windows may retain a venv redirector and its Python child. Both must
-        # be members of the same uniquely identified, exact-archive task tree.
-        roots = [stamp for pid, stamp in matches.items()
-                 if psutil.Process(pid).ppid() not in matches]
-        assert len(roots) == 1, 'service root must be unique for our isolated archive'
-        return roots[0]
+        return owned_service(db)
 
     def ensure(label):
         return py(label, 'import sys,json;from smm_local.core import Archive;from smm_local.service import ensure_service;print(json.dumps(ensure_service(Archive(sys.argv[1]),sync_on_start=False)))', str(db))
@@ -118,9 +106,7 @@ print(json.dumps({"task":t,"raw_pages":n,"budget":b}))'''
     # its CLI simultaneously can legitimately finish as an upstream failure
     # before lifespan teardown. Kill only the enrolled service images first,
     # observe them gone, then reap their enrolled fixture descendants.
-    services = [p for p in owned if p['argv'][1:3] == ['-m', 'smm_local.cli']
-                and '--db' in p['argv'] and p['argv'][p['argv'].index('--db') + 1] == str(db)
-                and 'serve' in p['argv']]
+    services = [p for p in owned if service_command(p['argv'], db)]
     assert services
     for stamp in services:
         current = matching_process(stamp)
