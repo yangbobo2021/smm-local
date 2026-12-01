@@ -13,7 +13,7 @@
 | 007 | [Hub 文档检索与同步](../007-hub-document-search/intent.md) | 承接 006；按项目同步、两端网页资料库及创建端管理 | [SPEC](../007-hub-document-search/spec.md) / [PLAN](../007-hub-document-search/plan.md)及实现PR已合并；维护者接受验收缺口后合入，未标完整通过 | [#37](https://github.com/yangbobo2021/smm-local/pull/37) / [#38](https://github.com/yangbobo2021/smm-local/pull/38) / [#39](https://github.com/yangbobo2021/smm-local/pull/39)；[当前证据](../007-hub-document-search/evidence/README.md) |
 | 008 | [常用文档格式支持](../008-document-format-support/intent.md) | 扩展006/007；首版docx/xlsx/PDF文字表格，图片留后续 | 意图及[SPEC](../008-document-format-support/spec.md)已合并；[PLAN](../008-document-format-support/plan.md)已确认，合并后进入实现与验证 | [意图PR #40](https://github.com/yangbobo2021/smm-local/pull/40)；[SPEC PR #41](https://github.com/yangbobo2021/smm-local/pull/41)；本阶段PLAN提交 |
 | 009 | [本机飞书聊天历史检索](../009-feishu-history-search/intent.md) | 飞书内容统一项目；本机检索消息/回复并读原文，文档处理由010承接 | 意图及[SPEC](../009-feishu-history-search/spec.md)已确认；[PLAN](../009-feishu-history-search/plan.md)PR #49已合并；[实现PR #50](https://github.com/yangbobo2021/smm-local/pull/50)草稿，完整验收仍未通过 | [调研报告](../009-feishu-history-search/research.md)；[调研归档PR #45](https://github.com/yangbobo2021/smm-local/pull/45) |
-| 010 | [飞书长对话与关联内容理解](../010-feishu-context-understanding/intent.md) | 承接009聊天记录及008首版文件处理；图片理解需后续明确 | 意图草稿 | 尚无 |
+| 010 | [飞书每日讨论与关联文档检索](../010-feishu-context-understanding/intent.md) | 承接009；按北京时间每天一段，关联Docx、普通表格及多维表格，会话统一选择且无外部处理 | [意图](../010-feishu-context-understanding/intent.md)、[SPEC](../010-feishu-context-understanding/spec.md)及[PLAN](../010-feishu-context-understanding/plan.md)已按2026-12-01决定修订并获准提交合并，尚未实现 | [意图PR #51](https://github.com/yangbobo2021/smm-local/pull/51)、[SPEC草稿PR #52](https://github.com/yangbobo2021/smm-local/pull/52)已合并；本轮为后续修订 |
 
 以上是能力的交付关系，不预先约定代码结构，也不表示任一前置能力已经存在。推荐先推进 005、006，再推进 007；008 和 009 可按前置条件准备，010 在相关基础能力上推进。具体实施顺序由后续计划确认。
 
@@ -38,7 +38,7 @@
 | 文档创建端负责解析处理、本机同步原件及结果、Hub仅直接建索引，已明确 | [008已确认责任](../008-document-format-support/intent.md#已确认的处理责任2026-11-24) |
 | 008首版docx/xlsx/PDF文字表格、本地PDF OCR、暂不支持图片或外部服务，已明确 | [008首版范围](../008-document-format-support/intent.md#范围与约束) |
 | 飞书聊天检索、统一项目归属、更新与原文读取边界，已在规格确认 | [009 SPEC](../009-feishu-history-search/spec.md) |
-| 长对话处理程度、关联材料读取范围、飞书云文档与图片的理解层次 | [010](../010-feishu-context-understanding/intent.md#待确认问题) |
+| 010按天拆分、文档/普通表格/多维表格、会话统一选择、无外部处理及历史/验收原则已确认；图片留后续 | [010](../010-feishu-context-understanding/intent.md#范围与约束) |
 
 005 后续仍需核实现有 Agent 实际记录怎样表示全局会话；额外 Agent 的上传扩展须另行明确。此类来源调查不能被写作已经验证，当前确认也不代表功能已实现。
 
