@@ -1,0 +1,84 @@
+{
+  "AT": "AT-009-feishu",
+  "definitions": "000004",
+  "product_commit": "a688be82262bcc0a593a0cd34a25377461360d94",
+  "wheel_sha256": "6be209b34ef57da0e098c8a6d15cbecf70d5be8dc1adc5d4246764d27fde9a90",
+  "platform": "macOS 15.3.1 arm64 ordinary login user",
+  "samples": {
+    "selected_group": {
+      "messages": 11968,
+      "threads": 597,
+      "oracle_pages": 737
+    },
+    "selected_human_dm": {
+      "messages": 3460,
+      "threads": 5,
+      "oracle_pages": 74
+    }
+  },
+  "independent_full_body_and_identity_comparison": true,
+  "same_project": true,
+  "actual_entries": [
+    "CLI",
+    "Chrome Web",
+    "MCP stdio"
+  ],
+  "restart": {
+    "same_task": true,
+    "unfinished_threads": 5,
+    "additional_messages_after_restart": 52,
+    "actual_native_read_resumed": true,
+    "three_kinds_old_references_checked_in_each_entry": true
+  },
+  "stop": {
+    "elapsed_seconds": 1.8655191250145435,
+    "not_resurrected": true,
+    "no_new_round": true
+  },
+  "cleanup": {
+    "service_absent": true,
+    "label_absent": true,
+    "plist_absent": true,
+    "descriptor_absent": true,
+    "note": "first cleanup assertion ran before launchd removal settled; read-only reconciliation, no business rerun"
+  },
+  "cases": {
+    "TC-009-LIVE-AUTH": {
+      "status": "passed",
+      "review_registered": true,
+      "manual_result_sha256": "38b78969835be0e05a9f3d336fbee08a9ae9cb93bff0fcb130e433c6d4756458",
+      "independent_opinion_sha256": "d737764a207112fd9e0bfb1ba3c30ddd3530a948dc5797f1f2fe579f91780707"
+    },
+    "TC-009-LIVE-GROUP": {
+      "status": "passed",
+      "review_registered": true,
+      "manual_result_sha256": "c34a49be738c9bdd049c61cb3459b32599232d2b8ed83068c64837309e171451",
+      "independent_opinion_sha256": "68562f30b60a67c8bb6d61444b9c5dbf894a1f76e743a2fba6bd8fb918a540cb"
+    },
+    "TC-009-LIVE-DM": {
+      "status": "passed",
+      "review_registered": true,
+      "manual_result_sha256": "00bd374a6b999a78dddc6644dc29986f507575df2169c023997560f17e6b15e6",
+      "independent_opinion_sha256": "73621af83e9dfaeca46794604e6db6f361d8b3be55dfb989658ed6c3549e91b1"
+    },
+    "TC-009-LIVE-RESTART": {
+      "status": "passed",
+      "review_registered": true,
+      "manual_result_sha256": "f189d73b97e664050b6dba2d83c09651536cbb4ad00448ba2ef79bac08acb2d6",
+      "independent_opinion_sha256": "2c3981ab3b81476e2bf1b19e8d9cc4314958c421a681bade5157c047e6d159fa"
+    }
+  },
+  "private_artifacts": {
+    "business-proof.zip": "a78f20a860b75d2350e2a759e20c57aaf8ad2bfae543e9270789676ddb27c007",
+    "business-evidence-index.json": "e8d94f76ae2672679b38bd6df911316b7a16eb503eeccadcceac0f7ccef5033e",
+    "web/trace.zip": "a73d49b3770d7f1b2d133cdae4c441f06e1eec648b985d4745bececb154d0a3b",
+    "web/events-and-network.zip": "28f6578129e6c2e6d88b10defb00cd6a0998651c1ca548e0c7c961faf5691d1e"
+  },
+  "limitations": [
+    "Private identities, bodies and images are excluded from GitHub",
+    "Actual edit/revoke/network-fault simulation was not performed against Feishu",
+    "Original complete trace retained; derived trace omits only image bodies",
+    "Full CI is separate; macOS process-test identity failure remains unresolved"
+  ],
+  "merged": false
+}
