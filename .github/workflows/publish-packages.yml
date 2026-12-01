@@ -23,6 +23,15 @@ on:
           - smm-local
           - smm-hub
 
+      verify_platform:
+        description: Verification runners; select Intel Mac only to recover an unstarted ARM-capacity job
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - macos-15-intel
+
 permissions:
   contents: read
 
@@ -58,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2022]
+        os: ${{ fromJSON(inputs.verify_platform == 'macos-15-intel' && '["macos-15-intel"]' || '["ubuntu-24.04", "macos-15", "windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Preserve repository source bytes

@@ -1,0 +1,14 @@
+{
+  "feature_base": "1903a46d3218c5007419c8aa6c06f08b824f337e",
+  "product_delta": "Only smm_local.__version__ changes from 0.5.0 to 0.6.0; all other src bytes unchanged.",
+  "launcher_delta": "Only PACKAGE pin changes from 0.5.0 to 0.6.0.",
+  "dependency_constraints_unchanged": true,
+  "tests_changed": [],
+  "feature_evidence": "PR #50 final independent R3 passed; PR #54 R010 native passed with four scenes and zero pending evidence. Historical reporting limits retained.",
+  "source_files": 74,
+  "changed_source_files": [
+    "src/smm_local/__init__.py"
+  ],
+  "release_check_scripts_unchanged": true,
+  "workflow_delta": "Add whitelisted verify_platform input (default all; optional macos-15-intel only) and its verification matrix selection. Build, verify steps, publish steps, OIDC permissions and package environments unchanged."
+}
