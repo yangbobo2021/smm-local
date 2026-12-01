@@ -68,7 +68,17 @@ class Server:
         except Exception as error:packet['current_tree_error']=str(error)
         identity_path.write_text(json.dumps(packet,ensure_ascii=False),encoding='utf-8')
         observe('restart-server-before-enrollment',packet)
-        self.serving_stamp=verify_server(self.bootstrap_stamp,identity.json(),argv=self.argv,archive=self.db,owner=self.owner,nonce=self.nonce,cwd=self.root,executables=self.allowed_executables)
+        enrollment_events=[]
+        try:
+            self.serving_stamp=verify_server(self.bootstrap_stamp,identity.json(),argv=self.argv,archive=self.db,owner=self.owner,nonce=self.nonce,cwd=self.root,executables=self.allowed_executables,bootstrap_deadline=until,bootstrap_events=enrollment_events)
+        finally:
+            packet['enrollment_events']=enrollment_events
+            try:
+                identity_path.write_text(json.dumps(packet,ensure_ascii=False),encoding='utf-8')
+                observe('restart-server-enrollment',packet)
+            except Exception:
+                # A diagnostic write must not replace the original exception.
+                pass
         self.launcher_stamp=process_identity(psutil.Process(self.process.pid))
         self.known_tree=packet.get('current_tree',[])
         self.serving_pid=self.serving_stamp['pid'];self.actual_argv=self.serving_stamp['argv'];self.actual_exe=self.serving_stamp['exe']

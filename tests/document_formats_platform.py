@@ -2,6 +2,7 @@
 import ntpath
 import os
 import socket
+import time
 
 
 def path_key(value):
@@ -171,13 +172,48 @@ def refresh_owned_records(records, executables):
     return result
 
 
-def verify_server(launcher, value, *, argv, archive, owner, nonce, cwd, executables):
+def _enrollment_tree(launcher, retry_until=None, *, events=None, clock=time.monotonic, pause=time.sleep):
+    """Only bootstrap may rescan a transiently unreadable complete tree.
+
+    Runtime resource sampling remains strict. Partial trees are never returned;
+    an unreadable tree after either deadline is still a verification failure.
+    """
+    import psutil
+    deadline = min(clock() + 2, retry_until) if retry_until is not None else None
+    last_denial = None
+    while True:
+        if deadline is not None and clock() >= deadline:
+            if last_denial is not None:
+                raise last_denial
+            raise TimeoutError('service identity enrollment deadline expired')
+        try:
+            members = process_tree(launcher)
+        except psutil.AccessDenied as error:
+            last_denial = error
+            now = clock()
+            if events is not None:
+                events.append({'event':'access_denied','pid':error.pid,'at':now,'deadline':deadline})
+            if deadline is None or now >= deadline:
+                raise
+            pause(min(.01, deadline - now))
+        else:
+            if deadline is not None and clock() >= deadline:
+                if last_denial is not None:
+                    raise last_denial
+                raise TimeoutError('service identity enrollment deadline expired')
+            if events is not None:
+                events.append({'event':'complete_tree','members':members})
+            return members
+
+
+def verify_server(launcher, value, *, argv, archive, owner, nonce, cwd, executables,
+                  bootstrap_deadline=None, bootstrap_events=None):
     import psutil
     assert set(value) == {'pid', 'archive', 'owner', 'nonce'}
     assert type(value['pid']) is int and value['pid'] > 0
     assert value['nonce'] == nonce and value['owner'] == owner
     assert same_existing_path(value['archive'], archive)
-    members = process_tree(launcher)
+    members = _enrollment_tree(launcher, bootstrap_deadline, events=bootstrap_events)
     stamps = {item['pid']: item for item in members}
     assert value['pid'] in stamps, 'HTTP server is not our launcher or descendant'
     stamp = stamps[value['pid']]
