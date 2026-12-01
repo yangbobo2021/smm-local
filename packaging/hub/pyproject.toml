@@ -7,13 +7,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smm-hub"
-version = "0.5.0"
+version = "0.6.0"
 description = "Self-hosted aggregation and search for SMM conversations and documents"
 readme = {text = """# SMM Hub
 
 Run a self-hosted HTTPS archive for multiple SMM Local computers on Linux, Windows or macOS. Install with uv and run `smm-hub hub setup` to configure the managed service.
 
-Manage Hub-owned document projects or receive Local document snapshots and processing results. Receiving snapshots requires no parsing dependencies. Install `smm-hub[documents]` only when this Hub creates and parses Word, Excel or PDF documents; scanned PDFs additionally require locally configured Tesseract. See the [installation and document guide](https://github.com/yangbobo2021/smm-local/blob/v0.5.0/TRIAL_GUIDE.md).
+Manage Hub-owned document projects or receive Local document snapshots and processing results. Receiving snapshots requires no parsing dependencies. Install `smm-hub[documents]` only when this Hub creates and parses Word, Excel or PDF documents; scanned PDFs additionally require locally configured Tesseract. See the [installation and document guide](https://github.com/yangbobo2021/smm-local/blob/v0.6.0/TRIAL_GUIDE.md).
 """, content-type = "text/markdown"}
 license = "Apache-2.0"
 requires-python = ">=3.11"
