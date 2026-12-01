@@ -1,6 +1,6 @@
 # SMM 0.6.0 发行记录
 
-日期：2026-12-01。上一正式版为0.5.0。本版功能基线为已合并PR #54的 `1903a46d3218c5007419c8aa6c06f08b824f337e`，纳入PR #50的009和PR #54的010。发行准备仅修改版本、包简介、搜索Skill安装pin、当前使用说明和本记录；不改变对话获取、每日整理、云资料解析、检索、同步或服务业务实现。
+日期：2026-12-01。上一正式版为0.5.0。本版功能基线为已合并PR #54的 `1903a46d3218c5007419c8aa6c06f08b824f337e`，纳入PR #50的009和PR #54的010。发行准备仅修改版本、包简介、搜索Skill安装pin、当前使用说明、本记录及验证runner选择；不改变对话获取、每日整理、云资料解析、检索、同步或服务业务实现。
 
 ## 本版新增
 
@@ -38,3 +38,10 @@ Word/Excel/PDF文件项目沿用0.5.0能力：负责创建和处理文件的一�
 当前为发行准备；本机/CI/独立意见及正式公开发布以随后实际记录为准，不提前将未执行动作记为完成。
 
 本机预检已通过：两wheel与两个Skill ZIP逐成员/版本/依赖/RECORD核对（[构建清单](build-artifacts.json)）；两fresh环境独立安装、21条实际命令/UTF-8控制/stdio MCP及Local/Hub文本项目精确读回（[烟测摘要](smoke-result.json)）；安装器旧组件提示两项回归通过。后续三OS发布专用CI仍须完成，此处不预认。
+
+
+### 托管Mac容量故障的局部补验
+
+首轮发行CI [46667042114](https://github.com/yangbobo2021/smm-local/actions/runs/46667042114) 构建、Windows及Ubuntu成功；Mac未分配runner，GitHub原始annotation为“The job was not acquired by Runner of type hosted even after multiple attempts”，并提示macOS arm64容量约束。runner_id=0，无测试执行或Mac业务失败，不把首轮run failure改绿。
+
+只补缺失Mac：为既有发布工作流增加白名单`verify_platform`选择，默认`all`保持原三OS，显式`macos-15-intel`只跑同macOS15的Intel环境；验证命令、包构建、发布权限/环境及检查脚本不变。[官方运行器标签](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)支持该普通Intel池。本机ARM64/macOS15.3.1的0.6.0包内容与21命令预检已通过；本次保留其范围，不伪称首轮ARM CI已运行。Windows/Ubuntu原成功证据按同产品/依赖/验证代码保留，不重新执行。最终平台结论由首轮两端和独立Mac补验组合，架构及每轮状态分别记录。
