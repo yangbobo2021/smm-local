@@ -297,6 +297,8 @@ def main() -> None:
             else:
                 result = registry.purge_batch(db, args.source_id, args.batch)
         elif args.command == "doctor":
+            from .feishu import Feishu
+
             manifest = Path.home() / ".local/share/smm-local/install.json"
             installation = json.loads(manifest.read_text()) if manifest.is_file() else {}
             mcp_path = installation.get("mcp_path", "")
@@ -318,6 +320,7 @@ def main() -> None:
             endpoint = running_service(db)
             service_ok = endpoint is not None
             result = {"database_ok": database_ok, "database_path": str(db.db_path), "sources": sources,
+                      "feishu": {"configured": bool(Feishu(db).config())},
                       "agents": agents, "skills": skills, "installation": installation,
                       "service_ok": service_ok, "service_url": endpoint["url"] if endpoint else None,
                       "model_auth_checked": False, "status": db.status(),

@@ -1,0 +1,87 @@
+{
+  "previous_candidate": "c298869d383d311d5a6f0aa72f33d02b2491ee7d",
+  "changed_product_files_from_previous": [
+    "src/smm_local/cli.py"
+  ],
+  "product_files_sha256": {
+    "src/smm_local/__init__.py": "8760531c866cda6c51c8a71b6492f51cbbcf9c81d19cab6884682869fed2e52a",
+    "src/smm_local/api.py": "5190aefb10e101e15f5b20e32cd77edf59c8f6dc23d542cdafd3a014a9e430a9",
+    "src/smm_local/archive_protocol.py": "b3fe44430feb64f7ebb376de2dbcc61d6cf8324ba86385e0082813030533a4c6",
+    "src/smm_local/cli.py": "76a1ff45822143b4b49eab9368fbfa0d3a76b30fcbdef7ec1bfae37bb66702ac",
+    "src/smm_local/core.py": "57067fa0c9c05a788242b2a1e1ad3f9b61773209640425d56ddb4461362833f8",
+    "src/smm_local/document_formats/__init__.py": "929d288348b6e5b714e7a972fb0ae6d8ee63aa94abd35105fb4f8814f9f9f4d5",
+    "src/smm_local/document_formats/ocr.py": "caf275131f6d13a8dae1c8e86f5f604b89d8814232ba074694198262eb33c4a0",
+    "src/smm_local/document_formats/ooxml.py": "1dd08109fad4a60109988a50dccb5d6d802b98935bce03cefd06fa18c289d144",
+    "src/smm_local/document_formats/pdf.py": "5bbd8c0c8bed73abc68adaa7fde3056e99d8275a359f63ce973d4d4a36b0f430",
+    "src/smm_local/document_formats/pdf_filters.py": "fdd91043600b0e3fd4538f2366fd57b57488cb68152e405c1c9afc7f1b6b4c89",
+    "src/smm_local/document_formats/pdf_guard.py": "f4c2de2ec6f26c100d6dced9c119048ba0fa99ecb697b4f4b2c0922ba6b27a7c",
+    "src/smm_local/document_formats/pdf_images.py": "1c646f0984c37795635c5ef8b57ebdc1ec65d8c3adee6206c2a573527d478846",
+    "src/smm_local/document_formats/pdf_jbig2.py": "a91e50e40853e1bdfe021122eb61806cb355c92209cb3298d831ce2eec3b1d7f",
+    "src/smm_local/document_formats/spreadsheet.py": "d22ac5603f100b233da1be9cdc1855b7c190469ceb1ec4b266e846789a415342",
+    "src/smm_local/document_formats/word.py": "fafaa8d649555324c7ac71017939e5b0a465131d8b2cbece402b0115ab318fed",
+    "src/smm_local/document_processing.py": "e5b7ed5bac00136e89646e7b6a51838e1fcdc28d53e3559e2112fa505da21515",
+    "src/smm_local/document_protocol.py": "afe2b1015443955495ac6a7c8ce7b171b1a5078fa711935a32ab3e35f9fba53f",
+    "src/smm_local/document_results.py": "004679adbe6a09fd08a8a115fe0ba2c7db6156598a3ce630946449aaa6e67ef6",
+    "src/smm_local/document_search.py": "185b4486513f863607c336139970b8f8d51e8359541cdd5f845cf5463a6b4ff3",
+    "src/smm_local/document_snapshots.py": "5ce3a925f4679cf530218226a1d3db57f02e04a0225a8355fbdf8310d1d1a6f1",
+    "src/smm_local/document_supervisor.py": "2e60b15e894b72eedf4f99454bbc2172718c47f374aa64c58448209b46a4e46d",
+    "src/smm_local/document_sync.py": "d2ab6e6b70f2a94cb802b9388a4d4b2065aa4b9615de5748f54fce9f9791f9c6",
+    "src/smm_local/document_transfers.py": "11afd2be9001cb89da5d25181fa9eb9a759f0e9fce7b8f6006ff6202a24191aa",
+    "src/smm_local/document_windows.py": "4d24e77852a5b422dd51290b58c3f106df95d67f3393893b8f5af2e305f5468d",
+    "src/smm_local/document_worker.py": "0d0865ab27bcc04a7f9f8917bb3335510748e47f1d26fc0dd585cd5e0cade95a",
+    "src/smm_local/documents.py": "c45736c6d83754e8a376c041a5be40469f49c914777c4647d80e085a96cc5a93",
+    "src/smm_local/federation.py": "da8ef098d63f481ca06e955cc763da26b68ced77a12dc46a03f7f39f151316bf",
+    "src/smm_local/feishu.py": "6a9d9960b13a623da303e721f994dd733cfadde2083a731c860120bf375b07ac",
+    "src/smm_local/feishu_cli.py": "dbf8334368cac3065706f79f48e9124efc9399903d4f75ac9e59ffd422124065",
+    "src/smm_local/importers/__init__.py": "4ea6d80022a3c33234044ec41f7ddb1158b8dd82959bcf40bda706a9c10ceb91",
+    "src/smm_local/importers/base.py": "74f822a319249d302f2e2aec223b622b622ccd85dad7f165ad92e11e552db80c",
+    "src/smm_local/importers/claude_code.py": "03163dbad894126532f3bfae452594c13ddc49492992ae4d65fc190d7dfdfa6e",
+    "src/smm_local/importers/codex.py": "4516d68fdb78c00dcd167e13fd930adfff35252b40322cfade7e14a0b2339fdc",
+    "src/smm_local/importers/plugin.py": "9c5ce3462a0cceaeddae0b42d7d54e905c0e57fb3bfbd50d56fd740366b45d02",
+    "src/smm_local/importers/plugin_scope.py": "0d3fd11354e64d91e63dd53393ebbbb5ab335fc941552325625dfd3423087081",
+    "src/smm_local/importers/registry.py": "0a74c1479dd649ad1a4cda2c4c893d815e1d25510d754210399f7197bb6390c0",
+    "src/smm_local/importers/source_io.py": "a9aee91040273f1054a6721a1ff3dd913d5a246c187ee14bbc87d8fcd99fb577",
+    "src/smm_local/importers/zcode_fixture.py": "d99fabdda0c1f957ee75dc0cf0e1ada9912f6113c09394a6145ba07b9da4b965",
+    "src/smm_local/installation.py": "09f3eb7eeb7a3455080a37b536948ad5bbec8dde5b9bd2c58b7251d8cc26d784",
+    "src/smm_local/login_service.py": "4fa2502616fb847da11eb191f5729d4fe7715bab1c972db6bfc87d0ec05139f0",
+    "src/smm_local/managed_document_uploads.py": "d23c7f4bf119011495a17d1f399589fc8814c3fb231a25e714880322bb65a370",
+    "src/smm_local/managed_documents.py": "a22e2c03ab068dc57db331c5169acd67f2d024b1f8b502abfe07b50cafedc96f",
+    "src/smm_local/mcp_server.py": "cc12ec1687a51aa00dc0a08e6b6fcc558d975d4731c2b742a5a6f559293c23bf",
+    "src/smm_local/project_control.py": "2ade5fad29863f05555589518ccac889d6964f3c3603504162c73f00d29ad88f",
+    "src/smm_local/references.py": "af5fb2e19247c68c38ee023cdc0d1394fa7a3b4ec94c239f8191f6de6d69eeaa",
+    "src/smm_local/search_merge.py": "27ac863b9fb35c6f0c85b2f407c59268a4f9a8aa797342c8c400aeb8efae028b",
+    "src/smm_local/service.py": "896e6644ea4e50fc69ed70f63722bbc8f5fc07919a5d1ef608f16883fd026fae",
+    "src/smm_local/static/index.html": "14c227fbbbe5abcdf4db546a424d41f94546d76edd3580282adf3f810857ceea",
+    "src/smm_local/support.py": "90a98cdeb07caad64a60048adc12634c19cb2fae5bacf403ae85f5034981d960",
+    "src/smm_local/upload.py": "e11d4d233238e3c50d32adc70842bbcd013b8783ca29b307a2bc43e53221f4f2"
+  },
+  "source_commit": "PR #50 commit containing this manifest; actual CI/installed execution receipts recorded in PR",
+  "doctor_equivalence": {
+    "outside_doctor_branch_AST_equal": true,
+    "ready_expression_AST_equal": true,
+    "before_sha256": "48c6b004cc33d059b9876507db0cf4a4bf6d10a4212841215d2677e29b0ece58",
+    "after_sha256": "76a1ff45822143b4b49eab9368fbfa0d3a76b30fcbdef7ec1bfae37bb66702ac",
+    "unchanged_AST_sha256": "f79f296913b9041abaac41b5697f767e133021d7bde4fc9a00fb666c3aea9d14"
+  },
+  "wheels": {
+    "smm_hub-0.5.0-py3-none-any.whl": {
+      "sha256": "ebc25e3f531d52b94f4643c56b8b7d82eedfab4dbecb1852f3214c06ca6d4e5c",
+      "bytes": 211349
+    },
+    "smm_local-0.5.0-py3-none-any.whl": {
+      "sha256": "81e22c75cddcd6782623e5d03a56e911c60e6e8940fdd816a8aef01acd9a4402",
+      "bytes": 240576
+    }
+  },
+  "source_files_matched_in_local_wheel": 50,
+  "doctor_and_entry_help_regression": {
+    "passed": 11,
+    "receipt_sha256": "f05c8e204e8d6c5d6d27ce044304c67446927cda43cffe12db3550043eca7e39"
+  },
+  "fast_regression": {
+    "passed": 63,
+    "receipt_sha256": "5e552121bbe6bba3cfc20edc317a1d22a7c4165f45069db1ee33487006d49e34"
+  },
+  "old_live_reuse": "Original a688be8 live successful facts retained; c298 only adds typed error classification, this candidate only changes doctor branch. CLI other commands/MCP/Web/Feishu successful paths and original ready expression unchanged. Do not claim new live OAuth/GET/restart.",
+  "new_installed_package_and_three_platform_ci": "pending at source commit; exact actual receipts, results and independent judgments are recorded in PR #50"
+}
