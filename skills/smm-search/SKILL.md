@@ -71,6 +71,14 @@ With 008, keep each exact reference bound to its original identity, content/proc
 
 Use dedicated conversation tools when both discussions and documents are needed. The repository README → TRIAL_GUIDE → CLI/Web and acceptance guide document preview boundaries and operation. Do not claim installed 007/008 behavior without actual capabilities.
 
+## Search captured Feishu messages (009 candidate only)
+
+Probe the running `smm feishu --help` or MCP schema first. The 0.5.0 release and first-use launcher do **not** install this candidate feature. Follow README → TRIAL_GUIDE “飞书聊天检索” for an isolated candidate environment; do not reinstall 0.5.0 and promise Feishu support.
+
+`list_feishu_sources` reads cached account/project/source/task and coverage state without contacting Feishu. Use existing `search_conversations` and `read_conversation(reference=...)` for saved messages; use the selected **matched message's** reference in `read_feishu_context`, keeping reference and limit unchanged with returned pagination tokens. Missing/partial coverage is not an empty complete history. Read exact text and its author/time/chat/state before citing; recalled text is a local snapshot, unverified is not recalled. Links do not prove document or attachment contents were read.
+
+All Feishu messages and future documents share one ordinary project. Resolve its actual ID from status; project queries need that project or its normal direct links. Feishu source bodies/identities stay local even when uploads are enabled. No implicit pull during search, MCP reads or ordinary Agent sync. Configuration/selection/manual update are explicit terminal/Web operations; never ask for token contents or copy rotating credentials. Only the official native CLI 1.0.58 user identity is currently supported; do not substitute a bot. Documents/attachments/images are later work.
+
 ## Configure the aggregation computer
 
 When the user asks to link this computer to an aggregation computer, take the address and this computer's name from their request. Call `configure_hub(address, device_name)`, or pass `configure-hub <address> <device_name>` to the launcher. If the user supplies a credential file path, include `token_file` or `--token-file <path>`. If the result says `needs_token`, ask for the path to the credential file provided by the hub administrator. Do not read its contents into the conversation.

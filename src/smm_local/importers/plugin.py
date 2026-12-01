@@ -198,7 +198,7 @@ def descriptor(path: Path, *, live_root: bool = True) -> tuple[dict, bytes]:
     if (not isinstance(config, dict) or set(config) != {"version", "id", "name", "root", "script"}
             or type(config["version"]) is not int or config["version"] != API_VERSION
             or not isinstance(config["id"], str) or not SOURCE_ID.fullmatch(config["id"])
-            or config["id"] in {"all", "codex", "claude-code"}
+            or config["id"] in {"all", "codex", "claude-code", "feishu"}
             or not _text(config["name"], 240) or not _text(config["script"], 4096)
             or not _text(config["root"], 4096)):
         raise ValueError("无效来源清单，需要 version、id、name、root、script")

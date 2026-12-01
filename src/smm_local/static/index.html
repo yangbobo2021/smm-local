@@ -34,7 +34,7 @@
 <header><h1>SMM · 本地对话索引</h1><p>保存本机 Agent 对话副本，在明确的项目范围内查找原始信息。</p></header>
 <main>
   <nav aria-label="页面">
-    <button data-tab="overview" class="active">导入进度</button><button data-tab="projects">项目</button><button data-tab="search">检索测试</button><button data-tab="documents">文档</button><button data-tab="settings">配置</button>
+    <button data-tab="overview" class="active">导入进度</button><button data-tab="projects">项目</button><button data-tab="search">检索测试</button><button data-tab="documents">文档</button><button data-tab="feishu">飞书</button><button data-tab="settings">配置</button>
   </nav>
   <div id="notice" class="notice" role="status"></div>
   <section id="overview" class="active">
@@ -53,6 +53,7 @@
   <section id="search">
     <div class="card"><h2>检索对话</h2><form id="search-form"><div class="row"><input id="query" type="search" placeholder="例如：KeySync 同步 错误" required><button class="primary">搜索</button></div><div class="row"><label for="archive-mode">档案范围</label><select id="archive-mode"><option value="combined">本机与 Hub（已连接时）</option><option value="local">仅本机</option></select><label for="search-root-kind">项目端</label><select id="search-root-kind"><option value="local">本机项目</option><option value="hub">Hub 项目</option></select><select id="search-hub-project" aria-label="对话Hub项目根"></select><label for="scope">项目范围</label><select id="scope"><option value="all">所有项目</option><option value="project">指定项目及关联项目</option></select><input id="search-project-filter" type="search" placeholder="按项目名或路径查找" aria-label="查找检索项目"><select id="search-project" aria-label="选择检索项目"></select><label for="limit">数量</label><select id="limit"><option>5</option><option>10</option><option>20</option></select></div></form><p id="effective" class="muted"></p><div id="results"></div></div>
     <div class="card" id="reader-card" hidden><h2>对话原文</h2><div id="reader"></div></div>
+    <div class="card" id="feishu-context-card" hidden><h2>飞书 · 本地上下文</h2><p id="feishu-context-meta"></p><div id="feishu-context-messages"></div><button class="secondary" id="feishu-context-previous">前一页</button><button class="secondary" id="feishu-context-next">后一页</button></div>
   </section>
   <section id="documents">
     <div class="card"><h2>项目文档</h2><p>检索明确采集的本机与 Hub 文档。文档与对话共用项目及双向直接一层关联；项目文档同步默认关闭，独立于对话选择。支持严格 UTF-8 的 .md、.markdown、.txt，以及 Word .docx、Excel .xlsx、PDF .pdf；图片暂不支持。新格式由项目创建端处理，本机同步到 Hub 时同时发送原件与处理结果。</p><p class="muted">只有明确“刷新”读取外部来源；网页上传/更新明确保存并采集 SMM 副本。保存路径配置、搜索、读取及重启不会刷新；源文件不改写。旧文本内容只去 BOM 并把 CRLF/CR 转 LF，其他字符保留。旧文本每份2MiB、每来源累计16MiB；新格式原件每份20MiB、文本8MiB及完整结果16MiB，每来源另计原件与结果各128MiB；每来源总候选仍1000。个别文件错误为 partial，来源枚举/预算错误为 failed。</p></div>
@@ -63,6 +64,15 @@
     <div class="card"><h3>来源与覆盖</h3><button id="doc-refresh-all" class="primary">刷新全部文档来源</button><button id="doc-reload" class="secondary">查看最新状态</button><div id="doc-source-list" class="source-table"></div><div id="doc-file-list"></div></div>
     <div class="card"><h3>检索采集文档</h3><p id="doc-hub-management" class="muted" hidden>Hub创建的项目文档只在创建端管理。<a id="doc-hub-manage" target="_blank" rel="noopener noreferrer">打开Hub管理文档</a>；请向Hub维护者取得当前凭据文件，打开后在Hub页面明确选择。本机不会通过链接传递凭据。</p><form id="doc-search-form"><div class="row"><input id="doc-query" type="search" placeholder="查询正文中的中英文词" aria-label="文档查询词" required><button id="doc-search-submit" class="primary">搜索文档</button></div><div class="row"><label for="doc-archive-mode">档案范围</label><select id="doc-archive-mode"><option value="combined">本机与 Hub</option><option value="local">仅本机</option></select><label for="doc-root-kind">项目端</label><select id="doc-root-kind"><option value="local">本机项目</option><option value="hub">Hub 项目（只读）</option></select><select id="doc-hub-project" aria-label="文档Hub项目根"></select><label for="doc-scope">项目范围</label><select id="doc-scope"><option value="all">全部文档</option><option value="project">指定项目及直接一层关联</option></select><select id="doc-search-project" aria-label="文档检索项目"></select><label for="doc-limit">数量</label><select id="doc-limit"><option>5</option><option>10</option><option>20</option><option>50</option></select></div></form><p id="doc-coverage" class="muted"></p><div id="doc-results"></div></div>
     <div class="card" id="doc-reader" hidden><h3>文档 · 保存的采集快照</h3><p id="doc-reader-meta" class="paths"></p><pre id="doc-reader-text"></pre><div class="row"><label for="doc-read-start">起始码点</label><input id="doc-read-start" type="number" min="0"><label for="doc-read-end">结束码点</label><input id="doc-read-end" type="number" min="1"><button id="doc-read-range" class="secondary">按范围读取</button></div><p class="muted">范围针对整个采集文本，Unicode 码点从 0 开始，左含右不含；不是字节或 UTF-16，一次最多 16000 字符。内容/配置/连续资格失效后旧引用拒绝，须重新搜索；首版不读历史版本。其他重叠有效来源可保留当前文件级快照，移除最后来源退出检索/读取。</p></div>
+  </section>
+  <section id="feishu">
+    <div class="card"><h2>飞书 · 本机资料</h2><p id="feishu-summary" role="status">尚未检查</p><p class="paths">当前档案：<code id="feishu-archive"></code></p><p class="muted">只读取你明确选择的群聊和人类单聊，统一归入一个“飞书”项目。搜索与原文使用本地快照，不会自动拉取，也不向Hub上传飞书内容。飞书文档处理留待后续功能。</p>
+      <details><summary>首次接入与重新授权</summary><p>在本机终端安装并授权官方 lark-cli 1.0.58，通过 <code>lark-cli profile list</code> 确认使用的profile。需要群/单聊及目录只读权限和offline_access。设置引用配置目录的 <code>LARKSUITE_CLI_CONFIG_DIR</code> 后运行 <code>lark-cli --profile &lt;名称&gt; auth login --scope "im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access"</code> 完成浏览器授权，再用同profile的 <code>auth status --json</code> 核对。随后使用 <code>smm --db &lt;上方当前档案路径&gt; feishu configure --cli &lt;官方CLI绝对路径&gt;</code> 引用现有配置；非默认配置可加 <code>--config-dir</code>、<code>--profile</code>。用 <code>smm feishu configure --help</code> 查看参数。不需要粘贴令牌，也不需要逐会话选择项目。</p><p>授权失效时在相同profile的官方CLI中重新登录，然后检查接入；旧本地快照仍可查询。CLI使用旧刷新接口的依赖限制见版本使用指南。</p></details>
+      <div class="row"><button id="feishu-check" class="secondary">检查授权</button><button id="feishu-refresh" class="secondary">刷新本地状态</button><button id="feishu-sync" class="primary">更新全部已选会话</button></div>
+    </div>
+    <div class="card"><h3>选择会话</h3><p class="muted">先明确刷新目录，再选择会话；保存选择后点击更新才读取正文。目录可能有多页，机器人对端不纳入。</p><button id="feishu-chats" class="secondary">刷新会话目录</button><button id="feishu-chats-next" class="secondary" disabled>下一页目录</button><p id="feishu-directory-state" class="muted"></p><div id="feishu-directory"></div></div>
+    <div class="card"><h3>已选来源与覆盖</h3><div id="feishu-sources"></div><p class="muted">“完整核对”指本轮实际访问到的范围，不承诺飞书某一瞬间完全一致。图片、附件、卡片等未处理内容不代表已被理解。移出只取消检索与读取资格，本地归档保留。</p></div>
+    <div class="card"><h3>更新任务</h3><div id="feishu-tasks"></div></div>
   </section>
   <section id="settings">
     <div class="card"><h2>对话上传</h2><p id="upload-target" class="muted"></p><p id="upload-state" role="status"></p><div class="row"><label for="upload-mode">上传规则</label><select id="upload-mode"><option value="">待选择，不上传正文</option><option value="all">全部项目</option><option value="only">仅指定项目</option><option value="except">排除指定项目</option><option value="none">全部不上传</option></select></div><fieldset id="upload-projects"><legend>项目选择（仅指定 / 排除指定）</legend></fieldset><p class="muted">仅指定的空名单不上传；排除指定的空名单全部上传。新项目按所选规则处理。首版上传仅支持 Codex、Claude Code，其他已归档来源仍参与本机检索。</p><button class="primary" id="upload-save">保存上传规则</button><button class="secondary" id="upload-diff">查看与 Hub 的规则差异</button><div id="upload-difference" hidden><h3>规则差异</h3><p id="upload-difference-text"></p><button class="secondary" id="upload-use-hub">采用 Hub 当前规则</button><button class="secondary" id="upload-use-local">重新提交上面所示的本机规则</button></div><p class="muted">保存与 Hub 确认分别显示。停止仅影响后续上传，旧副本继续可检索和读原文；重新允许会补齐全部未确认历史。</p></div>
@@ -84,7 +94,7 @@
     const s=await request('/api/status'); $('stats').innerHTML=[['对话',s.conversations],['消息',s.messages],['项目',s.projects],['来源',Object.keys(s.sync.sources || {}).length]].map(([a,b])=>`<div class="stat"><span>${a}</span><strong>${b}</strong></div>`).join('');
     if(s.upload) $('upload-overview').textContent=uploadSummary(s.upload);
     const sources=Object.values(s.sync.sources || {});
-    sourceNames=Object.fromEntries(sources.map(source=>[source.id,source.name]));
+    sourceNames={feishu:'飞书',...Object.fromEntries(sources.map(source=>[source.id,source.name]))};
     syncPaused=s.sync.paused;
     $('pause-sync').textContent=syncPaused?'恢复自动同步':'暂停自动同步';
     const expanded = new Set([...$('source-stats').querySelectorAll('details[open]')].map(item=>item.dataset.id));
@@ -122,7 +132,7 @@
   function filterSearchProjects(){const q=$('search-project-filter').value.trim().toLowerCase();const selected=$('search-project').value;const matched=projectData.filter(p=>!q || p.name.toLowerCase().includes(q) || p.paths.some(path=>path.toLowerCase().includes(q))).slice(0,60);$('search-project').innerHTML=matched.map(p=>`<option value="${p.id}">${esc(p.name)} · #${p.id}</option>`).join('');if(matched.some(p=>String(p.id)===selected))$('search-project').value=selected;}
   async function renameProject(id) { try { await request(`/api/projects/${id}/rename`,{method:'POST',body:JSON.stringify({name:$('name-'+id).value})}); await refreshProjects(); notice('项目已重命名') } catch(e){notice(e.message,true)} }
   async function showConversation(id) { try { const d=await request('/api/conversations/'+id); $('reader-card').hidden=false; $('reader').innerHTML=`<p><strong>${esc(d.title)}</strong> · ${esc(d.project_name || '未归属')} · ${esc(sourceNames[d.source] || d.source)}</p>`+d.messages.map(m=>`<div class="message"><small>位置 ${m.position} · ${esc(m.role)} · ${esc(m.timestamp || '')}</small><pre>${esc(m.text)}</pre></div>`).join(''); $('reader-card').scrollIntoView({behavior:'smooth'}) } catch(e){notice(e.message,true)} }
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button,main section').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $(b.dataset.tab).classList.add('active'); if(b.dataset.tab==='search') refreshHubRoots(); if(b.dataset.tab==='projects') refreshProjects().catch(e=>notice(e.message,true)); if(b.dataset.tab==='overview') refreshStatus().catch(e=>notice(e.message,true)); if(b.dataset.tab==='documents') Promise.all([refreshProjects(),refreshDocuments()]).catch(e=>notice(e.message,true)); if(b.dataset.tab==='settings') Promise.all([refreshSettings(),refreshUpload()]).catch(e=>notice(e.message,true)); });
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button,main section').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $(b.dataset.tab).classList.add('active'); if(b.dataset.tab==='search') refreshHubRoots(); if(b.dataset.tab==='projects') refreshProjects().catch(e=>notice(e.message,true)); if(b.dataset.tab==='overview') refreshStatus().catch(e=>notice(e.message,true)); if(b.dataset.tab==='documents') Promise.all([refreshProjects(),refreshDocuments()]).catch(e=>notice(e.message,true)); if(b.dataset.tab==='feishu') refreshFeishu().catch(e=>notice(e.message,true)); if(b.dataset.tab==='settings') Promise.all([refreshSettings(),refreshUpload()]).catch(e=>notice(e.message,true)); });
   let documentSources=[], documentResults=[], documentEditing=null, documentReference=null;
   function documentProjectOptions(){
     const selected=new Set([...$('doc-projects').selectedOptions].map(o=>o.value)), search=$('doc-search-project').value;
@@ -473,25 +483,72 @@
   $('search-project-filter').oninput=filterSearchProjects;
   $('merge-save').onclick=()=>runProjectChange('/api/projects/merge',{source_id:Number($('merge-source').value),target_id:Number($('merge-target').value)});
   $('scope').onchange=()=>{$('search-project').disabled=$('scope').value==='all';$('search-project-filter').disabled=$('scope').value==='all'};
+  function feishuErrorText(value){try{const e=JSON.parse(value);return Array.isArray(e)?e.map(x=>x.message || x.code).join('；'):(e.message || value)}catch{return value || ''}}
+  const feishuLabels={pending:'待获取',running:'进行中',partial:'部分完成',complete:'本轮完成',failed:'失败',stopping:'正在中止',stopped:'已中止',removed:'已移出',account_changed:'旧账号只读',needs_authorization:'需要重新授权'};
+  let feishuDirectoryToken=null, feishuContextState=null, feishuContextSequence=0;
+  async function refreshFeishu(){
+    const d=await request('/api/feishu/status');
+    $('feishu-archive').textContent=d.archive_path;
+    $('feishu-summary').textContent=d.configured?`账号：${d.account.user_name}；统一项目：${d.project?.name || '缺少项目'} #${d.project?.id || ''}。授权显示上次检查状态，需确认时点击“检查授权”。`:'尚未接入飞书。展开首次接入说明，在本机终端配置后刷新状态。';
+    $('feishu-sync').disabled=!d.configured || !d.sources.some(s=>s.active&&s.account===d.account.account_key);
+    $('feishu-check').disabled=!d.configured;$('feishu-chats').disabled=!d.configured;
+    $('feishu-sources').innerHTML=d.sources.length?d.sources.map(s=>`<div class="result"><strong>${esc(s.name)}</strong> · ${esc(s.kind)} · ${esc(feishuLabels[s.status] || s.status)}<p class="paths">来源 ${esc(s.id)} · 会话 ${esc(s.chat_id)}</p><p>本轮任务 ${esc(s.round_id || '尚未开始')}；阶段 ${esc(({chat:'读取会话',threads:'读取话题',missing:'核对旧消息',done:'核对结束'})[s.phase] || s.phase)}；最近成功 ${esc(s.last_success || '尚未成功')}。</p><p>已保存 ${s.messages} 条；可检索文字 ${s.searchable_messages} 条；未处理类型 ${s.unsupported_messages} 条；话题 ${s.threads_done}/${s.threads}。最近完整核对：${esc(s.last_full || '尚未完成')}。</p>${s.error?`<p class="error">${esc(feishuErrorText(s.error))}</p>`:''}${s.active?`<button class="secondary" data-feishu-sync="${esc(s.id)}" ${s.account===d.account?.account_key?'':'disabled'}>更新/继续</button> <button class="secondary" data-feishu-remove="${esc(s.id)}">移出检索</button>`:'<span class="muted">归档保留，可从目录重新选择</span>'}</div>`).join(''):'尚未选择会话。';
+    $('feishu-tasks').innerHTML=d.tasks.length?d.tasks.map(t=>`<div class="result"><strong>${esc(feishuLabels[t.status] || t.status)}</strong><p class="paths">任务 ${esc(t.id)}；本轮获取新消息截至 ${esc(new Date(t.upper_ms).toISOString())}；${t.sources.length} 个来源。</p>${t.error?`<p class="error">${esc(feishuErrorText(t.error))}</p>`:''}${['pending','running','stopping'].includes(t.status)?`<button class="secondary" data-feishu-stop="${esc(t.id)}">中止任务</button>`:''}</div>`).join(''):'没有更新任务。';
+  }
+  async function loadFeishuDirectory(next=false){
+    const d=await request('/api/feishu/chats',{method:'POST',body:JSON.stringify({page_token:next?feishuDirectoryToken:null,limit:20})});
+    if(!next)$('feishu-directory').innerHTML='';
+    $('feishu-directory').insertAdjacentHTML('beforeend',d.items.map(c=>`<div class="result"><strong>${esc(c.name)}</strong> · ${esc(c.kind)}<p class="paths">${esc(c.chat_id)}</p><button class="secondary" data-feishu-add="${esc(c.chat_id)}">选择此会话</button></div>`).join(''));
+    feishuDirectoryToken=d.page_token;$('feishu-chats-next').disabled=!d.has_more;
+    $('feishu-directory-state').textContent=d.has_more?'目录尚有下一页，本页不是全部会话。':'当前目录分页已结束；只能纳入账号实际可见且有权读取的内容。';
+  }
+  function feishuMessageInfo(m){
+    if(!m.feishu)return '';
+    const f=m.feishu;const state={recalled:'来源已撤回 · 本地历史快照',unverified:'来源当前不可核验',current_at_capture:'采集时可读取'}[f.source_state] || f.source_state;
+    return `<p class="muted">${esc(f.chat_name)} · ${esc(f.sender?.id || f.sender?.sender_id || '未知发送者')} [${esc(f.sender?.id_type || '未知ID类型')}] · ${esc(m.timestamp || '')} · ${esc(state)}<br>采集：${esc(f.captured_at)}；最近完整核对：${esc(f.last_full || '尚未完成')}；内容：${esc({text:'文字',readable_text_nodes:'富文本可读文字，未处理图片等资源',not_processed:'尚未处理的消息类型'}[f.text_coverage] || f.text_coverage)}</p>`;
+  }
+  async function showFeishuContext(i,j,pageToken=null){
+    const ref=lastResults[i].matched_messages[j].reference;const seq=++feishuContextSequence;
+    try{const d=await request('/api/feishu/context',{method:'POST',body:JSON.stringify({reference:ref,page_token:pageToken,limit:20})});if(seq!==feishuContextSequence)return;
+      feishuContextState={i,j,data:d};$('feishu-context-card').hidden=false;
+      $('feishu-context-meta').textContent=`本机会话 ${d.chat_id}；${d.thread_id?'话题 '+d.thread_id:'主消息序列'}；${feishuLabels[d.source_status] || d.source_status}；仅展示已经取得的快照。`+(d.missing_related_ids.length?'缺少关联消息：'+d.missing_related_ids.join('、'):'');
+      $('feishu-context-messages').innerHTML=[...d.related_messages.map(m=>({m,label:'根/父消息'})),...d.messages.map(m=>({m,label:'本页消息'}))].map(({m,label})=>`<div class="message"><small>${esc(label)}</small>${feishuMessageInfo(m)}<pre>${esc(m.text)}</pre></div>`).join('');
+      $('feishu-context-previous').disabled=!d.previous_page_token;$('feishu-context-next').disabled=!d.next_page_token;$('feishu-context-card').scrollIntoView({behavior:'smooth'});
+    }catch(e){if(seq===feishuContextSequence)notice(e.message,true)}
+  }
+  $('feishu-context-previous').onclick=()=>{const c=feishuContextState;if(c)showFeishuContext(c.i,c.j,c.data.previous_page_token)};
+  $('feishu-context-next').onclick=()=>{const c=feishuContextState;if(c)showFeishuContext(c.i,c.j,c.data.next_page_token)};
+  $('feishu-refresh').onclick=()=>refreshFeishu().catch(e=>notice(e.message,true));
+  $('feishu-check').onclick=async()=>{try{const d=await request('/api/feishu/check',{method:'POST'});notice('授权检查：'+d.checked_identity.auth_state);await refreshFeishu()}catch(e){notice(e.message,true)}};
+  $('feishu-chats').onclick=()=>loadFeishuDirectory().catch(e=>notice(e.message,true));
+  $('feishu-chats-next').onclick=()=>loadFeishuDirectory(true).catch(e=>notice(e.message,true));
+  $('feishu-sync').onclick=async()=>{try{await request('/api/feishu/sync',{method:'POST',body:'{}'});await refreshFeishu()}catch(e){notice(e.message,true)}};
+  $('feishu').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{
+    if(b.dataset.feishuAdd)await request('/api/feishu/sources',{method:'POST',body:JSON.stringify({chat_id:b.dataset.feishuAdd})});
+    else if(b.dataset.feishuSync)await request('/api/feishu/sync',{method:'POST',body:JSON.stringify({source_id:b.dataset.feishuSync})});
+    else if(b.dataset.feishuRemove)await request('/api/feishu/sources/'+encodeURIComponent(b.dataset.feishuRemove),{method:'DELETE'});
+    else if(b.dataset.feishuStop)await request('/api/feishu/stop',{method:'POST',body:JSON.stringify({task_id:b.dataset.feishuStop})});
+    else return;await Promise.all([refreshFeishu(),refreshProjects()]);
+  }catch(error){notice(error.message,true)}};
   function archiveLabel(scope){return {local:'本机',hub:'Hub',combined:'本机 + Hub'}[scope] || scope}
   async function readResult(index,messageIndex=null){
     try{
       const hit=lastResults[index];const ref=messageIndex===null?hit.reference:hit.matched_messages[messageIndex].reference || hit.reference;
       const d=await request('/api/read',{method:'POST',body:JSON.stringify({reference:ref})});
       $('reader-card').hidden=false;
-      $('reader').innerHTML=`<p><strong>${esc(d.title)}</strong> · ${esc(archiveLabel(d.archive_scope))} · ${esc(d.project_name || '未归属')} · ${esc(sourceNames[d.source] || d.source)}</p>`+d.messages.map(m=>`<div class="message"><small>位置 ${m.position} · ${esc(m.role)} · ${esc(m.timestamp || '')}${m.origins?' · 来源位置 '+esc(m.origins.map(o=>o.source_position).join('、')):''}</small><pre>${esc(m.text)}</pre></div>`).join('');
+      $('reader').innerHTML=`<p><strong>${esc(d.title)}</strong> · ${esc(archiveLabel(d.archive_scope))} · ${esc(d.project_name || '未归属')} · ${esc(sourceNames[d.source] || d.source)}</p>`+d.messages.map(m=>`<div class="message"><small>位置 ${m.position} · ${esc(m.role)} · ${esc(m.timestamp || '')}${m.origins?' · 来源位置 '+esc(m.origins.map(o=>o.source_position).join('、')):''}</small>${feishuMessageInfo(m)}<pre>${esc(m.text)}</pre></div>`).join('');
       $('reader-card').scrollIntoView({behavior:'smooth'});
     }catch(e){notice(e.message,true)}
   }
   $('search-form').onsubmit=async e=>{
-    e.preventDefault();try{
+    e.preventDefault();feishuContextSequence++;$('feishu-context-card').hidden=true;try{
       if($('scope').value==='project'&&$('search-root-kind').value==='local'&&!$('search-project').value)throw Error('请先选择检索项目');
       const req={query:$('query').value,scope:$('scope').value,project_id:$('scope').value==='project'?Number($('search-project').value):null,limit:Number($('limit').value),local:$('archive-mode').value==='local'};
       if(req.scope==='project'&&$('search-root-kind').value==='hub'){delete req.project_id;req.hub_project_id=Number($('search-hub-project').value)}
       const d=await request('/api/search',{method:'POST',body:JSON.stringify(req)});lastResults=d.results;
       const coverage={complete:'已检索',partial:'部分覆盖',unavailable:'未查到该端',not_requested:'本次未请求'};
       $('effective').textContent=`实际档案：${archiveLabel(d.archive_scope)}；项目：${d.scope==='all'?'所有项目':d.effective_projects.map(p=>p.name).join('、') || '所请求项目'}。`+(d.coverage?`本机${coverage[d.coverage.local] || d.coverage.local}；Hub${coverage[d.coverage.hub] || d.coverage.hub}。`:'')+(d.fallback_reason || '')+(d.capability_limitations || []).join('；')+(d.candidate_failures || []).join('；')+(d.rerank?'仅对两端正常返回的候选重新排序。':'');
-      $('results').innerHTML=d.results.length?d.results.map((x,i)=>`<div class="result"><h3>#${x.rank} ${esc(x.title)}</h3><p class="muted">${esc(archiveLabel(x.archive_scope))} · 会话 ID ${x.id} · ${esc(x.project_name || '未归属')} · ${esc(sourceNames[x.source] || x.source)} · BM25 ${Number(x.bm25_score).toPrecision(3)}</p>${x.matched_messages.map((m,j)=>`<div class="message"><small>位置 ${m.position} · ${esc(m.role)}</small><pre>${esc(m.text ?? m.preview ?? '')}</pre><button class="secondary" onclick="readResult(${i},${j})">读取该来源原文</button></div>`).join('')}<button class="secondary" onclick="readResult(${i})">读取命中及允许的上下文</button></div>`).join(''):'没有匹配结果；请结合上面的实际覆盖范围判断。';
+      $('results').innerHTML=d.results.length?d.results.map((x,i)=>`<div class="result"><h3>#${x.rank} ${esc(x.title)}</h3><p class="muted">${esc(archiveLabel(x.archive_scope))} · 会话 ID ${x.id} · ${esc(x.project_name || '未归属')} · ${esc(sourceNames[x.source] || x.source)} · BM25 ${Number(x.bm25_score).toPrecision(3)}</p>${x.matched_messages.map((m,j)=>`<div class="message"><small>位置 ${m.position} · ${esc(m.role)}</small>${feishuMessageInfo(m)}<pre>${esc(m.text ?? m.preview ?? '')}</pre><button class="secondary" onclick="readResult(${i},${j})">读取该来源原文</button>${m.feishu?` <button class="secondary" onclick="showFeishuContext(${i},${j})">展开飞书上下文</button>`:''}</div>`).join('')}<button class="secondary" onclick="readResult(${i})">读取命中及允许的上下文</button></div>`).join(''):'没有匹配结果；请结合上面的实际覆盖范围判断。';
       $('reader-card').hidden=true;
     }catch(e){notice(e.message,true)}
   };
@@ -545,6 +602,7 @@
   $('ensure-global').onclick=async()=>{try{const d=await request('/api/projects/global',{method:'POST'});await refreshProjects();$('assign-project').value=String(d.id);notice(`全局项目已就绪：${d.name}（本机 #${d.id}）`)}catch(e){notice(e.message,true)}};
   $('assign-save').onclick=()=>runProjectChange('/api/projects/assign',{conversation_id:Number($('assign-conversation').value),project_id:Number($('assign-project').value)});
   Promise.all([refreshStatus(),refreshProjects(),refreshSettings(),refreshUpload()]).then(()=>{$('scope').onchange();renderUploadProjects()}).catch(e=>notice(e.message,true));
+  setInterval(()=>{if($('feishu').classList.contains('active'))refreshFeishu().catch(()=>{})},2000);
   setInterval(()=>{if($('overview').classList.contains('active'))refreshStatus().catch(()=>{})},3000);
 </script>
 </body>

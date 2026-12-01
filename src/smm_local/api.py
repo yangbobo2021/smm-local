@@ -23,6 +23,33 @@ from .managed_documents import ManagedDocuments
 from .managed_document_uploads import ManagedDocumentUploads
 from .document_sync import DocumentSync, schedule as schedule_documents, hub_projects, hub_sources, combined_listing
 from .document_search import search as search_documents,read as read_document,original as original_document
+from .feishu import Feishu
+from .feishu_cli import FeishuError
+
+
+class FeishuPage(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    page_token: str | None = None
+    limit: StrictInt = Field(default=20, ge=1, le=50)
+
+
+class FeishuAdd(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    chat_id: str
+
+
+class FeishuSync(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    source_id: str | None = None
+
+
+class FeishuStop(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    task_id: str
+
+
+class FeishuContext(FeishuPage):
+    reference: str
 
 
 class DocumentConfig(BaseModel):
@@ -201,6 +228,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     documents = Documents(db)
     library = ManagedDocuments(db)
     native_uploads = ManagedDocumentUploads(library)
+    feishu = Feishu(db)
     stop = threading.Event()
     run_lock = threading.Lock()
     active: SyncJob | None = None
@@ -279,6 +307,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         stop.clear()
+        feishu.start_worker()  # Only persisted, explicitly requested tasks; no new pull round.
         processing_worker = threading.Thread(target=native_uploads.run_pending, name="smm-document-resume", daemon=True)
         processing_worker.start()
         worker = None
@@ -291,6 +320,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
         try:
             yield
         finally:
+            feishu.close()
             with run_lock:
                 stop.set()
                 pending.clear()
@@ -330,6 +360,13 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     async def value_error_handler(request, exc: ValueError):
         return __import__("fastapi").responses.JSONResponse(status_code=400, content={"detail": str(exc)})
 
+    @app.exception_handler(FeishuError)
+    async def feishu_error(request, exc: FeishuError):
+        statuses = {"identity": 409, "conflict": 409, "pagination": 409,
+                    "authorization": 401, "permission": 403, "network": 503, "rate_limit": 429}
+        return __import__("fastapi").responses.JSONResponse(
+            status_code=statuses.get(exc.code, 400), content={"detail": str(exc), "error": exc.result()})
+
     @app.get("/", response_class=HTMLResponse)
     def index():
         return files("smm_local").joinpath("static/index.html").read_text(encoding="utf-8")
@@ -366,6 +403,54 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
                 or request.headers.get("Origin") != f"{request.url.scheme}://{request.url.netloc}"
                 or request.headers.get("X-SMM-UI") != "1"):
             raise HTTPException(403, "请从本机状态页执行此操作")
+
+    def feishu_input(request, *, control=False):
+        if request.query_params:
+            raise FeishuError("input", "此飞书入口不接受额外查询参数或身份覆盖")
+        if control:
+            require_local_control(request)
+
+    @app.get("/api/feishu/status")
+    def feishu_status(request: Request):
+        feishu_input(request)
+        return feishu.status()
+
+    @app.post("/api/feishu/check")
+    def feishu_check(request: Request):
+        feishu_input(request, control=True)
+        return feishu.status(check=True)
+
+    @app.post("/api/feishu/chats")
+    def feishu_chats(body: FeishuPage, request: Request):
+        feishu_input(request, control=True)
+        return feishu.chats(body.page_token, body.limit)
+
+    @app.post("/api/feishu/sources")
+    def feishu_add(body: FeishuAdd, request: Request):
+        feishu_input(request, control=True)
+        return feishu.add(body.chat_id)
+
+    @app.delete("/api/feishu/sources/{source_id}")
+    def feishu_remove(source_id: str, request: Request):
+        feishu_input(request, control=True)
+        return feishu.remove(source_id)
+
+    @app.post("/api/feishu/sync")
+    def feishu_sync(body: FeishuSync, request: Request):
+        feishu_input(request, control=True)
+        task = feishu.start(body.source_id)
+        feishu.start_worker()
+        return task
+
+    @app.post("/api/feishu/stop")
+    def feishu_stop(body: FeishuStop, request: Request):
+        feishu_input(request, control=True)
+        return feishu.stop(body.task_id)
+
+    @app.post("/api/feishu/context")
+    def feishu_context(body: FeishuContext, request: Request):
+        feishu_input(request)
+        return feishu.context(**body.model_dump())
 
     @app.put("/api/sources/{source}/enabled")
     def enable_source(source: str, request: Request, enabled: bool = Body(embed=True)):

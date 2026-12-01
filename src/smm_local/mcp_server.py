@@ -64,6 +64,18 @@ def create_mcp(archive: Archive | None = None) -> FastMCP:
         return json.dumps(combined_listing(db) if include_hub else db.projects(), ensure_ascii=False)
 
     @server.tool(annotations=readonly)
+    def list_feishu_sources() -> str:
+        """Read cached Feishu account/project/source/task state. No network or authorization. Set up with smm feishu configure, select chats, then explicitly sync. All Feishu sources share one local project; documents arrive in a later feature."""
+        from .feishu import Feishu
+        return json.dumps(Feishu(db).status(), ensure_ascii=False)
+
+    @server.tool(annotations=readonly)
+    def read_feishu_context(reference: str, page_token: str | None = None, limit: StrictInt = 20) -> str:
+        """Expand saved Feishu context using a single matched message reference. Default 20, range 1–50. Use returned previous/next tokens with the same limit. Roots/parents are separate related messages; missing coverage is explicit. Never fetches Feishu or attachments."""
+        from .feishu import Feishu
+        return json.dumps(Feishu(db).context(reference, page_token, limit), ensure_ascii=False)
+
+    @server.tool(annotations=readonly)
     def resolve_project(cwd: str) -> str:
         """Find the configured project for a working directory or its nearest parent."""
         return json.dumps(db.resolve_project(cwd), ensure_ascii=False)

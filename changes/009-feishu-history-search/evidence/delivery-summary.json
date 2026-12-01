@@ -1,0 +1,43 @@
+{
+  "R1": {
+    "independent_status": "blocked",
+    "opinion_sha256": "b1121410f3faad75e81e4078aea192fa15ff9c80b54850d5d935d68036f72508",
+    "registration_status": "judged",
+    "receipt_sha256": "140d87c1c7686c0e5791f05713a330bbfc2eba28392143f4acf6aa170ee98bbd",
+    "registration_reason": null
+  },
+  "R2": {
+    "independent_status": "passed",
+    "opinion_sha256": "9eb9dd2d92d440a0f2eec01d7f216a79d4d5bad60362b9c3307cc24311997c82",
+    "registration_status": "blocked",
+    "receipt_sha256": "640913cb68e2b44cb44e079fc051ec3d83d5645261222c4f1bb20257b96deecd",
+    "registration_reason": "selected delivery scope lacks required passing scene evidence"
+  },
+  "R3": {
+    "independent_status": "blocked",
+    "opinion_sha256": "527712e1e3163ace02bfce43c678cb5fbafebfc5d6077b520d74ef21823f97cf",
+    "registration_status": "judged",
+    "receipt_sha256": "38a4a19e0f8c3826bcff85f9307063ee1c5ded48fd85e3ff9578e223a4e10b37",
+    "registration_reason": null
+  },
+  "scope_update": {
+    "confirmed_on": "2026-12-01",
+    "user_quote": "009意图不需要额外在Windows/Ubuntu 进行测试验收，没有对应的环境数据。",
+    "prior_R1_R3_judgments": "historical baseline 000003; Windows/Ubuntu live-test blockers withdrawn; not current complete-delivery judgments",
+    "business_evidence_reused": true,
+    "remaining_checks": "Historical platform-scope update: macOS gaps were then outstanding. Current four local live checks passed; regular CI and full requirement delivery judgments remain separate (LIVE-MAC-20261201.md)."
+  },
+  "local_live_completion_20261201": {
+    "report": "LIVE-MAC-20261201.md",
+    "AT": "AT-009-feishu",
+    "definitions": "000004",
+    "group_messages": 11968,
+    "dm_messages": 3460,
+    "product_code_changed": false,
+    "auth_review": "passed/registered",
+    "business_execution": "completed",
+    "business_review": "four live checks passed and registered",
+    "historical_judgments_rewritten": false,
+    "merge_performed": false
+  }
+}

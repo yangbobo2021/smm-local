@@ -1,0 +1,54 @@
+{
+  "confirmed_on": "2026-12-01",
+  "user_quote": "009意图不需要额外在Windows/Ubuntu 进行测试验收，没有对应的环境数据。",
+  "prior_definitions_sha256": "d83516f1cbc75e34cc40952867148a51aed3d76337fdac0d9468c3754bcdd4bb",
+  "current_definitions": {
+    "status": "current",
+    "acceptance_id": "AT-009-feishu",
+    "version": 4,
+    "sha256": "2d6d092521bf8f684ccd0fe55be143944c8bb812ed59ac4e1bd538245298b009",
+    "path": ".acceptance/native-v1/AT-009-feishu/definitions/000004.json",
+    "requirement_ids": [
+      "R1",
+      "R2",
+      "R3"
+    ],
+    "scene_ids": [
+      "SC1",
+      "SC2",
+      "SC3",
+      "SC4",
+      "SC5",
+      "SC6"
+    ],
+    "scenes_needing_revalidation": []
+  },
+  "business_implementation_unchanged": true,
+  "test_case_ids_preserved": true,
+  "reuse_basis": "仅平台要求及规格来源摘要变化；保留原24TC对应的原始输入、断言、产品/wheel摘要、执行与独立意见。未重新运行飞书业务，不将旧定义整体验收意见作为当前结论。",
+  "withdrawn_obligations": [
+    "Windows/Ubuntu额外真实CLI/授权/对话/刷新/后台实机验收",
+    "以缺少Win11或Ubuntu24.04环境阻塞009"
+  ],
+  "retained_obligations": [
+    "macOS真实验收及剩余样本/首次授权/三入口/在途任务",
+    "已有三平台常规CI及真实失败",
+    "只读/隐私/统一归属/原文资格等业务判据"
+  ],
+  "historical_evidence": ".acceptance-local/009/native-view-delivery.json",
+  "current_scope_review": "changes/009-feishu-history-search/evidence/SCOPE-20261201.md",
+  "link_regression": {
+    "test_file": "tests/test_document_formats_help_discovery.py",
+    "result": "5 passed",
+    "original_cases_retained": 4,
+    "new_anchor_inventory_case": 1,
+    "public_log": "changes/009-feishu-history-search/evidence/logs/scope-help-regression.txt",
+    "raw_log_sha256": "08256b1971fd4ac21a8a26bc619d513a112a220167e53d730400c7094ec7d193"
+  },
+  "independent_scope_review": {
+    "reviewer_session": "/root/feishu_scope_20261201_review",
+    "raw_opinion_sha256": "1f3cdf2b73805d46c0d3d453c835a8ccd1e3f200fd6dc596327249b13d3971db",
+    "result": "scope_and_targeted_fix_accepted",
+    "does_not_grant_full_delivery": true
+  }
+}

@@ -384,3 +384,73 @@ smm upload reconcile --use local --expected-hub-revision <刚查看的hub.revisi
 ```
 
 `--use local` 明确重新提交刚显示的本机规则，必须同时带刚查看差异输出中的 `hub.revision` 与 `local.generation`；少一个、任一已过期或调用期间本机规则又有修改，都拒绝且不覆盖当前规则，需重新查看。不能自动改用另一入口后来保存的本机规则。`--use hub` 明确采用调用时 Hub 当前规则，仍保护调用期间的本机新保存；也可提供 `--expected-local-generation` 绑定刚查看的本机代次。Web 两种对账按钮均绑定页面所显示的两端版本，过期需重新查看。恢复期间正文关闭；Hub 回到旧库会更换控制代次，原回执失效，明确对账后只补当前允许的缺失消息。手工连保护标记一起回滚不属于受支持恢复方式。
+
+
+## 飞书聊天检索（009 开发中）
+
+本节仅适用于包含009的候选代码，不是0.5.0已发布功能。先在独立目录/环境安装本PR的检出代码，避免替换日常实例。macOS/Linux示例：
+
+```sh
+uv venv .feishu-preview
+uv pip install --python .feishu-preview/bin/python <本PR检出目录的绝对路径>
+.feishu-preview/bin/smm feishu --help
+```
+
+Windows对应入口为`.feishu-preview\Scripts\python.exe`和`smm.exe`。以下`smm`均指该独立环境的入口，`<档案>`是自己选择的同一个独立SQLite文件绝对路径；不要使用日常档案。安装包仍使用开发版本号0.5.0，不能据版本号判断有此功能，要核对本PR提交和`feishu --help`。候选证据与限制见[009验收说明](changes/009-feishu-history-search/evidence/README.md)。
+
+### 在终端接入，网页选择会话
+
+已装其他版本时，不覆盖全局CLI，可独立安装已验证版本（需要Node.js/npm和安装时网络）：
+
+```text
+npm install --prefix <独立CLI目录> @larksuite/cli@1.0.58
+```
+
+原生可执行文件在该目录的`node_modules/@larksuite/cli/bin/lark-cli`；Windows为`node_modules\@larksuite\cli\bin\lark-cli.exe`。在终端用此绝对路径加`--version`核对；SMM的`--cli`填写这份原生文件，不填写npm命令或`.cmd`包装入口。应用配置、授权与下面命令均使用这份CLI。安装其他平台版本不等于已验证该系统的真实授权路径。
+
+1. 使用已部署的**官方飞书CLI 1.0.58**及其已授权的用户profile。该版本的安装方式见[官方CLI仓库](https://github.com/larksuite/cli)，运行所安装的原生`lark-cli --version`核对；不要用其他版本替代已验证版本。Windows引用其原生`lark-cli.exe`，不能填写cmd/bat包装脚本。用`lark-cli profile list`取得profile名称，`lark-cli --profile <名称> auth status --json`检查**用户**身份；不以机器人授权代替。需要的只读权限为`im:chat:read`、`im:message:readonly`、`im:message.group_msg:get_as_user`、`im:message.p2p_msg:get_as_user`及`offline_access`。缺权限/授权时按CLI管理员流程处理；不要把令牌或密码粘到SMM网页或Agent聊天。
+缺少授权时，先在终端设置所引用的配置目录：macOS/Linux使用`export LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`，Windows PowerShell使用`$env:LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`。在同一终端用官方原生CLI执行（不要求把令牌交给SMM）：
+
+```text
+lark-cli --profile <名称> auth login --scope "im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access"
+lark-cli --profile <名称> auth status --json
+```
+
+`im:chat:read`用于列目录，三个消息权限用于读取消息、群和人类单聊，`offline_access`供CLI正常刷新。应用需要由有权限的维护者配置这些只读权限并对当前用户可用；浏览器授权不能突破企业或会话的限制。原CLI尚未配置应用时按上述官方仓库的首次配置流程完成，再从`profile list`取得名称。Windows可把命令入口替换为原生exe绝对路径。
+
+2. 在运行SMM服务的同一系统账户下接入：
+
+```text
+smm --db <档案> feishu configure --cli <官方原生CLI绝对路径> --config-dir <既有CLI配置目录绝对路径> --profile <profile名称>
+smm --db <档案> feishu status --check
+smm --db <档案> maintenance open
+```
+
+`--config-dir`省略时使用`LARKSUITE_CLI_CONFIG_DIR`或`~/.lark-cli`；`--profile`省略时固定当前有效应用，而不是以后跟随默认切换。SMM只保存CLI路径、配置目录和身份引用；令牌仍由原CLI保存和刷新，勿复制轮转凭据到另一个目录。服务账户必须能读取原配置并执行该CLI。更换账号须重新configure，旧账号快照保留，同一飞书项目不变。
+
+3. 本机Web主导航进入“飞书”。先检查账号，再点击刷新会话目录，选择要纳入的群/人类单聊；需要更多会话时点目录下一页。相同显示名按会话ID区分，机器人单聊不提供选择。添加只登记选择，点击“更新”才获取消息。也可在终端用`feishu chats [--page-token <上一页page_token>]`取得`chat_id`，再`feishu add --chat-id <chat_id>`。
+4. 运行`feishu sync`或网页更新，保存返回的任务ID。终端退出任务仍由同一用户后台服务运行；用`feishu status`或网页观察状态、消息数、线程覆盖和最近完整核对。没有配置时网页会显示接入指引，不影响原有Agent或文档检索。
+
+### 搜索与读原文
+
+从`feishu status`取得自动创建的`project.id`，在Web“检索测试”按该项目搜索，或：
+
+```text
+smm --db <档案> search "显著原词" --local --scope project --project-id <飞书项目ID>
+smm --db <档案> read --reference <matched_messages中该消息的reference>
+smm --db <档案> feishu context --reference <同一单条消息reference> --limit 20
+```
+
+默认联合检索也包含本机飞书候选；项目检索依现有项目关联规则限定范围，不会自动包含飞书项目。可以在“项目”页重命名/关联统一项目，但不能把单个来源搬出、清空归属或合并掉该项目。根/父消息单列；上下文每页1–50条，按返回的`previous_page_token/next_page_token`翻页并保持相同reference和limit，不额外访问飞书。普通群/单聊显示主消息序列，话题消息显示该话题已保存的回复。
+
+Agent使用该候选环境的`smm-mcp --db <档案>`：`list_feishu_sources`查看本地覆盖，再用现有`search_conversations`/`read_conversation(reference=...)`查找和读回；`read_feishu_context(reference=..., page_token=..., limit=20)`展开本地上下文。MCP只提供读取，接入/选会话/更新在终端或Web操作。搜索返回的单条引用直接传回，不手造档案ID。Web原文卡有“展开飞书上下文”。
+
+### 更新、停止和已有历史
+
+- 有新讨论时再次明确更新。每轮核对所选会话可访问历史及已知话题，可能耗时；新消息获取截至本轮显示的时间，上游不是事务快照。保留分页进度，失败后再次sync继续，不能把部分成功当完整历史。
+- `feishu stop <任务ID>`或网页中止后，服务重启不自动恢复该任务；正常服务中断只恢复此前明确启动且未中止的在途任务，不会自己新建轮次。停止最多等待当前有界CLI调用收尾。
+- `feishu remove <status中的来源ID>`退出该来源的检索和原文读取、保留归档、不改动飞书。重新从目录纳入后重新获取/核对才恢复资格，旧引用不会复活，统一项目不变。
+- 已捕获的编辑覆盖当前文字版本，旧引用提示重新检索；明确撤回保留旧本地正文并标注快照。无法核验会标明“未核验”，不当作撤回或完整成功。离线仍可读取有效的已存快照。
+- 仅支持文字和富文本中可识别的文字，其他类型显示覆盖限制；不会下载图片/附件、打开云文档、调用外部模型。链接文字可能命中，不代表链接目标已采集。资料过旧、权限不足、授权失败或部分历史缺失，应先看飞书页状态，再决定是否更新或重新授权。
+
+009按2026-12-01确认仅以本机macOS做真实飞书接入验收，不额外要求Windows/Ubuntu实机账号或数据；现有跨平台CI保留，未做的真实授权不宣称已验证。实际覆盖及本机剩余限制见验收说明。候选服务清理用同一环境`smm --db <档案> stop-on-demand`，不会注销官方CLI凭据，也不删除飞书服务器内容。

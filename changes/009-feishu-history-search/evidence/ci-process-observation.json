@@ -1,0 +1,93 @@
+{
+  "scope": "synthetic test fixture; no Feishu or product execution",
+  "historical_ci": {
+    "head": "1ac55d2a0bd5aca52de1704dabc5194bcd251742",
+    "job": "https://github.com/yangbobo2021/smm-local/actions/runs/46540533686/job/142277721295",
+    "expected_error": "test Hub descendants did not exit before database reopen",
+    "actual_error": "task process identity changed",
+    "historical_identity_fields_not_recorded": true
+  },
+  "unmodified_local_observation": {
+    "attempts": 64,
+    "test_failures": 0,
+    "startup_transitions_observed": 2,
+    "raw_sha256": "02cc4462a9205a78b113807325c57df4c0a178fcce7abe50f2446966641c134f"
+  },
+  "controlled_native_window": {
+    "explicit_scheduler_control": "Darwin POSIX_SPAWN_START_SUSPENDED; no fabricated process identities",
+    "same_pid": true,
+    "same_creation_time": true,
+    "changed_fields": [
+      "argv",
+      "exe"
+    ],
+    "before": {
+      "argv0": "<venv>/bin/python",
+      "exe": "<framework>/bin/python3.14"
+    },
+    "after": {
+      "argv0": "<framework>/Resources/Python.app/Contents/MacOS/Python",
+      "exe": "<framework>/Resources/Python.app/Contents/MacOS/Python"
+    },
+    "path_prefixes_normalized": true,
+    "rejection_path": [
+      "stop_enrolled_test_hub",
+      "terminate_verified",
+      "matching_process"
+    ],
+    "early_publication_error": "task process identity changed",
+    "ready_publication_error": "test Hub descendants did not exit before database reopen",
+    "foreign_untouched": true,
+    "raw_sha256": "08ada6b49cce41b300e2d06b774e7b50b2b6961135d7c6c59bb15e48317338ae",
+    "comparison_raw_sha256": "279f09deabcc838c9e6aa1de8c994d943331be996c6a6a3d7c2874d95bed8cde"
+  },
+  "fixed_local_observation": {
+    "attempts": 64,
+    "identity_failures": 0,
+    "observed_transitions": 0,
+    "test_source_sha256": "312d928005e18049252e728bb1cda57c20d62901adeed64174c33433110a3012"
+  },
+  "regression": {
+    "focused_exit_and_process_cases": 8,
+    "fast_ci_command_cases": 37
+  },
+  "candidate_files_sha256": {
+    "tests/test_vibeinsight_test_process.py": "312d928005e18049252e728bb1cda57c20d62901adeed64174c33433110a3012",
+    "tests/document_formats_platform.py": "d01864051c125b0e9aa63341aae76c39a2bad67d4ace1754829b3b45a79f486f",
+    "tests/document_formats_exit_observer.py": "9716a8c257af8244fd0f70ddbf62593117ec3993e35a59820fe7875a3491630c",
+    "tests/test_vibeinsight_sync.py": "fd919a8a9a49dffae51b12e7acd5f0dcf0e28e4a79f1086bb90624cd0b48ff9b",
+    ".github/workflows/feishu-contracts.yml": "01598b64f4e2ca954860a3870ca21b04c28b3242668b15234ae6d59e729bb6ed"
+  },
+  "candidate_three_platform_ci": "not yet executed at this source commit; final status in PR #50",
+  "local_command_receipts": [
+    {
+      "artifact": "fixed-regression-v1.log",
+      "command": "PYTHONPATH=src <test-python> -m pytest -q tests/test_vibeinsight_test_process.py tests/test_document_formats_exit_observer.py",
+      "exit_code": 0,
+      "stdout_sha256": "ad2876350bd0bf4d36d275e4aee047c99115320b4ef3580dc7394af700d0e81d",
+      "original_exec_session": 82890
+    },
+    {
+      "artifact": "local-fast.log",
+      "command": "PYTHONPATH=src <test-python> -m pytest -q tests/test_feishu_entry.py tests/test_feishu_capture.py tests/test_feishu_interfaces.py tests/test_feishu_protocols.py tests/test_feishu_processes.py tests/test_feishu_review_guards.py tests/test_vibeinsight_test_process.py --junitxml=.acceptance-local/009/ci-process-20261201/local-fast-results.xml",
+      "exit_code": 0,
+      "stdout_sha256": "7fc470b0066de8d2c42d8c1ef2119eba5e9e319d4ec8c4b93a5963b13df698be",
+      "original_exec_session": 24300
+    },
+    {
+      "artifact": "fixed-transitions.log",
+      "command": "<test-python> .acceptance-local/009/ci-process-20261201/diagnose.py",
+      "exit_code": 0,
+      "stdout_sha256": "3f101e0418c80555d631dd66b61d2dce91537de9c1fbb2de6b49775013daad25",
+      "original_exec_session": 73893
+    },
+    {
+      "artifact": "controlled-window-v3.log",
+      "command": "<test-python> .acceptance-local/009/ci-process-20261201/controlled_window.py",
+      "exit_code": 0,
+      "stdout_sha256": "6a18c69ca1c2295e6fc6f4158126507810efbbb6f4491330217f33f989c5b186",
+      "original_exec_session": 78557
+    }
+  ],
+  "tool_receipts_raw_sha256": "48b223acefad3834f500ba0a9c4ec1b9fead1adf35912b4071bb89b976cbc739"
+}

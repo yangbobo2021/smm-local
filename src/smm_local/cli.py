@@ -30,8 +30,15 @@ def _before_batch_id(value: str) -> int:
     return batch_id
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        if self.prog.startswith("smm feishu"):
+            self.exit(2, json.dumps({"ok": False, "error": {"code": "input", "message": message}}, ensure_ascii=False) + "\n")
+        super().error(message)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="smm", description="本机 Agent 对话知识库")
+    parser = _Parser(prog="smm", description="本机 Agent 对话知识库")
     parser.add_argument("--db", help="知识库 SQLite 路径")
     sub = parser.add_subparsers(dest="command", required=True)
     sync = sub.add_parser("sync", help="立即导入新增对话")
@@ -180,7 +187,32 @@ def main() -> None:
     assign.add_argument("conversation_id", type=int)
     assign.add_argument("--project-id", type=int, required=True, help="smm projects 返回的目标本机项目 ID")
     assign.add_argument("--confirm", help="上次预览返回的 confirmation，归属/范围/规则变化后须重取")
-    args = parser.parse_args()
+    feishu = sub.add_parser("feishu", help="只读接入飞书，统一项目并在本机检索；不自动获取新轮次")
+    fa = feishu.add_subparsers(dest="feishu_action", required=True)
+    fc = fa.add_parser("configure", help="在终端引用已授权的官方CLI1.0.58；不复制凭据")
+    fc.add_argument("--cli", required=True, help="当前账户可执行的官方CLI绝对路径")
+    fc.add_argument("--config-dir", help="既有CLI配置目录；默认CLI环境覆盖或~/.lark-cli")
+    fc.add_argument("--profile", help="官方CLI profile list中的profile；省略则固定当前有效应用")
+    fs = fa.add_parser("status", help="查看账号、统一项目、来源ID、任务ID和已取得范围")
+    fs.add_argument("--check", action="store_true", help="明确检查授权；不获取消息")
+    fl = fa.add_parser("chats", help="明确刷新可选群/人类单聊目录，目录ID用于add")
+    fl.add_argument("--page-token", help="原样取上一目录响应的page_token")
+    fl.add_argument("--limit", type=int, default=20, help="1至50，默认20")
+    add = fa.add_parser("add", help="选择chats返回的会话ID；自动归统一飞书项目，随后sync")
+    add.add_argument("--chat-id", required=True)
+    sync_feishu = fa.add_parser("sync", help="明确启动/继续更新，返回任务ID；用status观察完成")
+    sync_feishu.add_argument("--source-id", help="status中的来源ID；省略更新全部当前账号已选来源")
+    fc = fa.add_parser("context", help="按单条消息reference展开本地前后/话题，不访问飞书")
+    fc.add_argument("--reference", required=True, help="搜索返回的matched_messages中的单消息reference")
+    fc.add_argument("--page-token", help="原样取上下文previous_page_token或next_page_token")
+    fc.add_argument("--limit", type=int, default=20, help="1至50，默认20，续页保持一致")
+    fa.add_parser("stop", help="主动中止任务，重启后不自动恢复").add_argument("task_id")
+    fa.add_parser("remove", help="来源移出检索/读取；归档保留，不改飞书").add_argument("source_id")
+    args, unknown = parser.parse_known_args()
+    if unknown:
+        if args.command == "feishu":
+            parser.exit(2, json.dumps({"ok": False, "error": {"code": "input", "message": "不支持的参数：" + " ".join(unknown)}}, ensure_ascii=False) + "\n")
+        parser.error("unrecognized arguments: " + " ".join(unknown))
     db_path = Path(args.db or shared_db_path()).expanduser()
     if args.command == "stop-on-demand" and not db_path.is_file():
         print('{"ok": true}')
@@ -191,7 +223,39 @@ def main() -> None:
             run_service(db, args.host, args.port, on_demand=args.on_demand,
                         sync_on_start=not args.skip_initial_sync)
             return
-        if args.command == "maintenance":
+        if args.command == "feishu":
+            from .feishu import Feishu
+            manager = Feishu(db)
+            action = args.feishu_action
+            if action == "configure":
+                result = manager.configure(args.cli, args.config_dir, args.profile)
+            elif action == "status":
+                result = manager.status(args.check)
+            elif action == "chats":
+                result = manager.chats(args.page_token, args.limit)
+            elif action == "add":
+                result = manager.add(args.chat_id)
+            elif action == "context":
+                result = manager.context(args.reference, args.page_token, args.limit)
+            elif action == "sync":
+                from .service import _request as local_request
+                from urllib.error import HTTPError
+                from .feishu_cli import FeishuError
+                try:
+                    result = local_request(ensure_service(db, sync_on_start=False), "/api/feishu/sync", method="POST", data={"source_id": args.source_id}, timeout=10)
+                except HTTPError as exc:
+                    try:
+                        error = json.load(exc)["error"]
+                        if not isinstance(error.get("code"), str) or not isinstance(error.get("message"), str):
+                            raise ValueError()
+                    except (ValueError, KeyError, TypeError, AttributeError):
+                        raise FeishuError("operation", "本机飞书服务拒绝更新，请查看同档案feishu status") from None
+                    raise FeishuError(error["code"], error["message"]) from None
+            elif action == "stop":
+                result = manager.stop(args.task_id)
+            else:
+                result = manager.remove(args.source_id)
+        elif args.command == "maintenance":
             result = maintain(db, args.action, args.source)
         elif args.command == "configure-hub":
             result = configure_and_start(db, args.address, args.device_name, args.token_file)
@@ -233,6 +297,8 @@ def main() -> None:
             else:
                 result = registry.purge_batch(db, args.source_id, args.batch)
         elif args.command == "doctor":
+            from .feishu import Feishu
+
             manifest = Path.home() / ".local/share/smm-local/install.json"
             installation = json.loads(manifest.read_text()) if manifest.is_file() else {}
             mcp_path = installation.get("mcp_path", "")
@@ -254,6 +320,7 @@ def main() -> None:
             endpoint = running_service(db)
             service_ok = endpoint is not None
             result = {"database_ok": database_ok, "database_path": str(db.db_path), "sources": sources,
+                      "feishu": {"configured": bool(Feishu(db).config())},
                       "agents": agents, "skills": skills, "installation": installation,
                       "service_ok": service_ok, "service_url": endpoint["url"] if endpoint else None,
                       "model_auth_checked": False, "status": db.status(),
@@ -323,6 +390,12 @@ def main() -> None:
         else:
             raise AssertionError(args.command)
     except (OSError, RuntimeError, ValueError) as exc:
+        if args.command == "feishu":
+            from .feishu_cli import FeishuError
+            import sys
+            error = exc.result() if isinstance(exc, FeishuError) else {"code": "operation", "message": str(exc)}
+            print(json.dumps({"ok": False, "error": error}, ensure_ascii=False), file=sys.stderr)
+            raise SystemExit(1)
         parser.error(str(exc))
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

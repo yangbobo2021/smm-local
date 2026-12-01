@@ -59,9 +59,14 @@ def issue(db, conversation_id, messages, *, scope="local", hub_id=None, project_
         conversation = con.execute("SELECT source,source_session_id FROM conversations WHERE id=?", (conversation_id,)).fetchone()
         if conversation is None:
             raise ValueError("对话不存在")
+        from .core import _feishu_source
+        feishu = _feishu_source(con, conversation_id) if conversation["source"] == "feishu" else None
+        if feishu is not None and (not feishu["active"] or not feishu["visible"]):
+            raise ValueError("飞书来源已移出或尚未恢复读取资格")
         ids = [m.get("_message_id", m.get("hub_message_id")) for m in messages]
         expected = {m.get("_message_id", m.get("hub_message_id")): m.get("content_version") or message_version(m) for m in messages}
         source_keys = {m.get("_message_id", m.get("hub_message_id")): m.get("source_key") for m in messages}
+        feishu_versions = {m.get("_message_id", m.get("hub_message_id")): m.get("feishu", {}).get("version") for m in messages}
         stamps = []
         for message_id in dict.fromkeys(ids):
             row = con.execute("SELECT id,source_key,position,role,text,timestamp FROM messages WHERE id=? AND conversation_id=?",
@@ -70,7 +75,15 @@ def issue(db, conversation_id, messages, *, scope="local", hub_id=None, project_
                     or (source_keys[message_id] is not None and source_keys[message_id] != row["source_key"])):
                 raise ValueError("原消息已改变，请重新检索")
             stamps.append({"id": row["id"], "source_key": row["source_key"], "position": row["position"], "version": message_version(dict(row))})
-    return sign({"format": 1, "kind": "citation", "archive_scope": scope, "archive_id": identity, "hub_id": hub_id,
+            if feishu is not None:
+                meta = con.execute("SELECT version FROM feishu_message_metadata WHERE id=?", (row["id"],)).fetchone()
+                if not meta:
+                    raise ValueError("飞书原消息的来源资料不完整")
+                if feishu_versions[message_id] is not None and feishu_versions[message_id] != meta[0]:
+                    raise ValueError("飞书原消息状态已改变，请重新检索")
+                stamps[-1]["feishu_version"] = meta[0]
+    extension = {"feishu_generation": feishu["generation"]} if feishu is not None else {}
+    return sign({"format": 1, "kind": "citation", "archive_scope": scope, "archive_id": identity, "hub_id": hub_id, **extension,
                  "conversation_id": conversation_id, "source": conversation["source"],
                  "origin_identity": digest([conversation["source"], conversation["source_session_id"]]), "messages": stamps,
                  "project_ids": project_ids}, key)
@@ -104,6 +117,11 @@ def read(db, reference, *, start=None, end=None):
         raise ValueError("远端引用应由联合档案入口读取")
     conversation_id = payload["conversation_id"]
     result = db.read(conversation_id, include_message_ids=True)
+    from .core import _feishu_source
+    with db.connect() as con:
+        feishu = _feishu_source(con, conversation_id) if result["source"] == "feishu" else None
+    if feishu is not None and payload.get("feishu_generation") != feishu["generation"]:
+        raise ValueError("飞书来源资格已改变，请重新检索")
     if digest([result["source"], result["source_session_id"]]) != payload["origin_identity"]:
         raise ValueError("引用的来源身份已改变，请重新检索")
     indexed = {m["_message_id"]: m for m in result["messages"]}
@@ -114,8 +132,12 @@ def read(db, reference, *, start=None, end=None):
                 or (payload["archive_scope"] == "local" and message["position"] != stamp["position"])
                 or message_version(message) != stamp["version"]):
             raise ValueError("引用的原消息或内容版本已改变，请重新检索")
+        if feishu is not None and stamp.get("feishu_version") != message.get("feishu", {}).get("version"):
+            raise ValueError("飞书消息内容或关联版本已改变，请重新检索")
         if (start is None or message["position"] >= start) and (end is None or message["position"] <= end):
             selected.append(message)
     title = next((m["text"].strip().splitlines()[0][:120] for m in selected
                   if m["role"] == "user" and m["text"].strip()), "(无用户消息)")
+    if feishu is not None:
+        title = result["title"]
     return {**result, "title": title, "messages": selected}

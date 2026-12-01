@@ -14,12 +14,19 @@ from test_vibeinsight_sync import stop_enrolled_test_hub
 
 @pytest.mark.parametrize('natural', [True, False])
 def test_test_hub_stop_waits_for_real_descendants_and_preserves_foreign_process(natural):
+    ready = 'sys.stdout.buffer.write(b"smm-child-ready\\n");sys.stdout.buffer.flush()\n'
     child_code = ('import psutil,sys,time\n'
                   'parent=psutil.Process(int(sys.argv[1]))\n'
+                  + ready +
                   'try:parent.wait(timeout=30)\n'
-                  'except psutil.TimeoutExpired:pass\n') if natural else 'import time;time.sleep(40)'
+                  'except psutil.TimeoutExpired:pass\n') if natural else 'import sys,time\n' + ready + 'time.sleep(40)\n'
     parent_code = ('import json,os,subprocess,sys\n'
-                   'child=subprocess.Popen([sys.executable,"-B","-c",sys.argv[1],str(os.getpid())])\n'
+                   'child=subprocess.Popen([sys.executable,"-B","-c",sys.argv[1],str(os.getpid())],stdout=subprocess.PIPE)\n'
+                   # A macOS/Windows launcher can still exec the real interpreter
+                   # after Popen returns. Publish the tree only after that child
+                   # runs its own code; keep strict argv/exe checks unchanged.
+                   'assert child.stdout.readline()==b"smm-child-ready\\n"\n'
+                   'child.stdout.close()\n'
                    'print(json.dumps({"pid":os.getpid(),"child":child.pid}),flush=True)\n'
                    'sys.stdin.buffer.read(1)\n')
     foreign = subprocess.Popen([sys.executable, '-B', '-c', 'import time;time.sleep(40)'])
