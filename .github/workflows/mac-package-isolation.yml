@@ -1,0 +1,41 @@
+name: Mac isolated package entrypoints
+on:
+  pull_request:
+    paths:
+      - tests/package_install_help_probe.py
+      - .github/workflows/mac-package-isolation.yml
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+jobs:
+  installed:
+    runs-on: macos-15
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: '3.14'
+      - run: uv sync
+      - run: uv run --no-sync python scripts/build_packages.py
+      - name: Inspect independent installed packages
+        shell: bash
+        run: |
+          mkdir -p isolated-evidence
+          uv venv hub-env
+          uv venv local-env
+          uv pip install --python hub-env/bin/python dist/packages/smm_hub-*.whl
+          uv pip install --python local-env/bin/python dist/packages/smm_local-*.whl
+          # -I and module paths prove imports cannot silently use repository src.
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/hub-env/bin/python" -I "$GITHUB_WORKSPACE/tests/package_install_help_probe.py" hub "$GITHUB_WORKSPACE"/dist/packages/smm_hub-*.whl > "$GITHUB_WORKSPACE/isolated-evidence/hub.json"
+          "$GITHUB_WORKSPACE/local-env/bin/python" -I "$GITHUB_WORKSPACE/tests/package_install_help_probe.py" local "$GITHUB_WORKSPACE"/dist/packages/smm_local-*.whl > "$GITHUB_WORKSPACE/isolated-evidence/local.json"
+          cat "$GITHUB_WORKSPACE/isolated-evidence/hub.json" "$GITHUB_WORKSPACE/isolated-evidence/local.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-isolated-package-entrypoints
+          path: isolated-evidence

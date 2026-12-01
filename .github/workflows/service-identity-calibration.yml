@@ -11,7 +11,6 @@ permissions:
 env:
   PYTHONUTF8: '1'
   PYTHONIOENCODING: utf-8
-  PYTHONPATH: src
   ACCEPTANCE_EVIDENCE_DIR: identity-evidence
 jobs:
   controls:
@@ -29,6 +28,8 @@ jobs:
           python-version: '3.14'
       - run: uv sync --extra test --extra documents
       - run: uv run --no-sync python -m pytest -q tests/test_document_formats_startup_identity.py tests/test_document_formats_platform.py::test_actual_serving_identity_rejects_foreign_pid_and_stops_only_own_tree --junitxml=identity-results.xml
+        env:
+          PYTHONPATH: src
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -50,6 +51,8 @@ jobs:
       # Replay only the unchanged parameter blocked by AccessDenied in the
       # complete caed155 run. Preserve that original failure and other passes.
       - run: uv run --no-sync python -m pytest -q 'tests/test_document_formats_managed_acceptance.py::test_managed_raw_actual_hard_exit_retains_only_domain_owned_bytes[after-domain-local]' --junitxml=mac-recovery-results.xml
+        env:
+          PYTHONPATH: src
       - run: uv run --no-sync python scripts/build_packages.py
       - name: Install wheels separately
         shell: bash
@@ -58,9 +61,9 @@ jobs:
           uv venv local-env
           uv pip install --python hub-env/bin/python dist/packages/smm_hub-*.whl
           uv pip install --python local-env/bin/python dist/packages/smm_local-*.whl
-          hub-env/bin/python -m smm_hub.cli serve-hub --help
-          local-env/bin/python -m smm_local.cli search --help
-          local-env/bin/python -m smm_local.mcp_server --help
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/hub-env/bin/python" -I "$GITHUB_WORKSPACE/tests/package_install_help_probe.py" hub "$GITHUB_WORKSPACE"/dist/packages/smm_hub-*.whl
+          "$GITHUB_WORKSPACE/local-env/bin/python" -I "$GITHUB_WORKSPACE/tests/package_install_help_probe.py" local "$GITHUB_WORKSPACE"/dist/packages/smm_local-*.whl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
