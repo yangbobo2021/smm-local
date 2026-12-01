@@ -1,0 +1,44 @@
+name: Feishu daily ranges
+on:
+  pull_request:
+    paths:
+      - src/smm_local/feishu_segments.py
+      - src/smm_local/feishu_knowledge.py
+      - tests/test_feishu_segments.py
+      - tests/test_feishu_daily_api_complete.py
+      - tests/test_feishu_knowledge_interfaces.py
+      - tests/feishu_fixture.py
+      - .github/workflows/feishu-daily-range.yml
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+  PYTHONPATH: src
+jobs:
+  ranges:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: '3.14'}
+          - {os: macos-15, python: '3.14'}
+          - {os: windows-2022, python: '3.14'}
+          - {os: ubuntu-24.04, python: '3.11'}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: ${{ matrix.python }}
+      - run: uv sync --extra test
+      # This focused check supplements the full suite and installed probe;
+      # it does not replace either product acceptance path.
+      - run: uv run --no-sync python -m pytest -q tests/test_feishu_segments.py::test_large_day_pagination_keeps_all_messages_and_next_day_identity tests/test_feishu_daily_api_complete.py --junitxml=daily-range-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-range-${{ matrix.os }}-py${{ matrix.python }}
+          path: daily-range-results.xml

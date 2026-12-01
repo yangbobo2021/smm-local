@@ -409,14 +409,14 @@ npm install --prefix <独立CLI目录> @larksuite/cli@1.0.58
 原生可执行文件在该目录的`node_modules/@larksuite/cli/bin/lark-cli`；Windows为`node_modules\@larksuite\cli\bin\lark-cli.exe`。在终端用此绝对路径加`--version`核对；SMM的`--cli`填写这份原生文件，不填写npm命令或`.cmd`包装入口。应用配置、授权与下面命令均使用这份CLI。安装其他平台版本不等于已验证该系统的真实授权路径。
 
 1. 使用已部署的**官方飞书CLI 1.0.58**及其已授权的用户profile。该版本的安装方式见[官方CLI仓库](https://github.com/larksuite/cli)，运行所安装的原生`lark-cli --version`核对；不要用其他版本替代已验证版本。Windows引用其原生`lark-cli.exe`，不能填写cmd/bat包装脚本。用`lark-cli profile list`取得profile名称，`lark-cli --profile <名称> auth status --json`检查**用户**身份；不以机器人授权代替。需要的只读权限为`im:chat:read`、`im:message:readonly`、`im:message.group_msg:get_as_user`、`im:message.p2p_msg:get_as_user`及`offline_access`。缺权限/授权时按CLI管理员流程处理；不要把令牌或密码粘到SMM网页或Agent聊天。
-缺少授权时，先在终端设置所引用的配置目录：macOS/Linux使用`export LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`，Windows PowerShell使用`$env:LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`。在同一终端用官方原生CLI执行（不要求把令牌交给SMM）：
+首次授权或重新授权前，先在终端设置所引用的配置目录：macOS/Linux使用`export LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`，Windows PowerShell使用`$env:LARKSUITE_CLI_CONFIG_DIR="<既有配置目录>"`。运行同profile的`auth status --json`，仅在本机保留`appId`、`identities.user.openId`和`identities.user.scope`。把原scope完整保留，与本次实际缺少、已由应用维护者启用的读取权限取并集；新账号确实没有原授权时，原集合才为空。下方占位符必须换成这个完整并集，不能直接用一组消息权限覆盖已有授权：
 
 ```text
-lark-cli --profile <名称> auth login --scope "im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access"
+lark-cli --profile <名称> auth login --scope "<原scope与本次缺少读取权限的完整并集>"
 lark-cli --profile <名称> auth status --json
 ```
 
-`im:chat:read`用于列目录，三个消息权限用于读取消息、群和人类单聊，`offline_access`供CLI正常刷新。应用需要由有权限的维护者配置这些只读权限并对当前用户可用；浏览器授权不能突破企业或会话的限制。原CLI尚未配置应用时按上述官方仓库的首次配置流程完成，再从`profile list`取得名称。Windows可把命令入口替换为原生exe绝对路径。
+授权后再次核对同一appId、openId及全部原scope仍在，未确认之前不要改动SMM接入配置。`im:chat:read`用于列目录，三个消息权限用于读取消息、群和人类单聊，`offline_access`供CLI正常刷新。应用需要由有权限的维护者配置这些只读权限并对当前用户可用；浏览器授权不能突破企业或会话的限制。原CLI尚未配置应用时按上述官方仓库的首次配置流程完成，再从`profile list`取得名称。Windows可把命令入口替换为原生exe绝对路径。
 
 2. 在运行SMM服务的同一系统账户下接入：
 
@@ -451,6 +451,60 @@ Agent使用该候选环境的`smm-mcp --db <档案>`：`list_feishu_sources`查�
 - `feishu stop <任务ID>`或网页中止后，服务重启不自动恢复该任务；正常服务中断只恢复此前明确启动且未中止的在途任务，不会自己新建轮次。停止最多等待当前有界CLI调用收尾。
 - `feishu remove <status中的来源ID>`退出该来源的检索和原文读取、保留归档、不改动飞书。重新从目录纳入后重新获取/核对才恢复资格，旧引用不会复活，统一项目不变。
 - 已捕获的编辑覆盖当前文字版本，旧引用提示重新检索；明确撤回保留旧本地正文并标注快照。无法核验会标明“未核验”，不当作撤回或完整成功。离线仍可读取有效的已存快照。
-- 仅支持文字和富文本中可识别的文字，其他类型显示覆盖限制；不会下载图片/附件、打开云文档、调用外部模型。链接文字可能命中，不代表链接目标已采集。资料过旧、权限不足、授权失败或部分历史缺失，应先看飞书页状态，再决定是否更新或重新授权。
+- 009消息路径仅支持文字和富文本中可识别的文字，其他类型显示覆盖限制；不会从消息搜索隐式下载图片/附件、打开云文档或调用外部模型。010候选可按下节明确纳入关联云资料；在成功采集前，链接文字命中不代表目标正文已取得。资料过旧、权限不足、授权失败或部分历史缺失，应先看飞书页状态，再决定是否更新或重新授权。
 
 009按2026-12-01确认仅以本机macOS做真实飞书接入验收，不额外要求Windows/Ubuntu实机账号或数据；现有跨平台CI保留，未做的真实授权不宣称已验证。实际覆盖及本机剩余限制见验收说明。候选服务清理用同一环境`smm --db <档案> stop-on-demand`，不会注销官方CLI凭据，也不删除飞书服务器内容。
+
+
+## 飞书每日讨论与关联资料（010 候选）
+
+本节需要包含010实现的独立候选环境，不是安装正式版0.5.0即可获得。沿用上节同一个档案、已绑定官方CLI 1.0.58用户账号和统一“飞书”项目。本机基础包即可处理这些飞书云资料，不需要安装Word/Excel/PDF解析器、OCR或外部模型。
+
+### 先整理已有消息，再明确读取关联资料
+
+在Web主导航“飞书”的“每日讨论与关联资料”中，对已选会话点击“整理已有对话”。只整理本机已保存消息；每会话按北京时间零点每天一个逻辑片段，大日可翻页，不把它称为完整话题。后续明确更新消息后，已启用整理的会话会更新受影响日期；普通查询和服务启动不会新建上游获取轮次。
+
+资料读取默认关闭。查看会话及关联资料范围后，点击“允许关联资料读取”，再点击“更新关联资料”。这是按会话统一选择：包括本会话已有及后续新发现的受支持直接引用，以及文档内明确嵌入的一层表格；不是逐份勾选，也不会遍历整个云盘、知识库或任意外链。多维表格读取该Base可读的全部数据表、字段和记录，不只读取分享视图筛选出的几行。选择范围与飞书实际权限共同限制能取得的内容。
+
+终端等价操作如下，来源ID从同档案的`feishu status`取得：
+
+```sh
+smm --db <档案> feishu status
+smm --db <档案> feishu organize --source-id <来源ID>
+smm --db <档案> feishu materials list --source-id <来源ID>
+smm --db <档案> feishu materials set <来源ID> --enabled yes
+smm --db <档案> feishu materials refresh --source-id <来源ID>
+smm --db <档案> feishu status
+```
+
+整理/更新返回的是任务ID，不是成功收据。用状态页或`status`查看独立的每日整理、资料更新任务，并核对逐份资料的ready、failed、unsupported及覆盖缺口；中止沿用`feishu stop <任务ID>`。CLI保存选择前会读取当前控制版本，遇到并发变化会拒绝，不自动重提旧选择；网页提交所展示的版本。
+
+文档/表格可能需要消息读取之外的只读权限。缺权限时消息功能仍可用，先核相同用户/profile的`auth status --json`及接口返回的缺少权限。Docx需文档只读能力，Sheets需表格只读能力，Bitable需Base本体、表、字段和记录的只读能力，知识库解析需Wiki只读能力。只补实际缺少的读取权限；发起授权时保留原scope集合并取并集，完成后核对同一应用/用户。不要仅用一组新最小权限覆盖共享CLI原有授权，也不切换机器人身份或新增写权限来绕过拒绝。凭据始终由原CLI保管。具体scope以官方只读接口的拒绝信息为准：同profile可用`api GET /open-apis/docx/v1/documents/<Docx资源标识> --as user`、`sheets +workbook-info --url <表格链接> --as user --format json`、`api GET /open-apis/bitable/v1/apps/<Base资源标识>/tables --as user`核对；Base字段用`api GET /open-apis/bitable/v1/apps/<Base资源标识>/tables/<表ID>/fields --as user`，记录用`base +record-list --base-token <Base资源标识> --table-id <表ID> --limit 1 --as user --format json`。这些命令均以`lark-cli --profile <名称>`开头；表ID来自Base目录的table_id，资源标识来自对应链接的/docx/或/base/之后。把错误列出的缺失读取scope交应用维护者启用，再与原集合取并集；不依据能力名称猜授权，不用写权限绕过拒绝。知识库链接另需节点读取能力，也可请资料维护者提供解析后的实际文档/表格链接诊断。网页“接入、重新授权与资料权限说明”包含同样的本机操作路径。
+
+### 搜索内容并核对原文
+
+Web“飞书”页的“检索飞书资料”可以共同搜索每日片段、Docx、Sheets与Bitable；项目选择使用统一飞书项目或与它直接关联的根项目。普通“文档”检索也包含已保存的云资料。无结果时先看资料是否已成功取得，而不是据此断言上游没有内容。
+
+```sh
+smm --db <档案> feishu search "资料内部的原词" --local
+smm --db <档案> feishu read --reference <该次搜索返回的reference>
+smm --db <档案> feishu read --reference <同一reference> --page-token <返回的next_page_token>
+smm --db <档案> feishu read --reference <资料reference> --associations-page-token <返回的next_associations_page_token>
+smm --db <档案> feishu read --reference <资料reference> --view table --table-id <命中位置或表格目录ID>
+```
+
+每日片段默认20条消息，续页保持同一reference和limit（1–50）；资料文字默认最多10000字符，可用`--start/--end`读取最多20000字符窗口。表格参数为`--row-start/--row-end/--column-start/--column-end`，从1开始，结束不包含；默认20行×10列。Sheets显示源行列；Bitable的行列是保存时的记录/字段序列，另给稳定record/field ID，不是飞书网格坐标。不能手造引用或将整数ID当成另一档案的目标。
+
+资料的关联消息单独分页，保留同一reference和limit，使用`next_associations_page_token`或`previous_associations_page_token`；每条给出会话、日期、原消息引用及历史关联标识。网页可点击查看引用消息及跨日根/父上下文。日搜索列出全部实际命中的消息锚点；旧日整理快照会注明等待更新、已停止或失败。
+
+Agent可使用只读MCP工具`search_feishu_knowledge`、`read_feishu_knowledge`及`list_feishu_materials`；已有`search_documents/read_document`也可读云资料。接入、读取选择、整理和更新仍由Web/CLI明确操作，MCP查询不会触发上游读取或授权。云资料保存的是可读正文/表格快照，不是可下载的DOCX/XLSX原文件。
+
+### 更新、保留与已知范围
+
+- `materials set <来源ID> --enabled no`停止后续资料读取，已有资格有效的快照仍可查；它与`feishu remove <来源ID>`不同，后者撤回该来源的检索/读取资格，其他仍有效的关联来源不受影响。
+- 离线、授权失效或更新失败时，旧有效快照保留，并显示采集时间和失败状态。不能把当前文档说成聊天发送时的历史版本；重新纳入来源也不会恢复已失效的旧引用。
+- 支持Docx文字、列表和普通表格；Sheets各工作表的可读值、公式与定位；Bitable各数据表、字段和记录。公式仅保存实际返回信息，不计算或重算。隐藏、权限限制、未知块、未支持字段及无法证明一致版本时如实显示覆盖限制。
+- 图片、画板及普通附件正文不处理；Bitable附件字段只列元信息，不下载文件，不沿关系字段递归读取其他Base。旧版飞书文档等不支持项仍在资料状态中显示。
+- 本次按天整理和文本检索均在本机完成，不向外部处理服务发送内容，也不向Hub上传飞书正文、来源或派生资料。查询只读本机快照；Hub只参与已有项目范围协商。
+
+候选仍需按010 SPEC逐项取得本机真实流程、三平台受控安装及Hub边界证据。未获得相应样本/权限或未执行的平台项应保留为未验证，不能用本节说明代替产品验收结果。

@@ -1,0 +1,188 @@
+{
+  "acceptance_id": "AT-010-feishu-knowledge",
+  "requirement": "R010",
+  "product_commit": "caed1553a06c29846b9c8f7827de9473ab24a3f9",
+  "evidence_commit": "986f77774339fcab34018365376f253fdda83df7",
+  "runtime_provenance_sha256": "1189288c5471e62c047fbceebb7edb53f0bff2fe5bd532c0b9819b8c3082cc25",
+  "ci": {
+    "46643950534": {
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46643950534",
+      "head": "caed1553a06c29846b9c8f7827de9473ab24a3f9",
+      "status": "completed",
+      "conclusion": "success",
+      "junit": [
+        {
+          "path": "artifacts/feishu-contracts-macos-15-py3.14/smm-local/smm-local/feishu-results.xml",
+          "tests": 150,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "d5eb35bb822f3dfa07807029a56aac968c53a8a2a4c58df2f392dad7d2194e65"
+        },
+        {
+          "path": "artifacts/feishu-contracts-ubuntu-24.04-py3.14/smm-local/smm-local/feishu-results.xml",
+          "tests": 150,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "c83b82e2d1f7a92ac6a07886eee59cdc4240220070278ac37f0bbf688f56a45e"
+        },
+        {
+          "path": "artifacts/feishu-contracts-windows-2022-py3.14/smm-local/smm-local/feishu-results.xml",
+          "tests": 150,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 1,
+          "sha256": "6838e491753521d830417c905d403e4825591a9e318d34f7c52896d790826698"
+        },
+        {
+          "path": "artifacts/feishu-contracts-ubuntu-24.04-py3.11/smm-local/smm-local/feishu-results.xml",
+          "tests": 150,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "caecb7f69312ef27b4f9b18c2ac82e7ef1efc1bc5c51df284732a4a396dbdfb5"
+        }
+      ]
+    },
+    "46643951052": {
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46643951052",
+      "head": "caed1553a06c29846b9c8f7827de9473ab24a3f9",
+      "status": "completed",
+      "conclusion": "failure",
+      "junit": [
+        {
+          "path": "artifacts/tests-ubuntu-24.04/test-results.xml",
+          "tests": 1380,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 220,
+          "sha256": "d6379f1005ecb4554143612178b951015dd75352133d0848294d0fcd3896eac3"
+        },
+        {
+          "path": "artifacts/tests-windows-2022/test-results.xml",
+          "tests": 1380,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 224,
+          "sha256": "f5c58c15ece4688fe66547c6afe220b0e6340059b6ae6ce59930c32ab1417450"
+        },
+        {
+          "path": "artifacts/tests-macos-15/test-results.xml",
+          "tests": 1380,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 220,
+          "sha256": "93ae31e0d6c2ebf6be627b5a35bbcec8a7d7862ebf3db61a7a411cc82aeaaacb"
+        }
+      ]
+    },
+    "46649420214": {
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46649420214",
+      "head": "5ec5714c9cdfa7f2f5dcc46a038cd5c0d02d318c",
+      "status": "completed",
+      "conclusion": "success",
+      "junit": [
+        {
+          "path": "artifacts/daily-range-ubuntu-24.04-py3.11/daily-range-results.xml",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "5d25af13d045f140bc8a2a9e60269c63b14fbb765889d1427661361fb9f7ebae"
+        },
+        {
+          "path": "artifacts/daily-range-macos-15-py3.14/daily-range-results.xml",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "776e1d0a526df7d08dbc9ea181a523a998adf26ad40ed06bc72df59fbcd94af9"
+        },
+        {
+          "path": "artifacts/daily-range-windows-2022-py3.14/daily-range-results.xml",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "c1516776979e5e5ee9ff6aa9694c861597466cf3e9f9e81ad4f036ef26c2d69c"
+        },
+        {
+          "path": "artifacts/daily-range-ubuntu-24.04-py3.14/daily-range-results.xml",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "d3bae939fc275c9be44591cc4456b01ece7a4378bdf699aa8c1dd66ffbd37c24"
+        }
+      ]
+    },
+    "46657369895": {
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46657369895",
+      "head": "7f216e89abecde171d921b7bef757bf2cf34ef62",
+      "status": "completed",
+      "conclusion": "success",
+      "junit": [
+        {
+          "path": "artifacts/identity-controls-ubuntu-24.04/identity-results.xml",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "ed5f749b08881867b0c7ec35ad32957ef4be1c56f747eb0bb20c369b1eb76c13"
+        },
+        {
+          "path": "artifacts/identity-controls-windows-2022/identity-results.xml",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "0a1b19dbac97e8499ff12d1063afef708b16d0aaf8086668b12b67368ad32e57"
+        },
+        {
+          "path": "artifacts/mac-recovery-and-install/mac-recovery-results.xml",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "dda2b112fc9ba45d160b8196ea1d10ecf03c8dc2d79402e91a9f8e5864257947"
+        },
+        {
+          "path": "artifacts/identity-controls-macos-15/identity-results.xml",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "84eded07a8f241b857efd16fd7dc5c9d57d89acdfda23a868364b78976e4e20a"
+        }
+      ]
+    },
+    "46660175878": {
+      "url": "https://github.com/yangbobo2021/smm-local/actions/runs/46660175878",
+      "head": "986f77774339fcab34018365376f253fdda83df7",
+      "status": "completed",
+      "conclusion": "success",
+      "junit": []
+    }
+  },
+  "private_original_manifests": {
+    "real_materials": {
+      "sha256": "68375499a2e525846dfb0066a9775bdb645799cba0284c6d3976d97adbb44306",
+      "bytes": 42995
+    },
+    "real_current_day_and_removal": {
+      "sha256": "24394d063564f0c63d33d6a2e3635ec86bafab9dfdd64c106891c95afa22f284",
+      "bytes": 3762
+    },
+    "real_009_upgrade": {
+      "sha256": "e62bb87ddd346aacdfd5327174e377eeb062e0143e4d76806bbd51ac8da18ef3",
+      "bytes": 799
+    }
+  },
+  "limitations": [
+    "Real Sheets found by authorized official CLI own-Drive search and associated locally; not proven shared in the real group.",
+    "Historical macOS full-run observer failure is preserved; recovery is established by a separate unchanged-case replay, not by recoloring that run.",
+    "Skips remain skips. Shared-branch reasoning is distinguished from execution in acceptance.md.",
+    "Private raw content, accounts, links and credentials stay local."
+  ]
+}
