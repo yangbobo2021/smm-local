@@ -72,16 +72,16 @@ class FeishuCLI:
         except UnicodeError as exc:
             raise FeishuError("protocol", "飞书CLI没有返回有效UTF-8输出") from exc
         if p.returncode:
-            remote_code = None
+            remote_error = {}
             for stream in (stderr, stdout):
                 try:
                     error = json.loads(stream).get("error", {})
-                    remote_code = error.get("code")
-                    if remote_code is not None:
+                    if isinstance(error, dict) and error:
+                        remote_error = error
                         break
                 except (ValueError, AttributeError):
                     pass
-            code = str(remote_code or "")
+            code = str(remote_error.get("code") or "")
             if code in {"230001"}:
                 raise FeishuError("pagination", "飞书分页已失效，将从已记录范围重新读取")
             if code in {"230002", "230099", "99991672", "99991679"}:
@@ -89,6 +89,20 @@ class FeishuCLI:
             if code in {"99991663", "99991664", "99991668", "99991669", "20037", "20064", "20073"}:
                 raise FeishuError("authorization", "飞书授权不可用，请在配置的CLI中重新授权")
             if code in {"99991400", "99991401", "99991403", "429"}:
+                raise FeishuError("rate_limit", "飞书读取受到限流，已保留进度", retryable=True)
+            # Official CLI 1.0.58 uses type/subtype for local failures; code
+            # only carries upstream numeric errors and may be absent.
+            category = remote_error.get("type")
+            if category == "network":
+                raise FeishuError("network", "飞书CLI网络读取失败，已保留进度",
+                                  retryable=remote_error.get("retryable") is True)
+            if category == "authentication":
+                raise FeishuError("authorization", "飞书授权不可用，请在配置的CLI中重新授权")
+            if category == "authorization":
+                raise FeishuError("permission", "飞书拒绝读取，请检查当前账号和所选会话权限")
+            if category == "config":
+                raise FeishuError("dependency", "飞书CLI配置不可用，请在本机终端检查原配置目录和profile")
+            if category == "api" and remote_error.get("subtype") == "rate_limit":
                 raise FeishuError("rate_limit", "飞书读取受到限流，已保留进度", retryable=True)
             raise FeishuError("upstream", "飞书CLI读取失败，已保留进度；请检查授权、网络和会话可读性")
         return stdout

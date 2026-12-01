@@ -1,6 +1,6 @@
 # 009 候选验收记录
 
-状态：候选实现已提交到[PR #50](https://github.com/yangbobo2021/smm-local/pull/50)，保持草稿，不合并或发布。验收ID：`AT-009-feishu`。PLAN已由PR #49合并。产品代码为`a688be82262bcc0a593a0cd34a25377461360d94`；后续只补测试、文档和证据。本机真实流程补验及四项独立复审已通过，具体状态见[LIVE-MAC-20261201](LIVE-MAC-20261201.md)。平台验收范围按2026-12-01维护者确认更新：不再额外验收Windows/Ubuntu实机，保留常规CI。
+状态：候选实现已提交到[PR #50](https://github.com/yangbobo2021/smm-local/pull/50)，保持草稿，不合并或发布。验收ID：`AT-009-feishu`。PLAN已由PR #49合并。历史主体产品代码为`a688be82262bcc0a593a0cd34a25377461360d94`；后续CLI非零错误分类补修见`candidate-manifest-v2.json`及NETWORK-ERRORS-20261201.md。本机真实流程补验及四项独立复审已通过，具体状态见[LIVE-MAC-20261201](LIVE-MAC-20261201.md)。平台验收范围按2026-12-01维护者确认更新：不再额外验收Windows/Ubuntu实机，保留常规CI。
 
 ## 当前已实际执行
 
@@ -45,3 +45,5 @@ CI当前结果及精确head见PR检查；快速Feishu契约覆盖Ubuntu24.04/mac
 逐需求判定、用户影响和继续条件见[DELIVERY](DELIVERY.md)：旧平台范围的整体意图/完整SPEC blocked意见保留历史；当前取消Windows/Ubuntu额外实机阻塞，本机补验及最新剩余条件见新增报告，不自动把历史需求结论改写成当前完整通过。统一项目不变量独立passed及原生登记限制不受此调整影响。均保留实际原件，不因此推翻已通过的分配检查。
 
 常规CI进程回归的后续诊断/就绪握手修订见[CI-PROCESS-20261201](CI-PROCESS-20261201.md)。该源提交中的三平台状态是待执行快照，最终实际job、独立执行与逐需求判断在PR #50更新；原飞书实证不重复同步。
+
+新增CLI typed错误协议补修与同版受控/新包证据见[NETWORK-ERRORS-20261201](NETWORK-ERRORS-20261201.md)、[新候选清单](candidate-manifest-v2.json)。旧真实成功事实按实际版本保留，按未变成功分支复用；新候选三平台CI与最终逐需求/PR意见在PR #50更新，未完成不记通过。
