@@ -18,9 +18,9 @@ def cloud_data():
         {'block_id':'text-b','text':{'elements':[{'text_run':{'content':'零点发布约定'}}]}},
         {'block_id':'tail','text':{'elements':[{'text_run':{'content':'文档末尾 docxtailunique'}}]}},
     ]
-    sheets = [{'sheet_id':'sheet-first','title':'同名表','grid_properties':{'row_count':3,'column_count':3},'hidden':False,'merges':[]},
+    sheets = [{'sheet_id':'sheet-first','title':'同名表','grid_properties':{'row_count':3,'column_count':3},'hidden':False,'merges':[{'range':'B1:C1'}], 'hidden_rows':['2:2'],'hidden_columns':['B:B']},
               {'sheet_id':'sheet-last','title':'同名表','grid_properties':{'row_count':205,'column_count':105},'hidden':True,'merges':[]}]
-    cells = {('sheet-first',1,1):'sheetheadunique',('sheet-first',2,1):0,('sheet-first',3,3):'=SUM(A1:A2)',
+    cells = {('sheet-first',1,1):'sheetheadunique',('sheet-first',1,2):'mergedheaderunique',('sheet-first',2,1):0,('sheet-first',2,2):False,('sheet-first',3,3):'=SUM(A1:A2)',
              ('sheet-last',1,1):'长编号 001234567890123456789',('sheet-last',205,105):'末页末列 sheetendunique\n第二行'}
     tables = [{'table_id':'tbl-first','name':'同名数据表'},{'table_id':'tbl-last','name':'同名数据表'}]
     fields = [{'field_id':'fld-text','field_name':'正文','type':1},{'field_id':'fld-value','field_name':'计算','type':20}]
@@ -42,6 +42,18 @@ class KnowledgeRig(Rig):
         args=list(command[1:])
         if args[:1]==['--profile']:args=args[2:]
         path=args[2] if args[:2]==['api','GET'] else ''
+        if args[:2] in (['sheets','+workbook-info'],['sheets','+sheet-info']):
+            if args[1]=='+workbook-info':
+                data={'token':'spreadsheetOne','title':'普通表格','revision':self.cloud['sheet_revision'],
+                      'sheets':[{'sheet_id':s['sheet_id'],'sheet_name':s['title'],'row_count':s['grid_properties']['row_count'],
+                                 'column_count':s['grid_properties']['column_count'],'is_hidden':s['hidden']} for s in self.cloud['sheets']]}
+            else:
+                sid=args[args.index('--sheet-id')+1];sheet=next(s for s in self.cloud['sheets'] if s['sheet_id']==sid)
+                data={'sheet_id':sid,'revision':self.cloud['sheet_revision'],'hidden_rows':sheet.get('hidden_rows',[]),
+                      'hidden_columns':sheet.get('hidden_columns',[]),'merged_cells':sheet['merges']}
+            result=subprocess.CompletedProcess(command,0,json.dumps({'ok':True,'identity':'user','data':data},ensure_ascii=False).encode(),b'')
+            if self.after:self.after(command)
+            return result
         if args[:2]==['base','+record-list']:
             def flag(name):return args[args.index(name)+1]
             assert '--view-id' not in args and '--field-id' not in args and '--filter-json' not in args
@@ -73,7 +85,7 @@ class KnowledgeRig(Rig):
             return {'items':rows[offset:offset+2],'has_more':more,'page_token':str(offset+2) if more else ''}
         if path.startswith('/open-apis/docx/'):
             if path.endswith('/blocks'):return page(cloud['blocks'])
-            return {'document':{'document_id':'documentOne','title':cloud.get('doc_title','文档名称'),'revision_id':cloud['doc_revision']}}
+            return {'document':{'document_id':unquote(path.rsplit('/',1)[-1]),'title':cloud.get('doc_title','文档名称'),'revision_id':cloud['doc_revision']}}
         if path.startswith('/open-apis/sheets/'):
             if path.endswith('/sheets/query'):return {'sheets':copy.deepcopy(cloud['sheets'])}
             if '/values/' in path:

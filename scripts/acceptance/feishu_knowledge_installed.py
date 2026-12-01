@@ -39,12 +39,13 @@ def main():
     run('install-locked-base',['uv','pip','sync','--python',python,requirements])
     run('install-candidate',['uv','pip','install','--no-deps','--python',python,wheel])
     fixture=root/'fixture-package';shutil.copytree(repo/'scripts/acceptance/feishu_fixture_package',fixture)
-    for name in ('feishu_fixture.py','feishu_knowledge_fixture.py'):shutil.copyfile(repo/'tests'/name,fixture/name)
+    for name in ('feishu_fixture.py','feishu_knowledge_fixture.py','document_formats_platform.py'):shutil.copyfile(repo/'tests'/name,fixture/name)
     run('install-fixture',['uv','pip','install','--no-deps','--python',python,fixture])
     native=prefix/('Scripts/lark-cli-fixture.exe' if os.name=='nt' else 'bin/lark-cli-fixture')
     assert native.is_file() and (os.name!='nt' or native.suffix=='.exe')
     profile=root/'中文 profile';profile.mkdir();(profile/'config.json').write_text('{"fixture":true}',encoding='utf-8')
     db=root/'已安装 档案.sqlite3';smm=prefix/('Scripts/smm.exe' if os.name=='nt' else 'bin/smm')
+    env.update(SMM010_AUDIT_ROOT=str(root),SMM010_AUDIT_DB=str(db))
     sequence=0
     def cli(*argv):
         nonlocal sequence
@@ -53,6 +54,11 @@ def main():
     def py(label,code,*argv):
         return json.loads(run(label,[python,'-I','-c',code,*argv]))
     imported=py('installed-identity','import json,sys,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix,"path":sys.path,"version":sys.version}))')
+    # Homebrew has a stdlib sitecustomize before venv site-packages. A unique
+    # .pth explicitly loads our test module on all interpreters, including -I.
+    (Path(imported['module']).parent.parent/'smm010_acceptance.pth').write_text('import smm_feishu_acceptance_guard\n',encoding='utf-8')
+    calibrated=py('network-guard-selftest','import json,os,socket;os.environ["SMM010_AUDIT_SELFTEST"]="1";a,b=socket.socketpair();a.send(b"ok");assert b.recv(2)==b"ok";a.close();b.close();checks=[]\nfor kind in ("resolve","connect"):\n try:\n  if kind=="resolve":socket.getaddrinfo("example.invalid",443)\n  else:\n   with socket.socket() as channel:channel.connect(("198.51.100.7",443))\n except OSError as error:\n  assert "isolated probe denied external network" in str(error);checks.append(kind)\n else:raise AssertionError("external network was not denied")\nprint(json.dumps({"internal_socketpair":True,"denied":checks}))')
+    assert calibrated=={'internal_socketpair':True,'denied':['resolve','connect']}
     assert str(prefix) in imported['module'] and str(repo/'src') not in imported['path']
     with zipfile.ZipFile(wheel) as archive:
         installed=Path(imported['module']).parent
@@ -80,6 +86,8 @@ def main():
         for query,date in [('beforemidnightprobe','2024-01-01'),('aftermidnightprobe','2024-01-02')]:
             hits=cli('feishu','search',query,'--local')['results'];assert len(hits)==1 and hits[0]['date']==date
             body=cli('feishu','read','--reference',hits[0]['reference']);assert len(body['messages'])==1
+        from feishu_knowledge_lifecycle import verify_timezones
+        timezone_checks=verify_timezones(root=root,env=env,run=run,py=py,cli=cli,source=source,wait=wait)
         state=cli('feishu','materials','list');assert {x['type'] for x in state['resources']}==set(expected)
         calls=(profile/'calls.jsonl').read_text(encoding='utf-8')
         cli('feishu','materials','set',source['id'],'--enabled','yes')
@@ -98,6 +106,12 @@ def main():
             assert len(result['results'])==1 and result['results'][0]['type']==kind
             body=py('api-read-'+kind,'import sys,json;from smm_local.core import Archive;from smm_local.service import ensure_service,_request;d=Archive(sys.argv[1]);print(json.dumps(_request(ensure_service(d,sync_on_start=False),"/api/feishu/knowledge/read",method="POST",data={"reference":sys.argv[2]})))',str(db),result['results'][0]['reference'])
             assert body['text'].startswith(text)
+            table=py('api-table-'+kind,'import sys,json;from smm_local.core import Archive;from smm_local.service import ensure_service,_request;d=Archive(sys.argv[1]);print(json.dumps(_request(ensure_service(d,sync_on_start=False),"/api/feishu/knowledge/read",method="POST",data={"reference":sys.argv[2],"view":"table"})))',str(db),result['results'][0]['reference'])
+            assert table['table']['cells'][0]['value']==text
+        from feishu_knowledge_lifecycle import verify
+        lifecycle_checks=verify(repo=repo,root=root,profile=profile,db=db,cli=cli,py=py,refs=refs,expected=expected,wait=wait)
+        from feishu_knowledge_organize_lifecycle import verify as verify_organize
+        lifecycle_checks+=verify_organize(root=root,profile=profile,db=db,cli=cli,py=py,source=source,wait=wait)
         (profile/'fixture-control.json').write_text('{"deny_cli":true}',encoding='utf-8')
         before=(profile/'calls.jsonl').read_text(encoding='utf-8')
         async def stdio():
@@ -119,12 +133,15 @@ def main():
         asyncio.run(stdio())
         for kind,ref in refs.items():assert cli('feishu','read','--reference',ref)['text'].startswith(expected[kind][1])
         assert (profile/'calls.jsonl').read_text(encoding='utf-8')==before
+        audit=[json.loads(line) for line in (root/'network-audit.jsonl').read_text(encoding='utf-8').splitlines()]
+        assert any(e['accepted'] and not e['selftest'] for e in audit)
+        assert all(e['accepted'] for e in audit if not e['selftest'])
         cli('stop-on-demand')
         for kind,ref in refs.items():assert cli('feishu','read','--reference',ref)['text'].startswith(expected[kind][1])
         assert (profile/'calls.jsonl').read_text(encoding='utf-8')==before
         result={'status':'passed','scope':'installed CLI/API/stdio daily + Docx/Sheets/Bitable + offline saved reads; not full lifecycle/platform delivery',
                 'platform':sys.platform,'python':sys.version,'wheel_sha256':hashlib.sha256(wheel.read_bytes()).hexdigest(),
-                'installed':imported,'native_cli':str(native),'checks':['real_native_cli','utc8_boundaries','three_types_cli','three_types_api','three_types_stdio','exact_refs_tables','no_cli_on_saved_reads','saved_refs_after_service_stop']}
+                'installed':imported,'native_cli':str(native),'checks':['real_native_cli','utc8_boundaries','three_types_cli','three_types_api','three_types_stdio','exact_refs_tables','no_cli_on_saved_reads','saved_refs_after_service_stop','installed_network_guard',*timezone_checks,*lifecycle_checks]}
         (root/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps({'status':'passed','platform':sys.platform,'checks':result['checks']}))
     finally:
         if db.exists():

@@ -489,10 +489,13 @@ Web“飞书”页的“检索飞书资料”可以共同搜索每日片段、Do
 smm --db <档案> feishu search "资料内部的原词" --local
 smm --db <档案> feishu read --reference <该次搜索返回的reference>
 smm --db <档案> feishu read --reference <同一reference> --page-token <返回的next_page_token>
+smm --db <档案> feishu read --reference <资料reference> --associations-page-token <返回的next_associations_page_token>
 smm --db <档案> feishu read --reference <资料reference> --view table --table-id <命中位置或表格目录ID>
 ```
 
 每日片段默认20条消息，续页保持同一reference和limit（1–50）；资料文字默认最多10000字符，可用`--start/--end`读取最多20000字符窗口。表格参数为`--row-start/--row-end/--column-start/--column-end`，从1开始，结束不包含；默认20行×10列。Sheets显示源行列；Bitable的行列是保存时的记录/字段序列，另给稳定record/field ID，不是飞书网格坐标。不能手造引用或将整数ID当成另一档案的目标。
+
+资料的关联消息单独分页，保留同一reference和limit，使用`next_associations_page_token`或`previous_associations_page_token`；每条给出会话、日期、原消息引用及历史关联标识。网页可点击查看引用消息及跨日根/父上下文。日搜索列出全部实际命中的消息锚点；旧日整理快照会注明等待更新、已停止或失败。
 
 Agent可使用只读MCP工具`search_feishu_knowledge`、`read_feishu_knowledge`及`list_feishu_materials`；已有`search_documents/read_document`也可读云资料。接入、读取选择、整理和更新仍由Web/CLI明确操作，MCP查询不会触发上游读取或授权。云资料保存的是可读正文/表格快照，不是可下载的DOCX/XLSX原文件。
 

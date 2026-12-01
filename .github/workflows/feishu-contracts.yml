@@ -30,7 +30,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --extra test
       - name: Controlled upstream, actual stdio and process cleanup (not live OAuth)
-        run: uv run --no-sync python -m pytest -q tests/test_feishu_entry.py tests/test_feishu_capture.py tests/test_feishu_interfaces.py tests/test_feishu_protocols.py tests/test_feishu_processes.py tests/test_feishu_review_guards.py tests/test_vibeinsight_test_process.py tests/test_feishu_failures.py tests/test_feishu_doctor.py tests/test_feishu_segments.py tests/test_feishu_knowledge_interfaces.py tests/test_feishu_cloud_documents.py tests/test_feishu_cloud_retention.py tests/test_feishu_docx_structure.py tests/test_feishu_knowledge_protocols.py --junitxml=feishu-results.xml
+        run: uv run --no-sync python -m pytest -q tests/test_feishu_entry.py tests/test_feishu_capture.py tests/test_feishu_interfaces.py tests/test_feishu_protocols.py tests/test_feishu_processes.py tests/test_feishu_review_guards.py tests/test_vibeinsight_test_process.py tests/test_feishu_failures.py tests/test_feishu_doctor.py tests/test_feishu_segments.py tests/test_feishu_knowledge_interfaces.py tests/test_feishu_cloud_documents.py tests/test_feishu_cloud_retention.py tests/test_feishu_docx_structure.py tests/test_feishu_knowledge_protocols.py tests/test_feishu_knowledge_recovery.py tests/test_feishu_knowledge_boundaries.py tests/test_feishu_materials.py tests/test_feishu_cloud_ranges.py tests/test_feishu_cloud_completeness.py tests/test_feishu_material_qualification.py tests/test_feishu_snapshot_reading.py tests/test_feishu_knowledge_privacy.py tests/test_feishu_knowledge_budgets.py tests/test_feishu_cloud_resume.py --junitxml=feishu-results.xml
       - name: Build independent candidate wheels
         run: uv run --no-sync python scripts/build_packages.py
       - name: Installed native CLI, API and stdio knowledge paths
@@ -44,4 +44,5 @@ jobs:
             ${{ runner.temp }}/smm-010-installed/*.json
             ${{ runner.temp }}/smm-010-installed/*.stdout
             ${{ runner.temp }}/smm-010-installed/*.stderr
+            ${{ runner.temp }}/smm-010-installed/*.jsonl
             ${{ runner.temp }}/smm-010-installed/**/calls.jsonl

@@ -1,12 +1,13 @@
 """Bounded user-only cloud reads; no exports, recursive drive walks or models."""
 import json
+import re
 from urllib.parse import quote
 
 from .archive_protocol import digest
 from .core import utcnow
 from .feishu_cli import FeishuError
 from .feishu_knowledge_store import dumps, index
-from .feishu_materials import eligible
+from .feishu_materials import eligible, withdraw_unlinked
 
 RESOURCE_BYTES = 32 * 1024 * 1024
 ROUND_BYTES = 256 * 1024 * 1024
@@ -38,6 +39,30 @@ def column_name(number):
     return result
 
 
+def a1_box(value, rows, columns):
+    """Normalize declared inclusive source ranges, without guessing indices."""
+    value = value.replace('$','').upper()
+    def column(letters):
+        result = 0
+        for letter in letters:
+            result = result*26+ord(letter)-64
+        return result
+    cell = re.fullmatch(r'([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?',value)
+    whole_rows = re.fullmatch(r'(\d+):(\d+)',value)
+    whole_columns = re.fullmatch(r'([A-Z]+):([A-Z]+)',value)
+    if cell:
+        c0,r0,c1,r1 = cell.groups();c0=column(c0);r0=int(r0);c1=column(c1) if c1 else c0;r1=int(r1) if r1 else r0
+    elif whole_rows:
+        r0,r1 = map(int,whole_rows.groups());c0,c1=1,columns
+    elif whole_columns:
+        c0,c1 = map(column,whole_columns.groups());r0,r1=1,rows
+    else:
+        raise FeishuError('protocol','表格结构范围不是可核验的A1范围')
+    if not 1<=r0<=r1<=rows or not 1<=c0<=c1<=columns:
+        raise FeishuError('protocol','表格结构范围超出已声明网格')
+    return {'row_start':r0,'row_end':r1+1,'column_start':c0,'column_end':c1+1}
+
+
 class Capture:
     def __init__(self, client, *, cancelled=None, checkpoint=None, round_bytes=0, resume=None):
         self.client = client
@@ -60,7 +85,9 @@ class Capture:
             raise FeishuError("stopped", "资料任务或读取选择已中止")
         cache_key = dumps([path,params])
         if self.use_cached_blocks and path.endswith('/blocks') and cache_key in self.resume.get('pages',{}):
-            return self.resume['pages'][cache_key]
+            cached=self.resume['pages'][cache_key]
+            self.raw_digests.append(digest(cached))
+            return cached  # Provenance includes reuse; newly saved byte counts do not.
         args = ["api", "GET", path, "--as", "user"]
         if params:
             args += ["--params", dumps(params)]
@@ -82,27 +109,33 @@ class Capture:
         return data
 
     def records(self, token, table_id):
-        offset, revision, seen = 0, None, set()
+        offset, revision, seen, layout = 0, None, set(), None
         while True:
             data = self.response(['base','+record-list','--base-token',token,'--table-id',table_id,
                                   '--offset',str(offset),'--limit','100','--format','json','--as','user'],
                                  'cli:base/record-list/'+token+'/'+table_id,{'offset':offset,'limit':100})
             ids, fields, rows = data.get('record_id_list'),data.get('field_id_list'),data.get('data')
+            types=data.get('field_type_list')
             context = data.get('query_context',{})
             if (not isinstance(ids,list) or not isinstance(fields,list) or not isinstance(rows,list)
                     or len(ids)!=len(rows) or len(set(fields))!=len(fields)
+                    or not isinstance(types,list) or len(types)!=len(fields) or any(type(t) not in {int,str} for t in types)
                     or any(not isinstance(r,list) or len(r)!=len(fields) for r in rows)
                     or type(data.get('has_more')) is not bool
                     or context.get('field_scope')!='all_fields' or context.get('record_scope')!='all_records'):
                 raise FeishuError('protocol','多维表格记录矩阵或完整范围无效')
             current_revision = data.get('rev')
+            current_layout=list(zip(fields,types))
+            if layout is not None and current_layout!=layout:
+                raise FeishuError('version','多维表格分页期间字段身份或类型变化')
+            layout=current_layout
             if revision is not None and current_revision != revision:
                 raise FeishuError('version','多维表格记录分页期间版本变化')
             revision = current_revision
             if any(not isinstance(rid,str) or rid in seen for rid in ids) or (data['has_more'] and not ids):
                 raise FeishuError('pagination','多维表格记录重复或无进展')
             seen.update(ids)
-            yield [{'record_id':rid,'fields':dict(zip(fields,values))} for rid,values in zip(ids,rows)],fields,revision
+            yield [{'record_id':rid,'fields':dict(zip(fields,values))} for rid,values in zip(ids,rows)],fields,types,revision
             if not data['has_more']:
                 return
             offset += len(ids)
@@ -156,10 +189,14 @@ class Capture:
     def docx(self, token):
         path = "/open-apis/docx/v1/documents/"+quote(token, safe="")
         meta = self.get(path)["document"]
+        if meta.get('document_id')!=token:
+            raise FeishuError('identity','文档元数据属于其他资源')
         self.use_cached_blocks = meta.get('revision_id') is not None and meta.get('revision_id') == self.resume.get('doc_revision')
-        blocks = [b for page in self.pages(path+"/blocks", {"document_revision_id": -1}) for b in page]
-        if len(blocks) > 20000:
-            raise FeishuError("budget", "文档超过20000块预算")
+        blocks=[]
+        for page in self.pages(path+"/blocks", {"document_revision_id": -1}):
+            if len(blocks)+len(page)>20000:
+                raise FeishuError("budget", "文档超过20000块预算")
+            blocks.extend(page)
         by_id = {b["block_id"]: b for b in blocks}
         if len(by_id) != len(blocks):
             raise FeishuError("protocol", "文档内容块重复")
@@ -259,20 +296,50 @@ class Capture:
         return self.finish(meta.get("title", token), meta.get("revision_id"), after.get("revision_id"))
 
     def sheets(self, token):
-        path = "/open-apis/sheets/v3/spreadsheets/"+quote(token, safe="")
-        meta = self.get(path).get("spreadsheet", {})
-        directory = self.get(path+"/sheets/query").get("sheets")
+        info_args = ['sheets','+workbook-info','--spreadsheet-token',token,'--format','json','--as','user']
+        meta = self.response(info_args,'cli:sheets/workbook-info/'+token,None)
+        if meta.get('token') != token:
+            raise FeishuError('identity','电子表格元数据属于其他资源')
+        directory = meta.get('sheets')
         if not isinstance(directory, list):
             raise FeishuError("protocol", "电子表格缺少工作表目录")
+        sheet_ids=[sheet.get('sheet_id') for sheet in directory if isinstance(sheet,dict)]
+        if len(sheet_ids)!=len(directory) or any(not isinstance(s,str) or not s for s in sheet_ids) or len(set(sheet_ids))!=len(sheet_ids):
+            raise FeishuError('protocol','电子表格工作表身份无效或重复')
         for sheet in directory:
             sid = sheet["sheet_id"]
-            grid = sheet.get("grid_properties", {})
-            rows, columns = grid.get("row_count"), grid.get("column_count")
+            rows, columns = sheet.get("row_count"), sheet.get("column_count")
             if type(rows) is not int or type(columns) is not int or rows < 0 or columns < 0:
                 raise FeishuError("protocol", "工作表范围无效")
             self.values += rows*columns
             if self.values > MAX_VALUES:
                 raise FeishuError("budget", "表格累计超过100万单元格预算")
+            layout_args = ['sheets','+sheet-info','--spreadsheet-token',token,'--sheet-id',sid,
+                           '--include','merges,hidden_rows,hidden_cols','--format','json','--as','user']
+            layout = self.response(layout_args,'cli:sheets/sheet-info/'+token+'/'+sid,None)
+            if layout.get('sheet_id') != sid:
+                raise FeishuError('identity','工作表布局属于其他工作表')
+            if layout.get('revision') is not None and meta.get('revision') is not None and str(layout['revision']) != str(meta['revision']):
+                raise FeishuError('version','电子表格布局读取期间版本变化')
+            hidden = sheet.get('is_hidden')
+            if type(hidden) is not bool:
+                raise FeishuError('protocol','工作表隐藏标记无效')
+            def ranges(field, axis):
+                values = layout.get(field)
+                if not isinstance(values,list):
+                    self.gaps.append({'table_id':sid,'reason':field+'_not_returned'})
+                    return None
+                result=[]
+                for value in values:
+                    name = value if isinstance(value,str) else value.get(axis,value.get('range')) if isinstance(value,dict) else None
+                    if not isinstance(name,str):
+                        self.gaps.append({'table_id':sid,'reason':field+'_unsupported_structure'})
+                        return None
+                    result.append(a1_box(name,rows,columns))
+                return result
+            hidden_rows = ranges('hidden_rows','rows')
+            hidden_columns = ranges('hidden_columns','cols')
+            merges = ranges('merged_cells','range')
             cells = []
             for r0 in range(1, rows+1, 200):
                 r1 = min(rows, r0+199)
@@ -280,9 +347,16 @@ class Capture:
                     c1 = min(columns,c0+99)
                     cell_range = f"{sid}!{column_name(c0)}{r0}:{column_name(c1)}{r1}"
                     endpoint = "/open-apis/sheets/v2/spreadsheets/"+quote(token,safe="")+"/values/"+quote(cell_range,safe="")
-                    values = self.get(endpoint,{"valueRenderOption":"UnformattedValue"})["valueRange"].get("values")
-                    formulas = self.get(endpoint,{"valueRenderOption":"Formula"})["valueRange"].get("values")
-                    if not isinstance(values,list) or not isinstance(formulas,list) or len(values)>r1-r0+1 or any(not isinstance(v,list) or len(v)>c1-c0+1 for v in values):
+                    value_page = self.get(endpoint,{"valueRenderOption":"UnformattedValue"})
+                    formula_page = self.get(endpoint,{"valueRenderOption":"Formula"})
+                    for page in (value_page,formula_page):
+                        if page.get('valueRange',{}).get('range')!=cell_range:
+                            raise FeishuError('identity','单元格响应属于其他工作表或窗口')
+                        if page.get('revision') is not None and meta.get('revision') is not None and str(page['revision']) != str(meta['revision']):
+                            raise FeishuError('version','电子表格单元格读取期间版本变化')
+                    values = value_page["valueRange"].get("values")
+                    formulas = formula_page["valueRange"].get("values")
+                    if any(not isinstance(grid,list) or len(grid)>r1-r0+1 or any(not isinstance(v,list) or len(v)>c1-c0+1 for v in grid) for grid in (values,formulas)):
                         raise FeishuError("protocol", "单元格窗口无效或越界")
                     for ri in range(r1-r0+1):
                         for ci in range(c1-c0+1):
@@ -292,13 +366,22 @@ class Capture:
                                 continue
                             loc = {"table_id":sid,"sheet_id":sid,"row":r0+ri,"column":c0+ci}
                             cell = {"row":r0+ri,"column":c0+ci,"value":value,"formula":formula if isinstance(formula,str) and formula.startswith("=") else None}
+                            cell.update(sheet_state='hidden' if hidden else 'visible',
+                                        row_hidden=any(b['row_start']<=cell['row']<b['row_end'] for b in hidden_rows) if hidden_rows is not None else None,
+                                        column_hidden=any(b['column_start']<=cell['column']<b['column_end'] for b in hidden_columns) if hidden_columns is not None else None,
+                                        row_span=1,column_span=1)
+                            for box in merges or []:
+                                if box['row_start']<=cell['row']<box['row_end'] and box['column_start']<=cell['column']<box['column_end']:
+                                    if (cell['row'],cell['column'])==(box['row_start'],box['column_start']):
+                                        cell.update(row_span=box['row_end']-box['row_start'],column_span=box['column_end']-box['column_start'])
+                                    else:
+                                        cell['merged_into']={'row':box['row_start'],'column':box['column_start']}
                             cells.append(cell)
                             self.unit(text_value(value)+("\n"+cell["formula"] if cell["formula"] else ""),loc)
-            self.tables.append({"id":sid,"name":sheet.get("title",sid),"rows":rows,"columns":columns,"cells":cells,
-                                "hidden":sheet.get("hidden",False),"merges":sheet.get("merges",[]),"coordinate_kind":"grid"})
-            if "merges" not in sheet:
-                self.gaps.append({"table_id":sid,"reason":"merge_structure_not_returned"})
-        after = self.get(path).get("spreadsheet", {})
+            self.tables.append({"id":sid,"name":sheet.get("sheet_name",sid),"rows":rows,"columns":columns,"cells":cells,
+                                "hidden":hidden,"hidden_rows":hidden_rows,"hidden_columns":hidden_columns,
+                                "merges":merges,"source_layout":layout,"coordinate_kind":"grid"})
+        after = self.response(info_args,'cli:sheets/workbook-info/'+token,None)
         return self.finish(meta.get("title",token),meta.get("revision"),after.get("revision"))
 
     def bitable(self, token):
@@ -313,7 +396,8 @@ class Capture:
                 raise FeishuError("protocol", "多维表格字段重复")
             cells, records, seen = [], [], set()
             record_revision = None
-            for page, returned_fields, record_revision in self.records(token,tid):
+            returned_fields, returned_types = [], []
+            for page, returned_fields, returned_types, record_revision in self.records(token,tid):
                 if set(returned_fields) != {f['field_id'] for f in fields}:
                     raise FeishuError('protocol','记录矩阵未完整覆盖已枚举字段')
                 for record in page:
@@ -337,12 +421,15 @@ class Capture:
                             self.gaps.append({**loc,"reason":"attachment_not_processed"})
                         else:
                             rendered = text_value(value)
+                            if field.get('type') not in {1,2,3,4,5,7,11,13,15,18,19,20,21,1001,1002,1003,1004,1005}:
+                                self.gaps.append({**loc,'reason':'field_type_not_interpreted','field_type':field.get('type')})
                         if not present:
                             self.gaps.append({**loc,"reason":"value_absent_or_not_visible"})
                         cells.append(cell)
                         self.unit(rendered,loc)
             self.tables.append({"id":tid,"name":table.get("name",tid),"rows":len(records),"columns":len(fields),"cells":cells,
-                                "fields":fields,"record_ids":records,"record_revision":record_revision,"coordinate_kind":"record_field_sequence"})
+                                "fields":fields,"record_ids":records,"record_revision":record_revision,
+                                'record_field_types':dict(zip(returned_fields,returned_types)),"coordinate_kind":"record_field_sequence"})
         after = self.get(path).get("app", {})
         return self.finish(meta.get("name",token),meta.get("revision"),after.get("revision"))
 
@@ -373,13 +460,12 @@ def capture_source(jobs, task, source, fence):
             raise FeishuError("stopped", "资料读取已中止")
         attempt_resource = row['id']
         with db.connect() as con:
+            if not eligible(con,row['id'],current_only=True):
+                continue
             done = con.execute("SELECT * FROM feishu_capture_done WHERE task=? AND resource=?",(task['id'],row['id'])).fetchone()
             if done and done['version']==row['version'] and done['epoch']==row['epoch']:
                 continue
             budget = dict(con.execute("SELECT * FROM feishu_capture_budget WHERE task=?",(task['id'],)).fetchone())
-            if budget['resources'] >= 1000:
-                raise FeishuError('budget','本轮关联资料超过1000份预算')
-            con.execute("UPDATE feishu_capture_budget SET resources=resources+1 WHERE task=?",(task['id'],))
             old_pages = con.execute("SELECT * FROM feishu_capture_pages WHERE task=? AND resource=? ORDER BY sequence",(task['id'],attempt_resource)).fetchall()
             con.execute("UPDATE feishu_resources SET status='reading',error=NULL WHERE id=?", (row["id"],))
         saved = {p['request']:json.loads(p['response']) for p in old_pages}
@@ -399,6 +485,8 @@ def capture_source(jobs, task, source, fence):
                 con.execute('UPDATE feishu_capture_budget SET raw_bytes=raw_bytes+? WHERE task=?',(size,task['id']))
         capture = Capture(client,cancelled=cancelled,checkpoint=checkpoint,round_bytes=budget['raw_bytes'],resume={'pages':saved,'doc_revision':revision})
         try:
+            if row['type'].startswith('unsupported:'):
+                raise FeishuError('unsupported','当前不支持此飞书资料类型，不读取上游')
             if row["type"] == "wiki":
                 node = capture.get("/open-apis/wiki/v2/spaces/get_node",{"token":row["token"]})["node"]
                 kind, token = node["obj_type"], node["obj_token"]
@@ -410,10 +498,20 @@ def capture_source(jobs, task, source, fence):
                     manager.fence(con,manager.source(con,source["id"]),fence)
                     con.execute("INSERT OR IGNORE INTO feishu_resources(id,account,type,token) VALUES(?,?,?,?)",(rid,row["account"],kind,token))
                     con.execute("UPDATE feishu_resource_links SET resource_id=? WHERE resource_id=?",(rid,row["id"]))
+                    con.execute("UPDATE feishu_resources SET status='unread',error=NULL WHERE id=?",(row['id'],))
                     row = dict(con.execute("SELECT * FROM feishu_resources WHERE id=?",(rid,)).fetchone())
                 if row['id'] in seen:
                     continue
                 seen.add(row['id'])
+            with db.connect() as con:
+                con.execute('BEGIN IMMEDIATE')
+                counted=con.execute('SELECT 1 FROM feishu_capture_attempted WHERE task=? AND resource=?',(task['id'],row['id'])).fetchone()
+                if not counted:
+                    number=con.execute('SELECT count(*) FROM feishu_capture_attempted WHERE task=?',(task['id'],)).fetchone()[0]
+                    if number>=1000:
+                        raise FeishuError('budget','本轮独立关联资料超过1000份预算')
+                    con.execute('INSERT INTO feishu_capture_attempted VALUES(?,?)',(task['id'],row['id']))
+                    con.execute('UPDATE feishu_capture_budget SET resources=? WHERE task=?',(number+1,task['id']))
             result = getattr(capture,row["type"])(row["token"])
             encoded = dumps(result)
             size = len(encoded.encode())
@@ -434,13 +532,16 @@ def capture_source(jobs, task, source, fence):
                 index(con,row["id"],"resource",result["text"])
                 # One declared embedded-table level, tied to each direct parent association.
                 if row['type']=='docx':
-                    parents = con.execute('SELECT * FROM feishu_resource_links WHERE resource_id=? AND parent_resource_id IS NULL',(row['id'],)).fetchall()
+                    parents = con.execute("SELECT * FROM feishu_resource_links WHERE resource_id=? AND parent_resource_id=''",(row['id'],)).fetchall()
+                    removed={r[0] for r in con.execute('SELECT resource_id FROM feishu_resource_links WHERE parent_resource_id=? AND historical=0',(row['id'],))}
+                    con.execute('DELETE FROM feishu_resource_links WHERE parent_resource_id=? AND historical=0',(row['id'],))
                     for embedded in result.get('embedded',[]):
                         rid = digest([row['account'],embedded['type'],embedded['token']])
                         con.execute('INSERT OR IGNORE INTO feishu_resources(id,account,type,token) VALUES(?,?,?,?)',(rid,row['account'],embedded['type'],embedded['token']))
                         for link in parents:
-                            con.execute('INSERT OR IGNORE INTO feishu_resource_links(source,generation,message_id,target_type,target_token,resource_id,historical,parent_resource_id) VALUES(?,?,?,?,?,?,?,?)',(link['source'],link['generation'],link['message_id'],embedded['type'],embedded['token'],rid,link['historical'],row['id']))
+                            con.execute('INSERT INTO feishu_resource_links(source,generation,message_id,target_type,target_token,resource_id,historical,parent_resource_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(source,generation,message_id,target_type,target_token,parent_resource_id) DO UPDATE SET historical=excluded.historical',(link['source'],link['generation'],link['message_id'],embedded['type'],embedded['token'],rid,link['historical'],row['id']))
                         rows.append(dict(con.execute('SELECT * FROM feishu_resources WHERE id=?',(rid,)).fetchone()))
+                    withdraw_unlinked(con,removed)
         except (ValueError,KeyError,TypeError,AttributeError) as exc:
             error = exc if isinstance(exc,FeishuError) else FeishuError("protocol","云资料结构不完整，未发布新快照")
             failures.append(error.result())

@@ -221,6 +221,7 @@ def main() -> None:
     fks.add_argument('--limit', type=int, default=5)
     fkr = fa.add_parser('read', help='沿搜索reference读本地原文/表格，不拉取资料')
     fkr.add_argument('--reference', required=True); fkr.add_argument('--page-token')
+    fkr.add_argument('--associations-page-token',help='资料关联列表的独立前后页令牌')
     fkr.add_argument('--limit', type=int, default=20)
     fkr.add_argument('--view', choices=['text','table'], default='text'); fkr.add_argument('--table-id')
     for option in ['start','end','row-start','row-end','column-start','column-end']:
@@ -255,7 +256,7 @@ def main() -> None:
             elif action == 'search':
                 result = knowledge.search(args.query, scope=args.scope, project_id=args.project_id, local=args.local, limit=args.limit)
             elif action == 'read':
-                result = knowledge.read(**{k: getattr(args,k) for k in ('reference','page_token','limit','start','end','view','table_id','row_start','row_end','column_start','column_end')})
+                result = knowledge.read(**{k: getattr(args,k) for k in ('reference','page_token','limit','start','end','view','table_id','row_start','row_end','column_start','column_end','associations_page_token')})
             elif action == 'materials' and args.materials_action == 'list':
                 result = knowledge.materials(args.source_id)
             elif action == 'organize' or action == 'materials':

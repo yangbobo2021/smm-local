@@ -385,12 +385,13 @@ class Feishu:
         if thread and thread_id != thread:
             raise FeishuError("protocol", "话题页返回了其他话题的消息")
         state = "recalled" if deleted else "current_at_capture"
-        from .feishu_materials import targets, sync_message
+        from .feishu_materials import target_details, sync_message
         version = digest([mid, body, created, sender, root, parent, thread_id, kind])
-        links = targets(raw)
+        links = [(kind,token,urls) for (kind,token),urls in target_details(raw).items()]
         if old:
             old_base = digest([mid, old["text"], old["created_ms"], json.loads(old["sender"]), old["root_id"], old["parent_id"], old["thread_id"], old["msg_type"]])
-            if version == old_base and links == targets(json.loads(old["raw"])):
+            old_links=[(kind,token,urls) for (kind,token),urls in target_details(json.loads(old['raw'])).items()]
+            if version == old_base and links == old_links:
                 version = old["version"]  # Keep pre-010 citations valid on unchanged replay.
             elif links:
                 version = digest([version, links])

@@ -87,10 +87,10 @@ def create_mcp(archive: Archive | None = None) -> FastMCP:
                              start: StrictInt | None = None, end: StrictInt | None = None, view: str = 'text',
                              table_id: str | None = None, row_start: StrictInt | None = None,
                              row_end: StrictInt | None = None, column_start: StrictInt | None = None,
-                             column_end: StrictInt | None = None) -> str:
+                             column_end: StrictInt | None = None, associations_page_token: str | None = None) -> str:
         """Read exact saved day/message, cloud document or table from its signed reference. Days paginate 1–50 messages; text uses character windows, table rows/columns are 1-based end-exclusive. Bitable returns stable record/field IDs. No upstream calls or original-file export."""
         from .feishu_knowledge import Knowledge
-        return json.dumps(Knowledge(db).read(reference,page_token,limit,start,end,view,table_id,row_start,row_end,column_start,column_end),ensure_ascii=False)
+        return json.dumps(Knowledge(db).read(reference,page_token,limit,start,end,view,table_id,row_start,row_end,column_start,column_end,associations_page_token),ensure_ascii=False)
 
     @server.tool(annotations=readonly)
     def list_feishu_materials(source_id: str | None = None) -> str:

@@ -32,6 +32,12 @@ def main():
         message('cloud-links','group-a','https://tenant.feishu.cn/docx/documentOne https://tenant.feishu.cn/sheets/spreadsheetOne https://tenant.feishu.cn/base/baseOne',7000),
         message('before-midnight','group-a','beforemidnightprobe',1704124799999),
         message('after-midnight','group-a','aftermidnightprobe',1704124800000)]
+    if control.get('organize_chat'):
+        chat=control['organize_chat'];rig.state['page_size']=100
+        rig.state['directory'].append({'chat_id':chat,'name':'本地合成大日','chat_mode':'group'})
+        rig.state['chat'][chat]=[message('organize-'+str(i),chat,'organizeresumetailunique' if i==3999 else 'saved item '+str(i),1704124800000+i) for i in range(4000)]
+        if control.get('organize_changed'):
+            rig.state['chat'][chat][-1]['body']['content']=json.dumps({'text':'organizestoppedtailunique'})
     result=rig.runner(['lark-cli-fixture',*args])
     sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr)
     return result.returncode

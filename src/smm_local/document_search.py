@@ -408,7 +408,7 @@ def read(db, reference, *, start=None, end=None, view='text',table_id=None,row_s
             table = value['table']
             value.update(table_id=table['id'],rows=table['rows'],columns=table['columns'],
                          location={'resource_id':value['id'],'coordinate_kind':table['coordinate_kind']},
-                         cells=[{**c,'text':text_value(c['value']),'row_span':1,'column_span':1,
+                         cells=[{**c,'text':text_value(c['value']),'row_span':c.get('row_span',1),'column_span':c.get('column_span',1),
                                  'location':{'resource_id':value['id'],'table_id':table['id'],**{k:c[k] for k in ('row','column','record_id','field_id') if k in c}}} for c in table['cells']])
         return value
     if kind == "document":

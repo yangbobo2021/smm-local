@@ -179,6 +179,7 @@ class FeishuKnowledgeSearch(BaseModel):
 class FeishuKnowledgeRead(DocumentRead):
     page_token: str | None = None
     limit: StrictInt = 20
+    associations_page_token: str | None = None
 
 
 class MapRequest(BaseModel):

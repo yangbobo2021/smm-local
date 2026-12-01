@@ -77,6 +77,7 @@ class Knowledge:
                 payload = json.loads(row["payload"]) if row["payload"] else None
                 resources.append({"id": row["id"], "type": row["type"], "title": payload["title"] if payload else None,
                                   "status": row["status"], "error": row["error"], "version": row["version"],
+                                  'capture_state':'partial' if row['status']=='ready' and payload and payload.get('coverage',{}).get('status')=='partial' else row['status'],
                                   "coverage": payload.get("coverage") if payload else "not_captured",
                                   "captured_at": payload.get("captured_at") if payload else None,
                                   "associations": links})
@@ -85,10 +86,14 @@ class Knowledge:
                 task.pop("fences", None)
                 task["sources"] = json.loads(task["sources"])
                 task["progress"] = json.loads(task["progress"])
+                task['committed_sources']=sum(task['progress'].get(s)=='complete' for s in task['sources'])
+                task['pending_sources']=sum(s not in task['progress'] for s in task['sources'])
+                task['committed_resource_pages']=con.execute('SELECT count(*) FROM feishu_capture_pages WHERE task=?',(task['id'],)).fetchone()[0]
+                task['phase']=task['kind'] if task['status']=='running' else task['status']
         return {"sources": sources, "resources": resources, "tasks": tasks,
                 "archive_scope": "local", "update_mode": "manual"}
 
-    def start(self, kind, source_id=None, **expected):
+    def start(self, kind, source_id=None, *, require_dirty=False, **expected):
         if kind not in {"organize", "materials"}:
             raise FeishuError("input", "不支持的整理任务")
         cfg = self.feishu.config()
@@ -99,6 +104,8 @@ class Knowledge:
             if source_id:
                 sources = [self.source(con, source_id)]
                 self.fence(con, sources[0], expected)
+                if require_dirty and not con.execute('SELECT 1 FROM feishu_knowledge_dirty WHERE source=?',(source_id,)).fetchone():
+                    return None  # A concurrent explicit stop consumed this work.
             else:
                 if expected.get("account_key") != cfg["account_key"] or expected.get("configuration_revision") != cfg["revision"]:
                     raise FeishuError("conflict", "飞书配置已变化")
@@ -124,9 +131,13 @@ class Knowledge:
 
     def stop(self, task_id):
         with self.db.connect() as con:
-            found = con.execute('SELECT 1 FROM feishu_knowledge_tasks WHERE id=?',(task_id,)).fetchone()
+            con.execute('BEGIN IMMEDIATE')
+            found = con.execute('SELECT kind,sources FROM feishu_knowledge_tasks WHERE id=?',(task_id,)).fetchone()
             if found:
                 con.execute("UPDATE feishu_knowledge_tasks SET cancel_requested=1,status='stopped',finished_at=? WHERE id=?", (utcnow(), task_id))
+                if found['kind']=='organize':
+                    for source_id in json.loads(found['sources']):
+                        con.execute('DELETE FROM feishu_knowledge_dirty WHERE source=?',(source_id,))
         if not found:
             return self.feishu.stop(task_id)
         return {"id": task_id, "status": "stopped"}
@@ -163,6 +174,70 @@ class Knowledge:
     def _issue(self, data):
         return self.feishu._issue({"kind": "feishu_knowledge", **data})
 
+    def _snapshot_state(self, con, source_id, payload):
+        live=con.execute('SELECT revision FROM feishu_sources WHERE id=?',(source_id,)).fetchone()
+        dirty=con.execute('SELECT 1 FROM feishu_knowledge_dirty WHERE source=?',(source_id,)).fetchone()
+        if not dirty and live and payload.get('source_revision')==live[0]:
+            return 'ready'
+        for task in con.execute("SELECT status,sources FROM feishu_knowledge_tasks WHERE kind='organize' ORDER BY created_at DESC"):
+            if source_id in json.loads(task['sources']):
+                return task['status'] if task['status'] in {'failed','stopped'} else 'pending_update'
+        return 'pending_update'
+
+    def _original_message(self, con, source, message_id):
+        row=con.execute('SELECT id FROM feishu_message_metadata WHERE source=? AND message_id=?',(source['id'],message_id)).fetchone()
+        if not row:
+            return None
+        messages=self.db.read(source['conversation_id'],include_message_ids=True,message_id=row[0])['messages']
+        if not messages:
+            return None
+        item=dict(messages[0])
+        item['reference']=references.issue(self.db,source['conversation_id'],[item])
+        item.pop('_message_id',None);item.pop('source_key',None)
+        return item
+
+    def _assert_read_current(self, ref):
+        with self.db.connect() as con:
+            if ref['type']=='day':
+                row=con.execute('SELECT * FROM feishu_days WHERE id=?',(ref['id'],)).fetchone()
+                if not row or row['version']!=ref['version']:
+                    raise FeishuError('reference','每日片段版本已变化，请重新检索')
+                source=self.source(con,row['source'])
+                if source['generation']!=ref['generation'] or row['generation']!=ref['generation']:
+                    raise FeishuError('reference','来源资格已变化')
+            else:
+                row=con.execute('SELECT * FROM feishu_resources WHERE id=?',(ref['id'],)).fetchone()
+                if not row or row['version']!=ref['version'] or row['epoch']!=ref['epoch'] or row['published_epoch']!=row['epoch'] or not eligible(con,ref['id']):
+                    raise FeishuError('reference','资料版本或连续来源资格已变化')
+
+    def _associations(self, con, reference, resource_id, limit, page_token):
+        from .feishu_segments import date_key
+        links=[dict(e) for e in eligible(con,resource_id)]
+        stamp=digest(links)
+        offset=0
+        if page_token:
+            page=references.decode(self.db,page_token)
+            if (page.get('kind')!='feishu_associations_page' or page.get('reference')!=reference
+                    or page.get('links')!=stamp or page.get('limit')!=limit):
+                raise FeishuError('pagination','资料关联范围或版本已变化，请重新展开')
+            offset=integer(page.get('offset'),'offset',low=0)
+            if offset>len(links):
+                raise FeishuError('pagination','资料关联页超出当前范围')
+        values=[]
+        for link in links[offset:offset+limit]:
+            source=self.source(con,link['source'])
+            message=self._original_message(con,source,link['message_id'])
+            metadata=message.get('feishu',{}) if message else {}
+            values.append({**link,'locators':json.loads(link['locators']),
+                           'date':date_key(metadata['create_time_ms']) if message else None,
+                           'message_reference':message['reference'] if message else None})
+        def token(position):
+            return self.feishu._issue({'kind':'feishu_associations_page','reference':reference,
+                                      'links':stamp,'limit':limit,'offset':position})
+        return {'associations':values,'associations_total':len(links),
+                'previous_associations_page_token':token(max(0,offset-limit)) if offset else None,
+                'next_associations_page_token':token(offset+limit) if offset+limit<len(links) else None}
+
     def search(self, query, scope="project", project_id=None, local=False, limit=5, resource_only=False):
         integer(limit, "limit", high=50)
         if not isinstance(query, str) or not tokens(query):
@@ -179,13 +254,16 @@ class Knowledge:
                     for hit in con.execute("SELECT key FROM feishu_knowledge_fts WHERE feishu_knowledge_fts MATCH ? AND kind=? ORDER BY bm25(feishu_knowledge_fts),key", (match, kind)):
                         key = hit[0]
                         if kind == "day":
-                            row = con.execute("SELECT d.*,s.account,s.active,s.visible,s.generation AS live_generation FROM feishu_days d JOIN feishu_sources s ON s.id=d.source WHERE d.id=?", (key,)).fetchone()
+                            row = con.execute("SELECT d.*,s.account,s.name AS source_name,s.active,s.visible,s.generation AS live_generation FROM feishu_days d JOIN feishu_sources s ON s.id=d.source WHERE d.id=?", (key,)).fetchone()
                             if not row or not row["active"] or not row["visible"] or row["generation"] != row["live_generation"]:
                                 continue
                             payload = json.loads(row["payload"])
                             matches = [m for m in payload["messages"] if set(tokens(m["text"])) & set(terms)]
                             item = {"kind": "day", "id": key, "source_id": row["source"], "date": row["date"], "version": row["version"],
-                                    "coverage": payload["coverage"], "title": row["date"], "text": "\n".join(m["text"] for m in matches),
+                                    "coverage": payload["coverage"], "title": row['source_name']+' · '+row["date"], "text": "\n".join(m["text"] for m in matches),
+                                    'source_name':row['source_name'],'account_key':row['account'],
+                                    'snapshot_state':self._snapshot_state(con,row['source'],payload),
+                                    'matched_messages':[{'message_id':m['feishu']['message_id'],'reference':m['reference']} for m in matches],
                                     "reference": self._issue({"type": "day", "id": key, "version": row["version"], "generation": row["generation"], "anchor": matches[0]["feishu"]["message_id"] if matches else None})}
                         else:
                             row = con.execute("SELECT * FROM feishu_resources WHERE id=?", (key,)).fetchone()
@@ -195,6 +273,7 @@ class Knowledge:
                             payload = json.loads(row["payload"])
                             location = next((u["location"] for u in payload["units"] if set(tokens(u["text"])) & set(terms)), None)
                             item = {"kind": "resource", "id": key, "type": row["type"], "title": payload["title"],
+                                    'account_key':row['account'],
                                     "version": row["version"], "text": payload["text"], "coverage": payload["coverage"], "captured_at": payload["captured_at"],
                                     "source_ids": sorted({e['source'] for e in links}),
                                     "status": row["status"], "error": row["error"], "location": location,
@@ -222,8 +301,9 @@ class Knowledge:
                 "fallback_reason": reason, "scope": scope, "coverage": {"local": "saved_snapshots", "hub": "not_content_searched"}}
 
     def read(self, reference, page_token=None, limit=20, start=None, end=None, view="text", table_id=None,
-             row_start=None, row_end=None, column_start=None, column_end=None):
+             row_start=None, row_end=None, column_start=None, column_end=None, associations_page_token=None):
         integer(limit, "limit", high=50)
+        previous_step=limit
         ref = references.decode(self.db, reference)
         if ref.get("kind") != "feishu_knowledge":
             raise FeishuError("reference", "请使用飞书资料检索的原样引用")
@@ -237,7 +317,7 @@ class Knowledge:
             offset = integer(page.get("offset"), "offset", low=0)
         with self.db.connect() as con:
             if ref.get("type") == "day":
-                if view != "text" or any(v is not None for k,v in options.items() if k not in {"limit", "view"}):
+                if associations_page_token or view != "text" or any(v is not None for k,v in options.items() if k not in {"limit", "view"}):
                     raise FeishuError("input", "每日片段只接受消息分页")
                 row = con.execute("SELECT * FROM feishu_days WHERE id=?", (ref["id"],)).fetchone()
                 if not row or row["version"] != ref.get("version"):
@@ -249,7 +329,18 @@ class Knowledge:
                 ids = [m["feishu"]["message_id"] for m in payload["messages"]]
                 offset = offset if offset is not None else (ids.index(ref["anchor"]) if ref.get("anchor") in ids else 0)
                 result = {"kind": "day", "date": row["date"], "source_id": row["source"], "version": row["version"],
-                          **payload, "messages": payload["messages"][offset:offset+limit], "total_messages": len(ids)}
+                          'source_name':source['name'],'account_key':source['account'],
+                          **payload, "messages": payload["messages"][offset:offset+limit], "total_messages": len(ids),
+                          'snapshot_state':self._snapshot_state(con,row['source'],payload)}
+                related={mid for m in result['messages'] for mid in (m['feishu'].get('root_id'),m['feishu'].get('parent_id')) if mid and mid not in ids}
+                result['related_messages']=[]
+                result['missing_related_ids']=[]
+                for mid in sorted(related):
+                    original=self._original_message(con,source,mid)
+                    if original:
+                        result['related_messages'].append(original)
+                    else:
+                        result['missing_related_ids'].append(mid)
                 total = len(ids)
             elif ref.get("type") == "resource":
                 row = con.execute("SELECT * FROM feishu_resources WHERE id=?", (ref["id"],)).fetchone()
@@ -257,11 +348,12 @@ class Knowledge:
                     raise FeishuError("reference", "资料版本或连续来源资格已变化")
                 payload = json.loads(row["payload"])
                 result = {"kind": "resource", "id": row["id"], "type": row["type"], "version": row["version"],
+                          'account_key':row['account'],
                           "title": payload["title"], "coverage": payload["coverage"], "captured_at": payload["captured_at"],
                           "consistency": payload["consistency"], "status": row["status"], "error": row["error"],
                           "tables": [{k:v for k,v in t.items() if k != "cells"} for t in payload["tables"]]}
-                result['associations'] = [dict(e) for e in eligible(con,ref['id'])]
-                result['source_ids'] = sorted({e['source'] for e in result['associations']})
+                result.update(self._associations(con,reference,ref['id'],limit,associations_page_token))
+                result['source_ids'] = sorted({e['source'] for e in eligible(con,ref['id'])})
                 if view == "table":
                     if page_token or start is not None or end is not None:
                         raise FeishuError("input", "表格窗口不接受文字范围或页令牌")
@@ -276,6 +368,7 @@ class Knowledge:
                     c1 = integer(column_end if column_end is not None else min(c0+10, table["columns"]+1), "column_end")
                     if r1 < r0 or c1 < c0 or r1 > table["rows"]+1 or c1 > table["columns"]+1 or r1-r0 > 200 or c1-c0 > 50:
                         raise FeishuError("input", "表格窗口超出快照或单次范围")
+                    self._assert_read_current(ref)
                     return {**result, "table": {**table, "cells": [c for c in table["cells"] if r0 <= c["row"] < r1 and c0 <= c["column"] < c1]},
                             "window": {"row_start": r0,"row_end": r1,"column_start": c0,"column_end": c1}, "archive_scope": "local"}
                 if view != "text" or any(v is not None for v in (table_id,row_start,row_end,column_start,column_end)):
@@ -288,12 +381,14 @@ class Knowledge:
                     raise FeishuError("input", "文字范围无效或超过20000字符")
                 result.update(text=text[offset:final], start=offset, end=final, text_length=len(text),
                               locations=[u for u in payload["units"] if u["end"] > offset and u["start"] < final])
-                total = len(text)
+                total = final if end is not None else len(text)
+                previous_step=10000
                 limit = final-offset
             else:
                 raise FeishuError("reference", "未知飞书资料引用类型")
         def token(position):
             return self.feishu._issue({"kind":"feishu_knowledge_page", "reference":reference, "options":options, "offset":position})
-        result.update(previous_page_token=token(max(0,offset-limit)) if offset else None,
+        result.update(previous_page_token=token(max(0,offset-previous_step)) if offset and end is None else None,
                       next_page_token=token(offset+limit) if offset+limit < total else None, archive_scope="local")
+        self._assert_read_current(ref)
         return result

@@ -48,7 +48,15 @@ def test_sheets_all_tabs_gaps_right_tail_types_and_formulas(cloud):
     expected=dict(cloud.cloud['cells']);expected['sheet-first',3,3]=7
     assert actual==expected
     assert all(type(actual[key]) is type(value) for key,value in expected.items())
-    assert {t['id']:(t['name'],t['rows'],t['columns'],t['hidden'],t['merges']) for t in result['tables']} == {sh['sheet_id']:(sh['title'],sh['grid_properties']['row_count'],sh['grid_properties']['column_count'],sh['hidden'],sh['merges']) for sh in cloud.cloud['sheets']}
+    assert {t['id']:(t['name'],t['rows'],t['columns'],t['hidden'],t['source_layout']['merged_cells']) for t in result['tables']} == {sh['sheet_id']:(sh['title'],sh['grid_properties']['row_count'],sh['grid_properties']['column_count'],sh['hidden'],sh['merges']) for sh in cloud.cloud['sheets']}
+    indexed={(t['id'],c['row'],c['column']):c for t in result['tables'] for c in t['cells']}
+    for key,cell in indexed.items():
+        assert cell['sheet_state']==('hidden' if key[0]=='sheet-last' else 'visible')
+        assert cell['row_hidden'] is (key[0]=='sheet-first' and key[1]==2)
+        assert cell['column_hidden'] is (key[0]=='sheet-first' and key[2]==2)
+    assert indexed['sheet-first',1,2]['column_span']==2
+    assert indexed['sheet-first',1,2]['row_span']==1
+    assert result['tables'][0]['merges']==[{'row_start':1,'row_end':2,'column_start':2,'column_end':4}]
     first=result['tables'][0];last=result['tables'][1]
     assert first['cells'][-1]['formula']=='=SUM(A1:A2)'
     assert (last['rows'],last['columns'],last['hidden'])==(205,105,True)
