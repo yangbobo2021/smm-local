@@ -125,6 +125,144 @@
       "test_source_sha256": "b020788d9051da393fbadaf304b462a7a11240f8724382f3fa14de54cbd1c181"
     }
   },
+  "random_frames": {
+    "macos": {
+      "status": "passed",
+      "run_id": 46899611719,
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "3a79b3deb0944c97dbd8efe548e8ad217d0a512fb49735ebeb1906256dc65ff6",
+      "candidate_version": "v8"
+    },
+    "windows": {
+      "status": "passed",
+      "run_id": 46899611719,
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "a433dc74f609245ad07bf545d56c9311237d2caac18b1a83efce9abc69e417c0",
+      "candidate_version": "v8"
+    },
+    "linux": {
+      "status": "passed",
+      "run_id": 46899611719,
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "a128b855bdd91c064510732a5ceb20ea77423ff4525b8ca0628949ed9a23ba36",
+      "candidate_version": "v8"
+    },
+    "minimum": {
+      "status": "passed",
+      "run_id": 46899611719,
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "3fec05c498083779cb83364e638544df09114cd372920762bdc4cf60e096f454",
+      "candidate_version": "v8"
+    }
+  },
+  "current_recovery": {
+    "macos": {
+      "status": "passed",
+      "run_id": 46906583544,
+      "counts": {
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "596a60abea513578a7aa8201145c0e4e778e1c29a3fd5d9624f445664caa9812",
+      "candidate_version": "v9"
+    },
+    "windows": {
+      "status": "passed",
+      "run_id": 46908860042,
+      "counts": {
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "3cea2da35a5f4209c9dff70f9a4cd842011180913c0d139b49c5bd4624f6a1e1",
+      "candidate_version": "v9"
+    },
+    "linux": {
+      "status": "passed",
+      "run_id": 46906583544,
+      "counts": {
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "ddb873d107f51d350f2d88c3363215d094b5772be4417ff311e312b018fb0f8d",
+      "candidate_version": "v9"
+    },
+    "minimum": {
+      "status": "passed",
+      "run_id": 46906583544,
+      "counts": {
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "result_sha256": "7367638ba67ae772fd25ae006bb9802793654c041c17a638b5a630aa979e6a63",
+      "candidate_version": "v9"
+    }
+  },
+  "full_repository_regression": {
+    "linux": {
+      "run_id": 46884623097,
+      "counts": {
+        "tests": 1459,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 223,
+        "passed": 1236
+      },
+      "candidate_version": "v8",
+      "junit_sha256": "11081de2910e41ae6e879b3edd8f967b442138fb7b78715dee675fcd7cea5850"
+    },
+    "macos": {
+      "run_id": 46884623097,
+      "counts": {
+        "tests": 1459,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 224,
+        "passed": 1235
+      },
+      "candidate_version": "v8",
+      "junit_sha256": "8e9201fede2ed68f961bfc88193b20de67f5ec20448abd32f42f08ff3e972b2f"
+    },
+    "windows": {
+      "run_id": 46884623097,
+      "counts": {
+        "tests": 1459,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 228,
+        "passed": 1231
+      },
+      "candidate_version": "v8",
+      "junit_sha256": "12fc95818e33851870b77d0a39fb692755c6387f43cda5708727ab7eeb55d573"
+    }
+  },
   "producers": {
     "Linux": {
       "archive_sha256": "fd61e0b41ce3be2c805b990819e2aa1dc4f4e53d73b5d6fbdeaf34c246acfbab",
@@ -225,7 +363,7 @@
       "checks": 7
     }
   ],
-  "product_files_sha256": {
+  "historical_v8_product_files_sha256": {
     "document_results.py": "004679adbe6a09fd08a8a115fe0ba2c7db6156598a3ce630946449aaa6e67ef6",
     "document_processing.py": "e5b7ed5bac00136e89646e7b6a51838e1fcdc28d53e3559e2112fa505da21515",
     "login_service.py": "4fa2502616fb847da11eb191f5729d4fe7715bab1c972db6bfc87d0ec05139f0",
@@ -290,5 +428,75 @@
     "document_formats/word.py": "fafaa8d649555324c7ac71017939e5b0a465131d8b2cbece402b0115ab318fed",
     "static/index.html": "359cd9f21a2b69d2cd040a7434a7ad6d469eaa9ecc44e0c5f0f8612b8af1180b"
   },
-  "note": "CI wheels may have distinct ZIP timestamps; every installed product file is independently compared. Historical failed jobs remain failed; rows identify actual successful executions."
+  "current_v9_product_files_sha256": {
+    "document_results.py": "004679adbe6a09fd08a8a115fe0ba2c7db6156598a3ce630946449aaa6e67ef6",
+    "document_processing.py": "e5b7ed5bac00136e89646e7b6a51838e1fcdc28d53e3559e2112fa505da21515",
+    "login_service.py": "4fa2502616fb847da11eb191f5729d4fe7715bab1c972db6bfc87d0ec05139f0",
+    "service.py": "896e6644ea4e50fc69ed70f63722bbc8f5fc07919a5d1ef608f16883fd026fae",
+    "managed_document_uploads.py": "d23c7f4bf119011495a17d1f399589fc8814c3fb231a25e714880322bb65a370",
+    "document_transfers.py": "11afd2be9001cb89da5d25181fa9eb9a759f0e9fce7b8f6006ff6202a24191aa",
+    "feishu_knowledge_store.py": "6cf81bce6ad08908ebc936417ac28f1f8f15c746e9c2e31bc0033bc35bc32a62",
+    "feishu_materials.py": "46b938d71e0b6b51c2f703238ec3af7303507230aa1f863562495cf7f68b7796",
+    "support.py": "90a98cdeb07caad64a60048adc12634c19cb2fae5bacf403ae85f5034981d960",
+    "archive_protocol.py": "b3fe44430feb64f7ebb376de2dbcc61d6cf8324ba86385e0082813030533a4c6",
+    "feishu_retention_store.py": "601a74b111df37904d2d32c51c30869d776d5b931f930a00f235c333c636ac81",
+    "document_snapshots.py": "5ce3a925f4679cf530218226a1d3db57f02e04a0225a8355fbdf8310d1d1a6f1",
+    "upload.py": "e11d4d233238e3c50d32adc70842bbcd013b8783ca29b307a2bc43e53221f4f2",
+    "feishu_card_text.py": "ac01c262e4ded155ec75bf276232e893cbf3c625ce399db5d206305fc4c281a6",
+    "references.py": "42bafaa727c4a2ac0c23cf722a1f64a7792816b87eebb8b72f8f5a89734c48ee",
+    "document_protocol.py": "afe2b1015443955495ac6a7c8ce7b171b1a5078fa711935a32ab3e35f9fba53f",
+    "installation.py": "09f3eb7eeb7a3455080a37b536948ad5bbec8dde5b9bd2c58b7251d8cc26d784",
+    "documents.py": "c45736c6d83754e8a376c041a5be40469f49c914777c4647d80e085a96cc5a93",
+    "archive_codec.py": "960310943017f0440c4c3e0c9ed875fbf897fb7e32ff60aec6067c11ec3ebea1",
+    "feishu_segments.py": "37b9eca78fa2f77510fc475164176808fc3a2d1a5b61b5f31ac7be09f57bb258",
+    "document_sync.py": "d2ab6e6b70f2a94cb802b9388a4d4b2065aa4b9615de5748f54fce9f9791f9c6",
+    "__init__.py": "4d5fad31e4faa0a5dec0ea3f85e8c82156d343aa97cb77f6a8cb88af9f1f4ecb",
+    "project_control.py": "2ade5fad29863f05555589518ccac889d6964f3c3603504162c73f00d29ad88f",
+    "search_merge.py": "27ac863b9fb35c6f0c85b2f407c59268a4f9a8aa797342c8c400aeb8efae028b",
+    "core.py": "74f9d8dfbc8ac3410af3aebdb3efd25a3406ee06dd4072f9d30e9aa75060ad59",
+    "document_worker.py": "0d0865ab27bcc04a7f9f8917bb3335510748e47f1d26fc0dd585cd5e0cade95a",
+    "api.py": "bae934c3d7e76b71e2d4c1137accf6896149978b7e86d46f9c0111f040bcba41",
+    "document_supervisor.py": "2e60b15e894b72eedf4f99454bbc2172718c47f374aa64c58448209b46a4e46d",
+    "feishu_knowledge.py": "b1f1b7c3fa4f338a5236cb9b55d54d43b33b715bb1f16822c2415e026fc2af32",
+    "cli.py": "a5eae71fbcfacf97a279bf3531efd883a1e65252d337b2a767000c777aabbab3",
+    "feishu_storage.py": "2d13f30a4f8244a3029cc5ed573da3baacea7afbdb4f8ad4d17a8f97a34ee458",
+    "feishu.py": "4242f7abfe3d1742bc1bac45149570da3d54b5eaa1ab0ac92ac7be83681d34b4",
+    "archive_access.py": "e60b52dc83779f1a0f959a7fa55e26c47cd8998b8b738e160c218739cf8ddfc5",
+    "feishu_knowledge_jobs.py": "9dd9b552ac352d9349ae95d3d01a9bc7ed65a0bfb5b07a6f6ac07c9876c1f114",
+    "document_search.py": "47d589dac2d5585ef4994ad0b5798c2260cdaeaa53a74597fd131f992d94d427",
+    "feishu_storage_jobs.py": "1acce3cc4a44e5af6e352060b423ee0c4791978ca3259502a5eac12eb489daea",
+    "managed_documents.py": "a22e2c03ab068dc57db331c5169acd67f2d024b1f8b502abfe07b50cafedc96f",
+    "feishu_retention.py": "92544abe3230d22956e9a277c7447ca49563910b34aea73ad4024e55f55d81eb",
+    "feishu_cli.py": "a62cbe21f1b11b3348fdef4b506bbcb27e76bfed592b012386fda0eeb8c789f5",
+    "feishu_cloud.py": "1d1dd99ee07fc9b60807db9cf076cafd85ac4557329e059ef703bebdae244772",
+    "federation.py": "da8ef098d63f481ca06e955cc763da26b68ced77a12dc46a03f7f39f151316bf",
+    "mcp_server.py": "7fbf3708cf07719a32682b7a2f343b37e84dd1b9952daa9eb0043a6fb4a4aa22",
+    "document_windows.py": "4d24e77852a5b422dd51290b58c3f106df95d67f3393893b8f5af2e305f5468d",
+    "importers/plugin_scope.py": "0d3fd11354e64d91e63dd53393ebbbb5ab335fc941552325625dfd3423087081",
+    "importers/codex.py": "4516d68fdb78c00dcd167e13fd930adfff35252b40322cfade7e14a0b2339fdc",
+    "importers/registry.py": "0a74c1479dd649ad1a4cda2c4c893d815e1d25510d754210399f7197bb6390c0",
+    "importers/source_io.py": "a9aee91040273f1054a6721a1ff3dd913d5a246c187ee14bbc87d8fcd99fb577",
+    "importers/__init__.py": "4ea6d80022a3c33234044ec41f7ddb1158b8dd82959bcf40bda706a9c10ceb91",
+    "importers/plugin.py": "9c5ce3462a0cceaeddae0b42d7d54e905c0e57fb3bfbd50d56fd740366b45d02",
+    "importers/zcode_fixture.py": "d99fabdda0c1f957ee75dc0cf0e1ada9912f6113c09394a6145ba07b9da4b965",
+    "importers/base.py": "74f822a319249d302f2e2aec223b622b622ccd85dad7f165ad92e11e552db80c",
+    "importers/claude_code.py": "03163dbad894126532f3bfae452594c13ddc49492992ae4d65fc190d7dfdfa6e",
+    "document_formats/spreadsheet.py": "d22ac5603f100b233da1be9cdc1855b7c190469ceb1ec4b266e846789a415342",
+    "document_formats/pdf_guard.py": "f4c2de2ec6f26c100d6dced9c119048ba0fa99ecb697b4f4b2c0922ba6b27a7c",
+    "document_formats/pdf_images.py": "1c646f0984c37795635c5ef8b57ebdc1ec65d8c3adee6206c2a573527d478846",
+    "document_formats/__init__.py": "929d288348b6e5b714e7a972fb0ae6d8ee63aa94abd35105fb4f8814f9f9f4d5",
+    "document_formats/pdf.py": "5bbd8c0c8bed73abc68adaa7fde3056e99d8275a359f63ce973d4d4a36b0f430",
+    "document_formats/ocr.py": "caf275131f6d13a8dae1c8e86f5f604b89d8814232ba074694198262eb33c4a0",
+    "document_formats/ooxml.py": "1dd08109fad4a60109988a50dccb5d6d802b98935bce03cefd06fa18c289d144",
+    "document_formats/pdf_jbig2.py": "a91e50e40853e1bdfe021122eb61806cb355c92209cb3298d831ce2eec3b1d7f",
+    "document_formats/pdf_filters.py": "fdd91043600b0e3fd4538f2366fd57b57488cb68152e405c1c9afc7f1b6b4c89",
+    "document_formats/word.py": "fafaa8d649555324c7ac71017939e5b0a465131d8b2cbece402b0115ab318fed",
+    "static/index.html": "ae1992b90b51d9eb2802f23053d57a1e682bdc7ee151827de507029c2419b0f3"
+  },
+  "changed_v8_to_v9": [
+    "api.py",
+    "feishu_storage_jobs.py",
+    "static/index.html"
+  ],
+  "note": "Historical v8 business and v6 timing remain immutable. Current v9 adds the cleanup route, error display and failure cleanup handling; dependency-based reuse plus focused four-platform recovery verifies the change. Wheels can differ in ZIP timestamps; installed members are compared. No claim of rerunning v9 whole repository or timing."
 }
