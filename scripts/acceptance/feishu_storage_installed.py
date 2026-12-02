@@ -19,7 +19,7 @@ TESTS=[
  'test_feishu_storage_entries.py','test_feishu_storage_frames.py','test_feishu_storage_retention.py',
  'test_feishu_storage_safety.py','test_feishu_storage_lifecycle.py','test_feishu_storage_access.py',
  'test_feishu_storage_legacy_order.py','test_feishu_storage_read_windows.py','test_feishu_storage_faults.py','test_feishu_retention_history.py',
- 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py','test_011_batch_reader.py']
+ 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py','test_011_batch_reader.py','test_011_source_boundaries.py']
 HELPERS=['conftest.py','feishu_fixture.py','feishu_retention_scan.py','feishu_storage_process.py','feishu_storage_service.py','feishu_knowledge_fixture.py','test_feishu_cloud_documents.py']
 
 

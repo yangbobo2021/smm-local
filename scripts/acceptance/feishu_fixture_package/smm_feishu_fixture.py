@@ -11,7 +11,7 @@ from feishu_knowledge_fixture import KnowledgeRig, cloud_data
 def main():
     root=Path(os.environ['LARKSUITE_CLI_CONFIG_DIR'])
     control_path=root/'fixture-control.json'
-    control=json.loads(control_path.read_text()) if control_path.exists() else {}
+    control=json.loads(control_path.read_text(encoding="utf-8")) if control_path.exists() else {}
     args=sys.argv[1:]
     with (root/'calls.jsonl').open('a',encoding='utf-8') as stream:
         stream.write(json.dumps({'pid':os.getpid(),'ppid':os.getppid(),'argv':args},ensure_ascii=False)+'\n')
@@ -23,7 +23,7 @@ def main():
             (root/'barrier.json').write_text(json.dumps({'pid':os.getpid(),'ppid':os.getppid(),'argv':sys.argv}),encoding='utf-8')
             deadline=time.monotonic()+20
             while time.monotonic()<deadline:
-                latest=json.loads(control_path.read_text())
+                latest=json.loads(control_path.read_text(encoding="utf-8"))
                 if not latest.get('hold_blocks'):break
                 time.sleep(.03)
     rig=object.__new__(KnowledgeRig)

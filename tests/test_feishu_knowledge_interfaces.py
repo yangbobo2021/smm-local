@@ -18,6 +18,7 @@ def test_daily_api_boundary_full_members_and_offline_refs(tmp_path, monkeypatch)
     monkeypatch.setattr('smm_local.feishu.FeishuCLI', rig.factory)
     rig.forbid = True
     with TestClient(create_app(rig.db, auto_sync=False, sync_on_start=False)) as api:
+        organized=[]
         for source in sources:
             cfg = rig.manager.config()
             response = api.post('/api/feishu/organize', json={
@@ -25,12 +26,15 @@ def test_daily_api_boundary_full_members_and_offline_refs(tmp_path, monkeypatch)
                 'configuration_revision': cfg['revision'], 'source_generation': source['generation'],
                 'policy_revision': 0})
             assert response.status_code == 200, response.text
-        deadline = time.monotonic() + 10
+            organized.append(response.json()['id'])
+        deadline = time.monotonic() + 30
         while True:
             response = api.post('/api/feishu/knowledge/search', json={'query': 'dailysharedunique', 'local': True})
             assert response.status_code == 200, response.text
             hits = response.json()['results']
-            if hits or time.monotonic() >= deadline: break
+            tasks={t['id']:t for t in api.get('/api/feishu/materials').json()['tasks']}
+            assert all(tasks[tid]['status'] not in {'failed','stopped'} for tid in organized),tasks
+            if (hits and all(tasks[tid]['status']=='complete' for tid in organized)) or time.monotonic() >= deadline: break
             time.sleep(.02)
         assert len(hits) == 1
         hit = hits[0]

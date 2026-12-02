@@ -82,7 +82,7 @@ def test_real_hub_excludes_days_materials_and_derivatives(tmp_path):
         with local.connect() as con:before_maintenance=logical_hashes(con)
         jobs=StorageJobs(local)
         task=jobs.start(Storage(local).preview()['preview_token']);jobs.run_pending(once=True)
-        complete=jobs.storage.task(task['id']);assert complete['status']=='succeeded',complete
+        complete=jobs.storage.task(task['id']);assert complete['status']=='succeeded',json.dumps(complete,ensure_ascii=False)
         with local.connect() as con:assert logical_hashes(con)==before_maintenance
         federation.push_pending(local);transfer.sync()
         assert local.read(ordinary['id'])['messages'][0]['text']=='ordinary_upload_positive_010'

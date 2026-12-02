@@ -58,6 +58,7 @@ def main():
     # Homebrew has a stdlib sitecustomize before venv site-packages. A unique
     # .pth explicitly loads our test module on all interpreters, including -I.
     (Path(imported['module']).parent.parent/'smm010_acceptance.pth').write_text('import smm_feishu_acceptance_guard\n',encoding='utf-8')
+    (Path(imported['module']).parent.parent/'smm010_acceptance_scope.json').write_text(json.dumps({'root':str(root),'archive':str(db)}),encoding='utf-8')
     calibrated=py('network-guard-selftest','import json,os,socket;os.environ["SMM010_AUDIT_SELFTEST"]="1";a,b=socket.socketpair();a.send(b"ok");assert b.recv(2)==b"ok";a.close();b.close();checks=[]\nfor kind in ("resolve","connect"):\n try:\n  if kind=="resolve":socket.getaddrinfo("example.invalid",443)\n  else:\n   with socket.socket() as channel:channel.connect(("198.51.100.7",443))\n except OSError as error:\n  assert "isolated probe denied external network" in str(error);checks.append(kind)\n else:raise AssertionError("external network was not denied")\nprint(json.dumps({"internal_socketpair":True,"denied":checks}))')
     assert calibrated=={'internal_socketpair':True,'denied':['resolve','connect']}
     assert str(prefix) in imported['module'] and str(repo/'src') not in imported['path']
