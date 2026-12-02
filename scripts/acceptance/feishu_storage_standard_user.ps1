@@ -1,5 +1,16 @@
 # Bootstrap only: the probe and every product process run as a non-admin user.
 param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][string]$Work,[Parameter(Mandatory=$true)][string]$Workspace,[string]$Volume='', [ValidateSet('installed','exchange')][string]$Mode='installed', [string]$Inputs='')
+function Get-Smm011ExchangeResults([string]$Root) {
+ $outputs=@(Get-ChildItem -Directory $Root)
+ if ($outputs.Count -ne 3) {throw 'Missing consumer results'}
+ foreach ($directory in $outputs) {
+  # Each consumer also has facility/result.json. Only its direct business
+  # result is the archive-exchange receipt, not every nested result file.
+  $file=Get-Item (Join-Path $directory.FullName 'result.json') -ErrorAction Stop
+  if ((Get-Content $file.FullName -Raw|ConvertFrom-Json).status -ne 'passed') {throw 'Consumer did not pass'}
+  $file
+ }
+}
 $ErrorActionPreference='Stop'
 $name='Smm011'+[guid]::NewGuid().ToString('N').Substring(0,10)
 $password='Smm!'+[guid]::NewGuid().ToString('N')+'9aA'
@@ -113,9 +124,7 @@ exit $code
  $resultPath=if ($Mode -eq 'exchange') {'runtime/result.json'} else {'installed/result.json'}
  $result=Get-Content (Join-Path $Work $resultPath) -Raw|ConvertFrom-Json
  if ($Mode -eq 'exchange') {
-  $consumed=@(Get-ChildItem -Path (Join-Path $Work 'consumed') -Filter result.json -Recurse)
-  if ($consumed.Count -ne 3) {throw 'Missing consumer results'}
-  foreach ($file in $consumed) {if ((Get-Content $file.FullName -Raw|ConvertFrom-Json).status -ne 'passed') {throw 'Consumer did not pass'}}
+  $consumed=@(Get-Smm011ExchangeResults (Join-Path $Work 'consumed'))
  }
  if ($result.status -ne 'passed') {throw 'No installed pass receipt'}
  if ($result.installed.user -ne $name) {throw 'Installed token belongs to a different account'}

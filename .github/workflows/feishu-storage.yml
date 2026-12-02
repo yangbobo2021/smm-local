@@ -1,17 +1,29 @@
 name: Feishu storage installed acceptance
 on:
   workflow_dispatch:
+    inputs:
+      exchange_from_run:
+        description: 'Reuse the three frozen producer artifacts from this run ID; leave empty for full acceptance'
+        type: string
+        default: ''
+      consumer:
+        description: 'Consumer batch when resuming exchange'
+        type: choice
+        options: [all, windows]
+        default: all
   push:
     branches: ['codex/011-feishu-storage-impl']
   pull_request:
     paths: ['src/**', 'tests/**', 'scripts/acceptance/feishu_storage*', 'pyproject.toml', 'uv.lock', '.github/workflows/feishu-storage.yml']
 permissions:
   contents: read
+  actions: read
 env:
   PYTHONUTF8: '1'
   PYTHONIOENCODING: utf-8
 jobs:
   installed:
+    if: ${{ !inputs.exchange_from_run }}
     strategy:
       fail-fast: false
       matrix:
@@ -116,14 +128,16 @@ jobs:
             ${{ runner.temp }}/smm011-business/**/*.stdout
             ${{ runner.temp }}/smm011-business/**/*.stderr
             ${{ runner.temp }}/smm011-business/**/*.log
+            ${{ runner.temp }}/smm011-business/installed/test-evidence/**
             ${{ runner.temp }}/smm011-business/**/input-wheels/*.whl
           retention-days: 14
   exchange:
     needs: installed
+    if: ${{ always() && !cancelled() && (needs.installed.result == 'success' || inputs.exchange_from_run) }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2022]
+        os: ${{ fromJSON(inputs.consumer == 'windows' && '["windows-2022"]' || '["ubuntu-24.04","macos-15","windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -138,6 +152,8 @@ jobs:
         with:
           pattern: storage-exchange-*
           path: ${{ runner.temp }}/smm011-exchange-inputs
+          run-id: ${{ inputs.exchange_from_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Consume all three archives as an ordinary POSIX user
         if: runner.os != 'Windows'
         shell: bash
