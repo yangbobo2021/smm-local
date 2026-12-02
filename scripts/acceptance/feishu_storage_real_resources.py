@@ -52,7 +52,7 @@ def save(label,options,body):
  receipts.append({'interface':label,'options':options,'response_sha256':sha})
 async def main():
  with (root/'stdio.stderr').open('w') as err:
-  async with stdio_client(StdioServerParameters(command=sys.executable,args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(path)]),errlog=err) as (r,w):
+  async with stdio_client(StdioServerParameters(command=sys.executable,args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(path)],env={k:v for k,v in os.environ.items() if k.startswith('SMM011_')}),errlog=err) as (r,w):
    async with ClientSession(r,w) as session:
     await session.initialize()
     async def call(interface,action,data):

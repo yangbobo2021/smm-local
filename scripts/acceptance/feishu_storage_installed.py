@@ -67,7 +67,7 @@ def main():
         assert not elevated['administrator'],'011 business probe must run as ordinary Windows user'
     else:assert identity['uid']!=0,'011 business probe must run as ordinary user'
     package_hashes=json.loads(run('installed-files',[python,'-I','-X','utf8','-c',
-        'import json,hashlib,pathlib,smm_local;p=pathlib.Path(smm_local.__file__).parent;print(json.dumps({str(f.relative_to(p)):hashlib.sha256(f.read_bytes()).hexdigest() for f in p.rglob("*") if f.is_file() and f.suffix in {".py",".html",".js",".css"}}))']))
+        'import json,hashlib,pathlib,smm_local;p=pathlib.Path(smm_local.__file__).parent;print(json.dumps({f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in p.rglob("*") if f.is_file() and f.suffix in {".py",".html",".js",".css"}}))']))
     site=Path(json.loads(run('guard-install-location',[python,'-I','-X','utf8','-c','import json,sysconfig;print(json.dumps(sysconfig.get_path("purelib")))'])))
     shutil.copyfile(repo/'scripts/acceptance/feishu_storage_offline_guard.py',site/'smm011_offline_guard.py')
     (site/'smm011_offline_guard.pth').write_text('import smm011_offline_guard\n',encoding='utf-8')

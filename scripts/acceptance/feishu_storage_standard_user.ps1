@@ -109,7 +109,7 @@ exit $code
  $report.controller_pid=$child.Id
  if (!$child.WaitForExit(1800000)) {throw 'Ordinary business probe exceeded 30 minutes'}
  $ended=Get-Content (Join-Path $Work 'worker-exit.json') -Raw|ConvertFrom-Json
- if ($ended.exit_code -ne 0) {throw 'Ordinary probe failed; inspect probe.log'}
+ if ($ended.exit_code -ne 0) {Get-Content (Join-Path $Work 'probe.log') -Tail 40;throw 'Ordinary probe failed; inspect probe.log'}
  $resultPath=if ($Mode -eq 'exchange') {'runtime/result.json'} else {'installed/result.json'}
  $result=Get-Content (Join-Path $Work $resultPath) -Raw|ConvertFrom-Json
  if ($Mode -eq 'exchange') {

@@ -44,7 +44,7 @@ print(json.dumps({'producer':platform.system(),'checks':len(checks),'archive_sha
 '''
 
 CONSUME=r'''
-import asyncio,json,sys,platform,hashlib
+import asyncio,json,sys,platform,hashlib,os
 assert 'smm011_offline_guard' in sys.modules
 from pathlib import Path
 from smm_local.core import Archive
@@ -76,7 +76,7 @@ def cli(check,table=False):
   assert r.returncode!=0 and check['error'] in r.stderr.decode('utf-8');return
  assert r.returncode==0,r.stderr.decode('utf-8');return json.loads(r.stdout)
 async def main():
- params=StdioServerParameters(command=sys.executable,args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(path)])
+ params=StdioServerParameters(command=sys.executable,args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(path)],env={k:v for k,v in os.environ.items() if k.startswith('SMM011_')})
  with (root/'stdio.stderr').open('w',encoding='utf-8') as error:
   async with stdio_client(params,errlog=error) as (reader,writer):
    async with ClientSession(reader,writer) as session:
@@ -159,7 +159,27 @@ def main():
     else:
         shutil.copyfile(a.input/'archive.sqlite3',out/'archive.sqlite3');args=[out,(a.input/'manifest.json').resolve()];code=CONSUME
     argv=[str(a.python.absolute()),'-I','-X','utf8','-c',code,*map(str,args)]
-    result=subprocess.run(argv,cwd=out,env=env,capture_output=True,timeout=300)
+    # WMI starts a Windows service with a fresh environment. Bind this one
+    # dedicated runtime to the same test guard, then remove the scope only
+    # after CLI/HTTP/stdio and the owned background service have all closed.
+    probe=subprocess.run([str(a.python.absolute()),'-I','-X','utf8','-c',
+        'import json,smm011_offline_guard;print(json.dumps(smm011_offline_guard.__file__))'],capture_output=True,timeout=30)
+    assert probe.returncode==0,probe.stderr
+    guard=Path(json.loads(probe.stdout));scope=guard.with_name('smm011_offline_scope.json')
+    calibration_env={k:v for k,v in env.items() if not k.startswith('SMM011_')}
+    calibration=subprocess.run([str(a.python.absolute()),'-I','-X','utf8',str(Path(__file__).with_name('feishu_storage_guard_calibration.py').resolve()),
+        '--guard',str(guard),'--output',str(out/'facility')],env=calibration_env,capture_output=True,timeout=45)
+    (out/'facility.stdout').write_bytes(calibration.stdout);(out/'facility.stderr').write_bytes(calibration.stderr)
+    assert calibration.returncode==0,calibration.stderr.decode('utf-8','replace')
+    assert not scope.exists(),'another probe still owns the offline runtime scope'
+    raw=json.dumps({'offline':True,'audit_file':str(out/'offline-audit.jsonl'),'owner':str(out)},sort_keys=True).encode('utf-8')
+    scope.write_bytes(raw);(out/'guard-scope.json').write_bytes(raw)
+    (out/'guard-source-sha256.json').write_text(json.dumps({'sha256':hashlib.sha256(guard.read_bytes()).hexdigest()}))
+    try:result=subprocess.run(argv,cwd=out,env=env,capture_output=True,timeout=300)
+    finally:
+        assert scope.read_bytes()==raw,'offline scope owner changed unexpectedly'
+        scope.unlink()
+        (out/'guard-cleanup.json').write_text(json.dumps({'scope_removed':not scope.exists()}))
     (out/'process.stdout').write_bytes(result.stdout);(out/'process.stderr').write_bytes(result.stderr)
     (out/'command.json').write_text(json.dumps({'argv':argv,'exit_code':result.returncode}),encoding='utf-8')
     assert result.returncode==0,result.stderr.decode('utf-8','replace')[-4000:]
