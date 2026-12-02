@@ -22,33 +22,39 @@ class CleanupBlock:
     def __init__(self,work,committed=True,leaf='candidate.sqlite3'):self.work=work;self.handle=None;self.blocked=False;self.committed=committed;self.denied=[];self.leaf=leaf
     def hold(self):
         if os.name=='nt':
-            if not self.committed:
-                import psutil
-                self.account=psutil.Process().username()
-                for path,rights in [(self.work,'(WD,AD,DC,D)'),(self.work/self.leaf,'D')]:
-                    result=subprocess.run(['icacls.exe',str(path),'/deny',self.account+':'+rights],capture_output=True,timeout=15)
-                    assert result.returncode==0,result.stderr
-                    self.denied.append(path)
-                    self.blocked=True
-                self.blocked=True;return
             from ctypes import wintypes
             self.kernel=ctypes.WinDLL('kernel32',use_last_error=True)
             self.kernel.CreateFileW.argtypes=[wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,ctypes.c_void_p,wintypes.DWORD,wintypes.DWORD,wintypes.HANDLE]
             self.kernel.CreateFileW.restype=wintypes.HANDLE
             self.kernel.CloseHandle.argtypes=[wintypes.HANDLE]
-            self.handle=self.kernel.CreateFileW(str(self.work/'original.sqlite3'),0x80000000,3,None,3,0,None)
+            leaf=self.work/('original.sqlite3' if self.committed else self.leaf)
+            self.handle=self.kernel.CreateFileW(str(leaf),0x80000000,3,None,3,0,None)
             assert self.handle not in (None,ctypes.c_void_p(-1).value)
+            self.blocked=True
+            # Prove the exact leaf cannot disappear; a deny-ACL alone can
+            # leave only an empty directory under Windows deletion rules.
+            assert leaf.stat().st_size>0
+            with pytest.raises(PermissionError):leaf.unlink()
+            if not self.committed:
+                import psutil
+                self.account=psutil.Process().username();self.denied.append(self.work)
+                result=subprocess.run(['icacls.exe',str(self.work),'/deny',self.account+':(WD,AD)'],capture_output=True,timeout=15)
+                assert result.returncode==0,(result.stdout,result.stderr)
+                with pytest.raises(PermissionError):(self.work/'write-probe').write_bytes(b'forbidden')
+            assert leaf in list(self.work.rglob('*'))
         else:self.work.chmod(0o500)
         self.blocked=True
     def release(self):
         if not self.blocked:return
-        if os.name=='nt' and not self.committed:
-            for path in reversed(self.denied):
-                result=subprocess.run(['icacls.exe',str(path),'/remove:d',self.account],capture_output=True,timeout=15)
-                assert result.returncode==0,result.stderr
-        elif os.name=='nt':assert self.kernel.CloseHandle(self.handle)
-        else:self.work.chmod(0o700)
-        self.blocked=False
+        try:
+            if os.name=='nt' and not self.committed:
+                for path in reversed(self.denied):
+                    result=subprocess.run(['icacls.exe',str(path),'/remove:d',self.account],capture_output=True,timeout=15)
+                    assert result.returncode==0,(result.stdout,result.stderr)
+            elif os.name!='nt':self.work.chmod(0o700)
+        finally:
+            if os.name=='nt':assert self.kernel.CloseHandle(self.handle)
+            self.blocked=False
 
 
 @contextmanager

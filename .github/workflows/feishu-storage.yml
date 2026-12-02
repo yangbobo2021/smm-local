@@ -20,6 +20,11 @@ on:
         type: choice
         options: [boundaries, codec, recovery]
         default: boundaries
+      supplement_platform:
+        description: 'Resume only the affected platform after a facility repair'
+        type: choice
+        options: [all, windows]
+        default: all
   push:
     branches: ['codex/011-feishu-storage-impl']
   pull_request:
@@ -36,11 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: ubuntu-24.04, python: '3.14'}
-          - {os: macos-15-intel, python: '3.14'}
-          - {os: windows-2022, python: '3.14'}
-          - {os: ubuntu-24.04, python: '3.11'}
+        include: ${{ fromJSON(inputs.supplement_only && inputs.supplement_platform == 'windows' && '[{"os":"windows-2022","python":"3.14"}]' || '[{"os":"ubuntu-24.04","python":"3.14"},{"os":"macos-15-intel","python":"3.14"},{"os":"windows-2022","python":"3.14"},{"os":"ubuntu-24.04","python":"3.11"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
