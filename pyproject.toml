@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smm-local"
-version = "0.6.0"
+version = "0.7.0"
 description = "Local conversation and document archive and search for coding agents"
 readme = {text = """# SMM Local
 
 Import, index and search Codex and Claude Code conversation archives on one computer. Install the smm-search Skill to set up this package and use it from your agent.
 
-Capture documents by project, control conversation uploads, and search Local and Hub archives together. Explicitly capture selected Feishu user chats with the official Lark CLI, organize Beijing-calendar daily discussions, and search their linked Docx, Sheets and Bitable snapshots locally. Feishu access requires your authorized user profile; Feishu content is not uploaded to Hub or external models. Install `smm-local[documents]` for Word, Excel and PDF parsing; scanned PDFs also require locally configured Tesseract. See the [installation and document guide](https://github.com/yangbobo2021/smm-local/blob/v0.6.0/TRIAL_GUIDE.md).
+Capture documents by project, control conversation uploads, and search Local and Hub archives together. Explicitly capture selected Feishu user chats with the official Lark CLI, organize Beijing-calendar daily discussions, and search their linked Docx, Sheets and Bitable snapshots locally. New Feishu bot messages retain up to 300 Unicode characters, with only the first and last bodies retained in runs of at least five. Existing history stays protected until explicit previewed retention; lossless storage optimization is available separately. Feishu access requires your authorized user profile; Feishu content is not uploaded to Hub or external models. Install `smm-local[documents]` for Word, Excel and PDF parsing; scanned PDFs also require locally configured Tesseract. See the [installation and document guide](https://github.com/yangbobo2021/smm-local/blob/v0.7.0/TRIAL_GUIDE.md).
 """, content-type = "text/markdown"}
 license = "Apache-2.0"
 requires-python = ">=3.11"

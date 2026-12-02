@@ -6,7 +6,7 @@ version=tomllib.loads((root/'pyproject.toml').read_text(encoding='utf-8'))['proj
 def sha(b):return hashlib.sha256(b).hexdigest()
 def source_files(directory):
  return {f.relative_to(directory).as_posix():f.read_bytes() for f in directory.rglob('*.py') if '__pycache__' not in f.parts}
-shared=('core.py','support.py','archive_protocol.py','references.py','documents.py','managed_documents.py','managed_document_uploads.py','document_protocol.py','document_results.py','document_snapshots.py','document_transfers.py','document_processing.py','document_supervisor.py','document_windows.py','document_worker.py')
+shared=('core.py','archive_codec.py','archive_access.py','support.py','archive_protocol.py','references.py','documents.py','managed_documents.py','managed_document_uploads.py','document_protocol.py','document_results.py','document_snapshots.py','document_transfers.py','document_processing.py','document_supervisor.py','document_windows.py','document_worker.py')
 for package in ['smm_local','smm_hub']:
  wheel=root/'dist/packages'/f'{package}-{version}-py3-none-any.whl'
  expected={package+'/'+n:b for n,b in source_files(root/'src'/package).items()}
