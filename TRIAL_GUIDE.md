@@ -12,7 +12,7 @@ SMM 在本机保存 Codex 与 Claude Code 的可见对话文本，提供项目�
 
 ```text
 <安装环境的 Python> -m smm_local.cli stop-on-demand
-<安装环境的 Python> -m pip install --upgrade smm-local==0.6.0
+<安装环境的 Python> -m pip install --upgrade smm-local==0.7.0
 <安装环境的 Python> -m smm_local.installation install
 ```
 
@@ -59,7 +59,7 @@ Codex 默认读取 `~/.codex/sessions`，Claude Code 默认读取 `~/.claude/pro
 
 ## 本机文档检索
 
-0.6.0 正式包和搜索 Skill 首次安装器已支持本机文档检索。先按上方安装/升级步骤取得0.6.0，以下 `smm` 表示实际安装环境的入口；仅本机文档不需要Hub或管理员权限。对独立试用档案，每条命令在子命令前加 `--db <同一个独立档案>`，MCP用同环境 `smm-mcp --db <同一档案>`。macOS/Linux入口在环境的bin目录，Windows在Scripts目录。
+0.7.0 正式包和搜索 Skill 首次安装器已支持本机文档检索。先按上方安装/升级步骤取得0.7.0，以下 `smm` 表示实际安装环境的入口；仅本机文档不需要Hub或管理员权限。对独立试用档案，每条命令在子命令前加 `--db <同一个独立档案>`，MCP用同环境 `smm-mcp --db <同一档案>`。macOS/Linux入口在环境的bin目录，Windows在Scripts目录。
 
 若只演示合成文档，可将 `SMM_CODEX_ROOT` 与 `SMM_CLAUDE_ROOT` 指向事先创建的空目录后再启动独立服务，以免导入日常对话。
 
@@ -81,15 +81,15 @@ Agent 使用三个只读 MCP 工具 `list_document_sources` → `search_document
 
 ## 项目文档库与 Hub 同步
 
-本节需要 Local 和 Hub 均为0.6.0。已有Hub先运行 `smm-hub hub upgrade --version 0.6.0`，再按上方升级本机端；以下独立环境示例适合先用合成资料试用，不覆盖日常实例。
+本节需要 Local 和 Hub 均为0.7.0。已有Hub先运行 `smm-hub hub upgrade --version 0.7.0`，再按上方升级本机端；以下独立环境示例适合先用合成资料试用，不覆盖日常实例。
 
 下面示例从PyPI分别安装到两个全新试用环境。以下解释器路径为macOS/Linux，Windows替换为对应环境下的`Scripts/python.exe`。
 
 ```text
 uv venv .preview-local
 uv venv .preview-hub
-uv pip install --python .preview-local/bin/python smm-local==0.6.0
-uv pip install --python .preview-hub/bin/python smm-hub==0.6.0
+uv pip install --python .preview-local/bin/python smm-local==0.7.0
+uv pip install --python .preview-hub/bin/python smm-hub==0.7.0
 ```
 
 下文`smm`、`smm-hub`指各独立环境的真实入口，不是已安装的日常命令。每条Local命令都可在子命令前加`--db <同一个独立数据库绝对路径>`；Hub所有管理命令都使用同一个`hub --state-dir <绝对目录>`。本机Web沿该独立档案启动`serve`；只演示文档时先将`SMM_CODEX_ROOT`、`SMM_CLAUDE_ROOT`指向任务空目录，避免导入日常对话。
@@ -151,18 +151,18 @@ Hub维护者查看`hub documents recovery-status`的冲突、影响及不透明s
 
 ## Word、Excel、PDF
 
-0.6.0支持本节格式。文档解析依赖是可选项，安装到负责创建项目和处理文件的一端；只接收本机已处理结果的Hub无需处理依赖或OCR。初次试用可使用独立环境、独立档案和Hub状态目录。
+0.7.0支持本节格式。文档解析依赖是可选项，安装到负责创建项目和处理文件的一端；只接收本机已处理结果的Hub无需处理依赖或OCR。初次试用可使用独立环境、独立档案和Hub状态目录。
 
 ### 安装创建端处理依赖
 
 在实际运行组件的环境安装documents依赖。Skill安装的Local环境从 `~/.local/share/smm-local/install.json` 的 `package_environment` 取得；uv安装的Hub环境在 `uv tool dir` 返回目录的 `smm-hub` 子目录。下面的Python路径均指该环境：
 
 ~~~text
-uv pip install --python <Local环境Python> "smm-local[documents]==0.6.0"
-uv pip install --python <Hub环境Python> "smm-hub[documents]==0.6.0"
+uv pip install --python <Local环境Python> "smm-local[documents]==0.7.0"
+uv pip install --python <Hub环境Python> "smm-hub[documents]==0.7.0"
 ~~~
 
-macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe。下面smm/smm-hub均指对应独立环境的入口；Local所有命令在子命令前加--db <独立档案>。Hub沿用实际服务状态目录，不能配置一个与服务无关的新默认档案。仅接收结果的Hub安装基础包，不加[documents]。安装依赖后重启对应服务；新建Hub时也可直接运行 `uv tool install "smm-hub[documents]==0.6.0"`。
+macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe。下面smm/smm-hub均指对应独立环境的入口；Local所有命令在子命令前加--db <独立档案>。Hub沿用实际服务状态目录，不能配置一个与服务无关的新默认档案。仅接收结果的Hub安装基础包，不加[documents]。安装依赖后重启对应服务；新建Hub时也可直接运行 `uv tool install "smm-hub[documents]==0.7.0"`。
 
 DOCX、XLSX与有完整文字层的PDF可直接解析，不要求OCR。扫描页或原生页眉加扫描正文的PDF需要在创建端预先部署本地Tesseract 5及eng、chi_sim语言数据。部署好完整可执行程序及其运行依赖后，用绝对路径配置；SMM不会在处理或启动时联网下载组件。
 
@@ -242,7 +242,7 @@ smm --db <独立档案> documents reprocess --document-id <ID> --capture-id <CID
 管理员通过 uv 从 PyPI 安装独立的 `smm-hub` 包。
 
 ```sh
-uv tool install smm-hub==0.6.0
+uv tool install smm-hub==0.7.0
 smm-hub hub setup
 ```
 
@@ -314,7 +314,7 @@ smm-hub hub project unlink 1 2
 
 ## 项目上传与联合检索
 
-本节需要 Local 和 Hub 均为0.6.0；0.4.0不支持上传规则和新引用。先升级Hub，再升级本机端并更新整个搜索Skill；只更新Skill不会替换正在运行的组件。按上方升级说明操作，或在独立环境从PyPI安装两个0.6.0包试用。macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe；CLI同目录为smm/smm.exe或smm-hub/smm-hub.exe。对独立档案，`--db <档案绝对路径>` 放在子命令之前。
+本节需要 Local 和 Hub 均为0.7.0；0.4.0不支持上传规则和新引用。先升级Hub，再升级本机端并更新整个搜索Skill；只更新Skill不会替换正在运行的组件。按上方升级说明操作，或在独立环境从PyPI安装两个0.7.0包试用。macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe；CLI同目录为smm/smm.exe或smm-hub/smm-hub.exe。对独立档案，`--db <档案绝对路径>` 放在子命令之前。
 
 ### 先取得项目，再选择上传范围
 
@@ -394,7 +394,7 @@ smm upload reconcile --use local --expected-hub-revision <刚查看的hub.revisi
 
 ```sh
 uv venv .feishu-preview
-uv pip install --python .feishu-preview/bin/python smm-local==0.6.0
+uv pip install --python .feishu-preview/bin/python smm-local==0.7.0
 .feishu-preview/bin/smm feishu --help
 ```
 
@@ -462,7 +462,7 @@ Agent使用所选运行环境的`smm-mcp --db <档案>`：`list_feishu_sources`�
 
 ## 飞书每日讨论与关联资料（010）
 
-本节包含在0.6.0正式版和新版搜索Skill首次安装器中；已有安装先升级实际组件并重启服务。沿用上节同一个档案、已绑定官方CLI 1.0.58用户账号和统一“飞书”项目。本机基础包即可处理这些飞书云资料，不需要安装Word/Excel/PDF解析器、OCR或外部模型。
+本节包含在0.7.0正式版和新版搜索Skill首次安装器中；已有安装先升级实际组件并重启服务。沿用上节同一个档案、已绑定官方CLI 1.0.58用户账号和统一“飞书”项目。本机基础包即可处理这些飞书云资料，不需要安装Word/Excel/PDF解析器、OCR或外部模型。
 
 ### 先整理已有消息，再明确读取关联资料
 
@@ -511,11 +511,14 @@ Agent可使用只读MCP工具`search_feishu_knowledge`、`read_feishu_knowledge`
 - 图片、画板及普通附件正文不处理；Bitable附件字段只列元信息，不下载文件，不沿关系字段递归读取其他Base。旧版飞书文档等不支持项仍在资料状态中显示。
 - 本次按天整理和文本检索均在本机完成，不向外部处理服务发送内容，也不向Hub上传飞书正文、来源或派生资料。查询只读本机快照；Hub只参与已有项目范围协商。
 
-0.6.0复用010已通过的本机真实流程、三平台受控安装和Hub边界证据，并另验发行包；详见[010验收报告](changes/010-feishu-context-understanding/evidence/acceptance.md)及[本版发行说明](reports/release-0.6.0/README.md)。真实飞书授权与内容在macOS验证，Windows/Ubuntu由受控CLI与实际安装路径覆盖，不声称私人真实授权也已验证。
+0.7.0保留010已通过的本机真实流程、三平台受控安装和Hub边界证据；新增011及发行包的验证见[011验收报告](changes/011-feishu-storage-optimization/evidence/REPORT.md)和本版发行说明。详见[010验收报告](changes/010-feishu-context-understanding/evidence/acceptance.md)及[本版发行说明](reports/release-0.7.0/README.md)。真实飞书授权与内容在macOS验证，Windows/Ubuntu由受控CLI与实际安装路径覆盖，不声称私人真实授权也已验证。
 
-## 飞书存储管理（011候选）
+<a id="飞书存储管理011候选"></a>
+<a id="飞书存储管理"></a>
 
-此功能尚未发布到0.6.0；先在所选候选环境运行 `smm feishu storage --help`。以下 `<档案>` 必须始终是同一档案的绝对路径。更新Skill不能使旧服务支持这些命令。
+## 飞书存储管理（011，0.7.0）
+
+此功能包含在0.7.0正式版和新版搜索Skill首次安装器中；已有安装先升级并重启实际本机组件，再运行 `smm feishu storage --help` 确认。0.6.0不包含本节功能。以下 `<档案>` 必须始终是同一档案的绝对路径。更新Skill不能使旧服务支持这些命令。
 
 新获取的消息按结构化身份分为用户、应用／机器人、系统消息、未知。用户、系统、未知保留已取得的完整文字；机器人保留前300个Unicode字符。同一个账号、会话、主聊天或明确独立话题、北京时间自然日内，连续至少5条机器人消息仅保留第一条与最后一条正文，中间保留身份、顺序及“已省略”标记。其他类别会打断连续段，不根据名字、语气或消息长短猜作者。原卡片可读文字与覆盖缺口分别显示；未处理节点不代表已取得全文。合法引用的飞书文档、普通表格和多维表格仍按010的独立权限和选择处理，不因消息正文省略而删掉资料。
 

@@ -6,7 +6,7 @@
 
 你需要已登录的 Codex 或 Claude Code，以及首次安装时的网络连接。
 
-1. 从 [GitHub 最新正式版](https://github.com/yangbobo2021/smm-local/releases/latest) 下载 `smm-search-0.6.0.zip`，解压得到 `smm-search` 文件夹。也可以下载源码 ZIP，从 `skills/` 取出这个文件夹。
+1. 从 [GitHub 最新正式版](https://github.com/yangbobo2021/smm-local/releases/latest) 下载 `smm-search-0.7.0.zip`，解压得到 `smm-search` 文件夹。也可以下载源码 ZIP，从 `skills/` 取出这个文件夹。
 2. 将整个 `smm-search` 文件夹放到下表对应的位置。目录不存在时可自行创建。两个 Agent 都要使用时，各放一份。
 
    | Agent | 安装后应能看到的文件 |
@@ -32,13 +32,13 @@ npx skills add https://github.com/yangbobo2021/smm-local/tree/main/skills/smm-se
 
 <a id="飞书聊天检索009-开发中"></a>
 
-## 飞书聊天、每日讨论与关联资料（0.6.0）
+## 飞书聊天、每日讨论与关联资料（0.7.0）
 
-011 候选增加[飞书存储管理](TRIAL_GUIDE.md#飞书存储管理011候选)：新机器人消息最多保留前300字符，同一天、同一聊天或独立话题内连续至少5条机器人消息只留首尾正文；其他消息保持完整。升级前已有内容默认受保护，可先预览无损优化；缩减旧机器人内容需要另行明确选择。此能力尚未发布，先用实际组件的 `smm feishu storage --help` 确认支持。
+0.7.0 新增[飞书存储管理](TRIAL_GUIDE.md#飞书存储管理)：新机器人消息最多保留前300字符，同一天、同一聊天或独立话题内连续至少5条机器人消息只留首尾正文；其他消息保持完整。升级前已有内容默认受保护，可先预览无损优化；缩减旧机器人内容需要另行明确选择。本版正式包及新版搜索Skill首次安装器包含此能力；已有安装先升级实际组件，再用 `smm feishu storage --help` 确认支持。
 
-0.6.0 可将明确选择的飞书群聊和人类单聊保存到本机，在现有对话搜索中找到消息、读回原文并展开基本上下文。所有飞书来源共用一个“飞书”项目，可以与普通项目关联。更新须手动启动；搜索不会获取新消息，已有快照可离线读取。飞书正文和来源资料不上传Hub。
+0.7.0 可将明确选择的飞书群聊和人类单聊保存到本机，在现有对话搜索中找到消息、读回原文并展开基本上下文。所有飞书来源共用一个“飞书”项目，可以与普通项目关联。更新须手动启动；搜索不会获取新消息，已有快照可离线读取。飞书正文和来源资料不上传Hub。
 
-0.6.0 正式包与新版搜索Skill首次安装器均包含此能力；已有安装请先升级本机端，更新Skill文件不等于升级正在运行的服务。官方CLI依赖、用户授权及网页/CLI/Agent使用步骤见[飞书接入指南](TRIAL_GUIDE.md#飞书聊天检索009-开发中)。009提供消息检索；010增加按北京时间每天一段的讨论，以及聊天关联的飞书文档、普通表格和多维表格正文检索。关联资料按会话统一允许，随后明确更新；不向外部模型发送资料，图片及普通附件正文尚不支持。详见[每日讨论与资料使用步骤](TRIAL_GUIDE.md#飞书每日讨论与关联资料010-候选)。
+0.7.0 正式包与新版搜索Skill首次安装器均包含此能力；已有安装请先升级本机端，更新Skill文件不等于升级正在运行的服务。官方CLI依赖、用户授权及网页/CLI/Agent使用步骤见[飞书接入指南](TRIAL_GUIDE.md#飞书聊天检索009-开发中)。009提供消息检索；010增加按北京时间每天一段的讨论，以及聊天关联的飞书文档、普通表格和多维表格正文检索。关联资料按会话统一允许，随后明确更新；不向外部模型发送资料，图片及普通附件正文尚不支持。详见[每日讨论与资料使用步骤](TRIAL_GUIDE.md#飞书每日讨论与关联资料010-候选)。
 
 <a id="本机文档检索006尚未发布"></a>
 
@@ -46,7 +46,7 @@ npx skills add https://github.com/yangbobo2021/smm-local/tree/main/skills/smm-se
 
 除对话外，可以明确纳入本机 Markdown 和 UTF-8 文本，在 Web 主导航“文档”页或 CLI 添加文件/目录、绑定本机项目，然后手动刷新。MCP 的 `list_document_sources`、`search_documents`、`read_document` 供 Agent 只读检索和读原文；包含 007 时，文档可按项目独立选择同步到 Hub；默认联合检索，`--local` 保留仅本机。两端网页都能新建项目并上传文档，文档始终在创建端管理。
 
-0.6.0 正式包及搜索 Skill 首次安装器已支持本机文档检索；已有安装先按[升级步骤](TRIAL_GUIDE.md#升级本机端)升级。按[文档使用指南](TRIAL_GUIDE.md#本机文档检索006尚未发布)创建项目、添加来源并刷新。Windows 使用环境下的 `Scripts\smm.exe`，macOS/Linux 使用 `bin/smm`。
+0.7.0 正式包及搜索 Skill 首次安装器已支持本机文档检索；已有安装先按[升级步骤](TRIAL_GUIDE.md#升级本机端)升级。按[文档使用指南](TRIAL_GUIDE.md#本机文档检索006尚未发布)创建项目、添加来源并刷新。Windows 使用环境下的 `Scripts\smm.exe`，macOS/Linux 使用 `bin/smm`。
 
 ```text
 smm project create "产品资料"
@@ -63,7 +63,7 @@ smm documents read --reference <搜索结果的reference>
 
 ### 项目文档库与 Hub 同步
 
-Local 和 Hub 均升级到 0.6.0 后，可在所在端新建项目、网页上传文件，或明确纳入本机路径。安装、管理和同步步骤见[使用指南](TRIAL_GUIDE.md#项目文档库与-hub-同步007尚未发布)。
+Local 和 Hub 均升级到 0.7.0 后，可在所在端新建项目、网页上传文件，或明确纳入本机路径。安装、管理和同步步骤见[使用指南](TRIAL_GUIDE.md#项目文档库与-hub-同步007尚未发布)。
 
 - 本机 Web「文档」可选择文件或拖入文档，保存到本机项目文档库；也可继续明确纳入本机目录并刷新。
 - Hub 维护者提供 HTTPS 地址及 `hub-token` 文件。浏览器直接打开 Hub 地址，选择凭据文件后，可新建 Hub 项目并上传、更新、移除文档。凭据只在该页内存，刷新后重新选择。
@@ -76,22 +76,22 @@ Local 和 Hub 均升级到 0.6.0 后，可在所在端新建项目、网页上�
 
 ## Word、Excel、PDF
 
-0.6.0 支持 .docx、.xlsx 和 .pdf。创建文档的那一端安装可选的[documents]依赖并负责解析，PDF优先直接读取文字/表格，需要时使用预先部署的本地Tesseract 5（简体中文/英文）。本机允许项目同步后，Hub直接使用同步的原件及处理结果建索引，不重新解析、OCR或调用模型；只接收结果的Hub无需处理依赖。
+0.7.0 支持 .docx、.xlsx 和 .pdf。创建文档的那一端安装可选的[documents]依赖并负责解析，PDF优先直接读取文字/表格，需要时使用预先部署的本地Tesseract 5（简体中文/英文）。本机允许项目同步后，Hub直接使用同步的原件及处理结果建索引，不重新解析、OCR或调用模型；只接收结果的Hub无需处理依赖。
 
-按[008使用指南](TRIAL_GUIDE.md#wordexcelpdf008开发中尚未发布)安装 0.6.0 的 documents 可选依赖，配置所在端OCR并检查真实执行身份。状态、表格窗口、准确原件下载，以及失败后从最新保存候选重试的命令都有完整示例。网页检索后可读取提取文本、按命中或指定行列查看表格，并核对/下载采集原件；合法空白文档从项目资料列表下载。网页上传不是已可检索，需区分处理中、ready、partial、failed和空内容成功；引用绑定成套快照及资格，新版成功后重新检索取得新引用。
+按[008使用指南](TRIAL_GUIDE.md#wordexcelpdf008开发中尚未发布)安装 0.7.0 的 documents 可选依赖，配置所在端OCR并检查真实执行身份。状态、表格窗口、准确原件下载，以及失败后从最新保存候选重试的命令都有完整示例。网页检索后可读取提取文本、按命中或指定行列查看表格，并核对/下载采集原件；合法空白文档从项目资料列表下载。网页上传不是已可检索，需区分处理中、ready、partial、failed和空内容成功；引用绑定成套快照及资格，新版成功后重新检索取得新引用。
 
 文档同步中断后，可以继续运行 `smm documents sync`，从已保存的原件和处理结果恢复；过期暂存会自动重新传输。无需重新刷新来源或修改项目同步选择，Hub 仍只接收结果并建索引。权限、规则或文档版本冲突会保留为错误，需先查看 `smm documents sync-status`。
 
 首版不支持图片、.doc/.xls、宏、公式重算或密码文件解密。Excel公式与文件中缓存值分别展示；PDF表格的强承诺范围为单页水平完整矩形网格、无跨行列合并。具体格式/覆盖边界及累计验收记录见[008规格](changes/008-document-format-support/spec.md)、[实施计划](changes/008-document-format-support/plan.md)和[脱敏证据目录](changes/008-document-format-support/evidence/)，不把普通CI成功当作完整平台交付结论。
 
-本次发布内容、升级说明及已知验收边界见 [0.6.0 发行说明](reports/release-0.6.0/README.md)。
+本次发布内容、升级说明及已知验收边界见 [0.7.0 发行说明](reports/release-0.7.0/README.md)。
 
 ## 多台电脑共用档案
 
 先在每台电脑按上面的步骤安装 Skill。再由管理员选择一台可通过 HTTPS 访问的电脑安装汇总端。准备好客户端可访问的 HTTPS 地址、证书和私钥，并先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)。
 
 ```sh
-uv tool install smm-hub==0.6.0
+uv tool install smm-hub==0.7.0
 ```
 
 如果终端找不到 `smm-hub`，运行 `uv tool update-shell` 后重新打开终端。然后完成向导并检查服务状态。
@@ -109,7 +109,7 @@ smm-hub hub status
 
 ### 选择上传项目与联合检索
 
-本机端和 Hub 均升级到 0.6.0 后，支持以下上传控制及联合检索。先升级 Hub，再升级本机端；旧版兼容和升级后的默认规则见[使用指南](TRIAL_GUIDE.md#项目上传与联合检索005尚未发布)。
+本机端和 Hub 均升级到 0.7.0 后，支持以下上传控制及联合检索。先升级 Hub，再升级本机端；旧版兼容和升级后的默认规则见[使用指南](TRIAL_GUIDE.md#项目上传与联合检索005尚未发布)。
 
 连接新 Hub 后，先保持只查询：登记设备和项目名称，正文须明确选择才上传。在本机 Web「配置」选择全部、仅选中、除选中外或全部停止，或用 CLI：
 
@@ -181,7 +181,7 @@ MCP 搜索默认返回每条命中消息最多 600 字的预览，保留原始�
 
 ## 接入其他本机 Agent
 
-先按上面的步骤安装 SMM 0.6.0。已有旧版的用户按[本机端升级步骤](TRIAL_GUIDE.md#升级本机端)更新。再从 [GitHub 正式版](https://github.com/yangbobo2021/smm-local/releases/tag/v0.6.0)下载 `smm-source-adapter-0.6.0.zip`，解压后把整个 `smm-source-adapter` 文件夹放进目标 Agent 的技能目录。也可以从源码取出 [适配 Skill 目录](skills/smm-source-adapter)。从源码安装时，`python3 scripts/install_skill.py --update` 会把整个适配 Skill 安装到 Codex 和 Claude Code。用该 Skill 接入能持续读取的本机对话来源。对 Agent 说「把 X Agent 在这台电脑的对话接进 SMM，以后自动同步」。Skill 生成标准库 Python 适配器，用本机样本通过验收后注册。脚本使用 SMM 已安装的 Python，适配 Skill 在各平台使用同一份。
+先按上面的步骤安装 SMM 0.7.0。已有旧版的用户按[本机端升级步骤](TRIAL_GUIDE.md#升级本机端)更新。再从 [GitHub 正式版](https://github.com/yangbobo2021/smm-local/releases/tag/v0.7.0)下载 `smm-source-adapter-0.7.0.zip`，解压后把整个 `smm-source-adapter` 文件夹放进目标 Agent 的技能目录。也可以从源码取出 [适配 Skill 目录](skills/smm-source-adapter)。从源码安装时，`python3 scripts/install_skill.py --update` 会把整个适配 Skill 安装到 Codex 和 Claude Code。用该 Skill 接入能持续读取的本机对话来源。对 Agent 说「把 X Agent 在这台电脑的对话接进 SMM，以后自动同步」。Skill 生成标准库 Python 适配器，用本机样本通过验收后注册。脚本使用 SMM 已安装的 Python，适配 Skill 在各平台使用同一份。
 
 在导入页或用 `smm source list` 查看来源状态。用 `smm maintenance sync --source <ID>` 单独同步，用 `smm source disable <ID>` 停用。已导入内容可用 `smm search "关键词" --local` 检索，即使配置了多机汇总。现场插件使用本机用户的文件和网络权限，请只验收和注册受信任的脚本。现场适配器导入的记录保留在本机档案。
 

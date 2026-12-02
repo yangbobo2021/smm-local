@@ -26,6 +26,9 @@ for name,py,missing in [('smm-local',LOCAL,'smm_hub'),('smm-hub',HUB,'smm_local'
 assert '--state-dir' in call([HUB,'-I','-m','smm_hub.cli','serve-hub','--help'])
 call([HUB,'-I','-m','smm_hub.cli','hub','vibeinsight','configure','--help'])
 assert '--before' in call([LOCAL,'-I','-m','smm_local.cli','source','batches','--help'])
+storage_help=call([LOCAL,'-I','-m','smm_local.cli','feishu','storage','--help'])
+assert all(name in storage_help for name in ('status','preview','optimize','task'))
+assert '--preview-token' in call([LOCAL,'-I','-m','smm_local.cli','feishu','storage','optimize','--help'])
 assert call([LOCAL,'-I','-c','import smm_local;print(smm_local.__version__)']).strip()==VERSION
 call([LOCAL,'-I','-m','smm_local.mcp_server','--help'])
 report['checks']['public_help']=True
@@ -47,6 +50,11 @@ with tempfile.TemporaryDirectory(prefix='smm050-smoke-') as d:
  hit=json.loads(call([LOCAL,'-I','-m','smm_local.cli','--db',db,'search','releaseproof050','--local'],env))['results'][0]
  read=json.loads(call([LOCAL,'-I','-m','smm_local.cli','--db',db,'read',hit['id']],env))
  assert [m['text'] for m in read['messages']]==['releaseproof050 question',expected]
+ storage=json.loads(call([LOCAL,'-I','-m','smm_local.cli','--db',db,'feishu','storage','status'],env))
+ assert storage['archive_scope']=='local' and storage['busy'] is False
+ assert storage['messages']==dict.fromkeys(('user','app','system','unknown'),0)
+ assert storage['tasks']==[]
+ report['checks']['feishu_storage_readonly_status']=True
  for label,prefix in [('local',[LOCAL,'-I','-m','smm_local.cli','--db',db]),('hub',[HUB,'-I','-m','smm_hub.cli','hub','--state-dir',home/'hub'])]:
   document=f'releasedocument{label}050 第一行\n原始正文逐字核对。'
   source=home/(label+'.txt');source.write_bytes(document.replace('\n','\r\n').encode())
@@ -65,6 +73,11 @@ with tempfile.TemporaryDirectory(prefix='smm050-smoke-') as d:
     await client.initialize();tools=await client.list_tools();schemas={x.name:x.inputSchema for x in tools.tools}
     assert 'local' in schemas['search_conversations']['properties'] and 'hub_message_id' in schemas['read_conversation']['properties']
     assert {'list_document_sources','search_documents','read_document'}<=schemas.keys()
+    assert 'get_feishu_storage_status' in schemas and not any('storage' in n and n!='get_feishu_storage_status' for n in schemas)
+    storage_result=await client.call_tool('get_feishu_storage_status',{});assert not storage_result.isError
+    storage_data=json.loads(storage_result.content[0].text)
+    assert storage_data['archive_scope']=='local' and storage_data['busy'] is False and storage_data['tasks']==[]
+    report['checks']['stdio_feishu_storage_readonly_status']=True
     result=await client.call_tool('search_conversations',{'query':'releaseproof050','local':True});assert not result.isError
     data=json.loads(result.content[0].text);h=next(x for x in data['results'] if x['source_session_id']=='release-smoke-050')
     msg=next(x for x in h['matched_messages'] if x['position']==3);assert msg['preview_truncated'] and len(msg['preview'])<=600
