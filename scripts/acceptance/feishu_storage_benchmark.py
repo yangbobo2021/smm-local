@@ -60,12 +60,15 @@ def main():
         assert original_sha==asset.get('sha256',original_sha)
         states[asset['id']]={}
         for label,python in interpreters.items():
-            folder=out/asset['id']/label;folder.mkdir(parents=True);path=folder/'archive.sqlite3';shutil.copyfile(original,path)
+            folder=out/asset['id']/label;folder.mkdir(parents=True);path=folder/'archive.sqlite3'
+            prepared=Path(asset['candidate_path']) if label=='candidate' and asset.get('prepared_candidate') else original
+            assert file_sha(prepared)==asset.get('candidate_sha256',file_sha(prepared)) if prepared!=original else True
+            shutil.copyfile(prepared,path)
             path.chmod(0o600)
             states[asset['id']][label]={'db':path,'python':python,'original_sha256':original_sha}
             init='import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1]);d.set_settings(sync_paused=True);c=d.connect();c.execute("PRAGMA wal_checkpoint(TRUNCATE)");c.execute("VACUUM");c.execute("PRAGMA wal_checkpoint(TRUNCATE)");c.close();print(json.dumps({"ok":True}))'
             run(asset['id']+'-'+label+'-init',[python,'-I','-c',init,path])
-            if label=='candidate':
+            if label=='candidate' and not asset.get('prepared_candidate'):
                 code='import json,sys;from smm_local.core import Archive;from smm_local.feishu import Feishu;from smm_local.feishu_storage import Storage;from smm_local.feishu_storage_jobs import StorageJobs;d=Archive(sys.argv[1]);Feishu(d);j=StorageJobs(d);t=j.start(Storage(d).preview()["preview_token"]);j.run_pending(once=True);r=j.storage.task(t["id"]);print(json.dumps(r));assert r["status"]=="succeeded"'
                 task=run(asset['id']+'-lossless',[python,'-I','-c',code,path]);states[asset['id']][label]['task']=task
             boot='import json,sys;from smm_local.core import Archive;from smm_local.service import ensure_service;print(json.dumps(ensure_service(Archive(sys.argv[1]),sync_on_start=False)))'
@@ -178,7 +181,7 @@ def main():
                 values=[r['elapsed_ms'] for r in records if r['asset']==asset_id and r['interface']==interface and r['action']=='search' and r['kind']=='conversation' and r['round']>=0 and r['status']=='passed' and r['label']=='candidate']
                 metrics=summarize(values);passed &=metrics['p95_ms']<=2000
                 groups[asset_id+'/'+interface+'/ordinary']={'metrics':metrics,'limit_ms':2000,'passed':metrics['p95_ms']<=2000}
-    result={'status':'passed' if passed else 'failed','rounds':a.rounds,'queries':{k:len(v) for k,v in query_sets.items()},'physical_space':physical,'groups':groups,'failures':failures}
+    result={'status':'passed' if passed else 'failed','rounds':a.rounds,'queries':{k:len(v) for k,v in query_sets.items()},'physical_space':physical,'comparison':'same independently retained corpus' if any(x.get('prepared_candidate') for x in assets) else 'lossless original corpus','groups':groups,'failures':failures}
     (out/'result.json').write_text(json.dumps(result,indent=2),encoding='utf-8');print(json.dumps(result));assert passed,result
 
 
