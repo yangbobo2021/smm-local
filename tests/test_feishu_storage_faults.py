@@ -84,7 +84,8 @@ def test_external_legacy_sqlite_handle_prevents_switch(tmp_path):
     code='import sqlite3,sys; c=sqlite3.connect(sys.argv[1]);c.execute("SELECT COUNT(*) FROM messages").fetchone();print("READY",flush=True);sys.stdin.readline();c.close()'
     child=subprocess.Popen([sys.executable,'-I','-c',code,str(db.db_path)],env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     try:
-        assert child.stdout.readline()==b'READY\n'
+        ready=child.stdout.readline();(coord/'legacy-handle-ready.bin').write_bytes(ready)
+        assert ready.strip()==b'READY'
         jobs=StorageJobs(db);task=jobs.start(Storage(db).preview()['preview_token']);jobs.run_pending(once=True)
         result=jobs.storage.task(task['id'])
         assert result['status']=='failed' and result['committed'] is False and result['error']['code']=='archive_busy',result

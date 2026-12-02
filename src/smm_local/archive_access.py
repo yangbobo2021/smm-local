@@ -26,6 +26,31 @@ class ArchiveBusy(ValueError):
         super().__init__((reason+'；' if reason else '')+'档案正在存储维护 (archive_busy)，请稍后重试；可查看飞书存储任务状态')
 
 
+
+def _windows_byte_lock(stream,exclusive):
+    # CRT _LK_NBRLCK is exclusive too. Use the actual Win32 shared lock.
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+    class Overlapped(ctypes.Structure):
+        _fields_=[('Internal',ctypes.c_size_t),('InternalHigh',ctypes.c_size_t),
+                  ('Offset',wintypes.DWORD),('OffsetHigh',wintypes.DWORD),('hEvent',wintypes.HANDLE)]
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    overlap=Overlapped();handle=msvcrt.get_osfhandle(stream.fileno())
+    if exclusive is None:
+        call=kernel.UnlockFileEx
+        call.argtypes=[wintypes.HANDLE,wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,ctypes.POINTER(Overlapped)]
+        call.restype=wintypes.BOOL
+        okay=call(handle,0,1,0,ctypes.byref(overlap))
+    else:
+        call=kernel.LockFileEx
+        call.argtypes=[wintypes.HANDLE,wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,ctypes.POINTER(Overlapped)]
+        call.restype=wintypes.BOOL
+        okay=call(handle,1|(2 if exclusive else 0),0,1,0,ctypes.byref(overlap))
+    if not okay:
+        error=ctypes.get_last_error();raise OSError(error,ctypes.FormatError(error))
+
+
 class Lease:
     def __init__(self, path, *, exclusive=False):
         self.path = Path(path)
@@ -35,11 +60,7 @@ class Lease:
         stream = os.fdopen(fd, 'r+b', buffering=0)
         try:
             if os.name == 'nt':
-                import msvcrt
-                if os.fstat(stream.fileno()).st_size == 0:
-                    stream.write(b'0')
-                stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK if exclusive else msvcrt.LK_NBRLCK, 1)
+                _windows_byte_lock(stream,exclusive)
             else:
                 import fcntl
                 fcntl.flock(stream.fileno(), (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
@@ -53,9 +74,7 @@ class Lease:
             stream, self.stream = self.stream, None
             try:
                 if os.name == 'nt':
-                    import msvcrt
-                    stream.seek(0)
-                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                    _windows_byte_lock(stream,None)
             finally:
                 stream.close()
 

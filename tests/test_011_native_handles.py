@@ -36,3 +36,25 @@ def test_unrelated_nondumpable_process_does_not_block_owned_archive(tmp_path):
     finally:
         child.communicate(b'close\n',timeout=10)
         export_evidence(coord,'unrelated-nondumpable-process')
+
+
+def test_shared_readers_coexist_and_exclude_maintenance(tmp_path):
+    db,source,ordinary,coord=prepare(tmp_path)
+    code='import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1],initialize=False);c=d.connect();assert c.execute("SELECT COUNT(*) FROM messages").fetchone()[0]==2;print(json.dumps({"ready":True}),flush=True);sys.stdin.readline();c.close()'
+    first=db.connect();first.execute('SELECT COUNT(*) FROM messages').fetchone()
+    child=subprocess.Popen([sys.executable,'-I','-c',code,str(db.db_path)],env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=coord)
+    try:
+        assert json.loads(child.stdout.readline())=={'ready':True}
+        with db.connect() as third:assert third.execute('SELECT COUNT(*) FROM messages').fetchone()[0]==2
+        jobs=StorageJobs(db);task=jobs.start(Storage(db).preview()['preview_token']);jobs.run_pending(once=True)
+        blocked=jobs.storage.task(task['id'])
+        assert blocked['status']=='failed' and blocked['committed'] is False and blocked['error']['code']=='archive_busy'
+        check_original(db,source)
+    finally:
+        first.close();out,err=child.communicate(b'close\n',timeout=10)
+        assert child.returncode==0,err
+    jobs=StorageJobs(db);task=jobs.start(Storage(db).preview()['preview_token']);jobs.run_pending(once=True)
+    result=jobs.storage.task(task['id']);assert result['status']=='succeeded',result
+    check_original(db,source)
+    (coord/'shared-readers.json').write_text(json.dumps({'blocked':blocked,'after_close':result}),encoding='utf-8')
+    export_evidence(coord,'shared-readers')

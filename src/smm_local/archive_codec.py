@@ -77,6 +77,20 @@ def decode(value):
         raise ValueError('档案正文UTF-8编码损坏') from exc
 
 
+
+def decoded_version(value):
+    """Reuse the verified single-frame digest without re-encoding its text.
+
+    chunks still verifies codec, byte length, SHA and EOF before this returns.
+    Multi-frame identities additionally verify the hash of the entire body.
+    """
+    raw=b''.join(chunks(value))
+    try:text=raw.decode('utf-8')
+    except UnicodeError as exc:raise ValueError('档案正文UTF-8编码损坏') from exc
+    sha=value[18:50].hex() if value[5:9]==b'\0\0\0\1' else hashlib.sha256(raw).hexdigest()
+    return text,len(raw),sha
+
+
 def frame_window(value,start,end):
     """Validate every frame/hash while retaining only the requested characters.
 
@@ -115,8 +129,12 @@ def read_rows(con,sql,parameters=()):
     if not isinstance(reader,Reader):reader=Reader(con)
     keys={v[len(REFERENCE):].decode('ascii') for row in rows for v in row
           if isinstance(v,bytes) and v.startswith(REFERENCE) and len(v)==len(REFERENCE)+64}
-    if keys:reader.versions(keys)
-    return [sqlite3.Row(cursor,tuple(reader.value(value) for value in row)) for row in rows]
+    values=reader.versions(keys) if keys else {}
+    def materialize(value):
+        if isinstance(value,bytes) and value.startswith(REFERENCE) and len(value)==len(REFERENCE)+64:
+            return values[value[len(REFERENCE):].decode('ascii')]
+        return reader.value(value) if isinstance(value,bytes) else value
+    return [sqlite3.Row(cursor,tuple(materialize(value) for value in row)) for row in rows]
 
 
 def intern(con, text, *, force=False):
@@ -242,17 +260,16 @@ class Reader:
 
     def versions(self, keys):
         keys = set(keys)
-        missing = [key for key in keys if key not in self.cache]
+        missing = sorted(key for key in keys if key not in self.cache)
         result = {key: self.cache[key] for key in keys if key in self.cache}
         for offset in range(0, len(missing), 500):
             batch = missing[offset:offset+500]
             rows = raw_cursor(self.con).execute('SELECT key,frames,characters FROM archive_text_versions WHERE key IN ('+','.join('?' for _ in batch)+')', batch).fetchall()
             for row in rows:
-                text = decode(row['frames'])
-                if hashlib.sha256(text.encode()).hexdigest() != row['key'] or len(text) != row['characters']:
+                text,size,sha = decoded_version(row['frames'])
+                if sha != row['key'] or len(text) != row['characters']:
                     raise ValueError('档案存储版本摘要或字符数校验失败')
                 result[row['key']] = text
-                size = len(text.encode())
                 if size <= 16*1024*1024:
                     self.cache[row['key']] = text
                     self.cache_bytes += size

@@ -19,7 +19,7 @@ TESTS=[
  'test_feishu_storage_entries.py','test_feishu_storage_frames.py','test_feishu_storage_retention.py',
  'test_feishu_storage_safety.py','test_feishu_storage_lifecycle.py','test_feishu_storage_access.py',
  'test_feishu_storage_legacy_order.py','test_feishu_storage_read_windows.py','test_feishu_storage_faults.py','test_feishu_retention_history.py',
- 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py']
+ 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py','test_011_batch_reader.py']
 HELPERS=['conftest.py','feishu_fixture.py','feishu_retention_scan.py','feishu_storage_process.py','feishu_storage_service.py','feishu_knowledge_fixture.py','test_feishu_cloud_documents.py']
 
 
@@ -29,6 +29,10 @@ def main():
     p.add_argument('--fixture-manifest',type=Path);p.add_argument('--suite',choices=['all','user','tests','environment'],default='all')
     p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     repo=Path(__file__).resolve().parents[2];out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    if a.wheels:
+        frozen=out/'input-wheels';frozen.mkdir()
+        for wheel in a.wheels.resolve().glob('*.whl'):shutil.copyfile(wheel,frozen/wheel.name)
+        a.wheels=frozen
     env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'};env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8')
     commands=[]
     def run(name,argv,cwd=None,timeout=600):
