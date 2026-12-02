@@ -126,9 +126,10 @@ def test_live_writer_commits_after_maintenance_rejection(tmp_path):
     code='''import json,sys,os
 from pathlib import Path
 from smm_local.core import Archive
+from smm_local.archive_protocol import atomic_json
 d=Archive(sys.argv[1],initialize=False);c=d.connect();c.execute('BEGIN IMMEDIATE')
 c.execute('UPDATE projects SET name=? WHERE id=?',('writer committed value',int(sys.argv[2])))
-Path(sys.argv[3]).write_text(json.dumps({'pid':os.getpid(),'transaction':c.in_transaction}),encoding='utf-8')
+atomic_json(Path(sys.argv[3]),{'pid':os.getpid(),'transaction':c.in_transaction})
 assert sys.stdin.readline().strip()=='commit';c.commit();c.close();print('COMMITTED',flush=True)
 '''
     ready_path=coord/'writer-ready.json'
@@ -163,7 +164,15 @@ def test_actual_preflight_low_space_rejects_before_task(tmp_path):
     owned=volume/('smm011-preflight-'+uuid4().hex);owned.mkdir()
     try:
         db,source,ordinary,coord=prepare(owned/'business');preview=Storage(db).preview();before=fingerprint(db)
-        required=preview['space']['required_free_bytes'];filler=owned/'allocation.bin'
+        # Independent SPEC oracle; preview/start agreeing on a wrong budget
+        # must not turn this into a false success.
+        files={suffix:(Path(str(db.db_path)+suffix).stat().st_size if Path(str(db.db_path)+suffix).is_file() else 0) for suffix in ('','-wal','-shm')}
+        with db.connect() as con:
+            pages=con.execute('PRAGMA page_count').fetchone()[0]
+            page_size=con.execute('PRAGMA page_size').fetchone()[0]
+        length=max(pages*page_size,sum(files.values()));required=3*length+256*1024**2
+        assert preview['space']['required_free_bytes']==required
+        filler=owned/'allocation.bin'
         with filler.open('wb',buffering=0) as stream:
             while shutil.disk_usage(volume).free>=required:
                 assert stream.write(b'L'*(1024*1024))==1024*1024
@@ -172,5 +181,5 @@ def test_actual_preflight_low_space_rejects_before_task(tmp_path):
         with pytest.raises(FeishuError) as error:StorageJobs(db).start(preview['preview_token'])
         assert error.value.code=='space' and not Storage(db).tasks() and fingerprint(db)==before
         check_original(db,source)
-        save(coord,'actual-preflight-low-space',{'required_free_bytes':required,'actual_free_bytes':free,'allocation_bytes':filler.stat().st_size,'error':error.value.result(),'tasks':Storage(db).tasks()})
+        save(coord,'actual-preflight-low-space',{'independent_page_count':pages,'independent_page_size':page_size,'independent_files':files,'independent_L':length,'required_free_bytes':required,'actual_free_bytes':free,'allocation_bytes':filler.stat().st_size,'error':error.value.result(),'tasks':Storage(db).tasks()})
     finally:shutil.rmtree(owned)
