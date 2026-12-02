@@ -117,6 +117,26 @@ class StorageJobs:
                 save_state(self.db.db_path,task)
         return self.storage.task(task_id)
 
+    def retry_cleanup(self,task_id):
+        """Resume cleanup of this archive's already authorized task only.
+
+        No preview/token is recreated and no conversion is queued. Serialize
+        with recovery so an in-flight failure cannot erase a new retry flag.
+        """
+        with exclusive(self.db.db_path):
+            with control_lock(self.root/'control.lock'):
+                task=self.storage.task_record(task_id)
+                if task.get('phase')=='finished' and task.get('status') in {'succeeded','failed','stopped'}:
+                    pass  # Idempotent result, never start another maintenance.
+                else:
+                    current=state_for(self.db.db_path)
+                    if (task.get('status')!='cleanup_pending' or task.get('phase')!='cleanup_pending'
+                            or not current or current.get('id')!=task_id or not task.get('token_hash')):
+                        raise FeishuError('conflict','仅能重试本档案当前已授权任务的待清理部分，请刷新任务状态')
+                    task['cleanup_requested']=True
+                    save_state(self.db.db_path,task)
+        return self.storage.task(task_id)
+
     def start_worker(self):
         with self.lock:
             if self.worker is None or not self.worker.is_alive():
@@ -134,10 +154,21 @@ class StorageJobs:
             with exclusive(self.db.db_path):return self._run_locked(task)
         except ArchiveBusy as exc:
             work=self.root/task['id']
-            (work/'reserve').unlink(missing_ok=True)
-            shutil.rmtree(work,ignore_errors=True)
+            self._release_reserve(task)
             task.update(error={'code':exc.code,'message':str(exc)},committed=False)
+            try:shutil.rmtree(work)
+            except OSError as cleanup:
+                task.update(status='cleanup_pending',phase='cleanup_pending',completion_status='failed',
+                            cleanup_error=str(cleanup),cleanup_requested=False,
+                            cleanup_pending_bytes=sum(p.stat().st_size for p in work.rglob('*') if p.is_file()))
+                self._save(task);return
             complete_state(self.db.db_path,task,'failed')
+
+    def _release_reserve(self,task):
+        # Permission failure is not extra space. Keep the bytes accounted for
+        # and continue publishing a recoverable failure/cleanup checkpoint.
+        try:(self.root/task['id']/'reserve').unlink(missing_ok=True)
+        except OSError as exc:task['reserve_release_error']=str(exc)
 
     def _run_locked(self,task):
         path=self.db.db_path.resolve();work=self.root/task['id']
@@ -211,7 +242,7 @@ class StorageJobs:
                 complete_state(path,task,'succeeded')
         except Exception as exc:
             # Free the reserved bytes before writing any terminal checkpoint.
-            (work/'reserve').unlink(missing_ok=True)
+            self._release_reserve(task)
             if task.get('committed'):
                 task.update(status='failed',error={'code':'recovery_required','message':str(exc)})
                 self._save(task);return

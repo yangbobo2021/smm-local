@@ -127,5 +127,5 @@ def export_evidence(coord,label):
     output=Path(target)/label;output.mkdir(parents=True,exist_ok=True)
     for source in coord.iterdir():
         if source.is_file():shutil.copy2(source,output/source.name)
-    files={p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in output.iterdir() if p.is_file()}
+    files={p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in output.iterdir() if p.is_file() and p.name!='manifest.json'}
     (output/'manifest.json').write_text(json.dumps(files,indent=2),encoding='utf-8')

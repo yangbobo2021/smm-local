@@ -19,16 +19,17 @@ TESTS=[
  'test_feishu_storage_entries.py','test_feishu_storage_frames.py','test_feishu_storage_retention.py',
  'test_feishu_storage_safety.py','test_feishu_storage_lifecycle.py','test_feishu_storage_access.py',
  'test_feishu_storage_legacy_order.py','test_feishu_storage_read_windows.py','test_feishu_storage_faults.py','test_feishu_retention_history.py',
- 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py','test_011_batch_reader.py','test_011_source_boundaries.py','test_011_terminal_handoff.py','test_011_storage_edges.py','test_011_storage_random_frames.py']
+ 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py','test_011_batch_reader.py','test_011_source_boundaries.py','test_011_terminal_handoff.py','test_011_storage_edges.py','test_011_storage_random_frames.py','test_011_storage_cleanup_api.py']
 EDGE_TESTS=['test_011_storage_edges.py']
 CODEC_TESTS=['test_011_storage_random_frames.py']
+RECOVERY_TESTS=['test_011_storage_cleanup_api.py','test_feishu_storage_faults.py','test_011_terminal_handoff.py']
 HELPERS=['feishu_storage_actors.py','document_formats_platform.py','document_formats_exit_observer.py','conftest.py','feishu_fixture.py','feishu_retention_scan.py','feishu_storage_process.py','feishu_storage_service.py','feishu_knowledge_fixture.py','test_feishu_cloud_documents.py']
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--python',type=Path);p.add_argument('--wheels',type=Path)
-    p.add_argument('--fixture-manifest',type=Path);p.add_argument('--suite',choices=['all','user','tests','environment','edges','codec'],default='all')
+    p.add_argument('--fixture-manifest',type=Path);p.add_argument('--suite',choices=['all','user','tests','environment','edges','codec','recovery'],default='all')
     p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     repo=Path(__file__).resolve().parents[2];out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     if a.wheels:
@@ -83,7 +84,7 @@ def main():
                       if n.startswith('smm_local/') and Path(n).suffix in {'.py','.html','.js','.css'}}
         assert package_hashes==expected,'installed component does not match the selected wheel'
         wheel_identity={'name':wheel.name,'sha256':hashlib.sha256(wheel.read_bytes()).hexdigest()}
-    if a.suite in {'all','tests','edges','codec'}:
+    if a.suite in {'all','tests','edges','codec','recovery'}:
         requirements=out/'locked-test-requirements.txt'
         run('export-test-lock',['uv','export','--frozen','--extra','test','--no-emit-project','--no-hashes','--output-file',requirements],cwd=repo)
         run('install-test-runtime',['uv','pip','install','--python',python,'-r',requirements])
@@ -93,7 +94,7 @@ def main():
         assert all(value==hashlib.sha256((repo/'tests'/name).read_bytes()).hexdigest() for name,value in test_hashes.items())
         (out/'test-source-sha256.json').write_text(json.dumps(test_hashes,indent=2),encoding='utf-8')
         env['ACCEPTANCE_EVIDENCE_DIR']=str(out/'test-evidence')
-        selected=EDGE_TESTS if a.suite=='edges' else CODEC_TESTS if a.suite=='codec' else TESTS
+        selected={'edges':EDGE_TESTS,'codec':CODEC_TESTS,'recovery':RECOVERY_TESTS}.get(a.suite,TESTS)
         run('installed-policy-process-tests',[python,'-I','-X','utf8','-m','pytest',*['outside-source-tests/'+n for n in selected],'-q','--junitxml=installed-results.xml'],timeout=600)
     if a.wheels:
         hubenv=out/'hub-only-environment'
@@ -108,6 +109,7 @@ def main():
             'tests':'installed declared policy/process tests; no native user-path rerun',
             'edges':'installed added card/preview/preflight/writer boundaries only; no native user-path rerun',
             'codec':'installed random raw-frame selection and exact lossless readback only; no native user-path rerun',
+            'recovery':'installed cleanup-retry plus fault/terminal handoff regression only; no native user-path rerun',
             'environment':'installed runtime/identity/component hashes and Hub isolation only; no business-path execution'}
     result={'status':'passed','suite':a.suite,'platform':sys.platform,'installed':identity,'fixture_manifest':original,'product_files_sha256':package_hashes,'wheel':wheel_identity,
         'scope':scopes[a.suite]+'; other business scopes require their own execution records'}

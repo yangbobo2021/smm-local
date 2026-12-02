@@ -1,5 +1,5 @@
 # Bootstrap only: the probe and every product process run as a non-admin user.
-param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][string]$Work,[Parameter(Mandatory=$true)][string]$Workspace,[string]$Volume='', [ValidateSet('installed','exchange','edges','codec')][string]$Mode='installed', [string]$Inputs='')
+param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][string]$Work,[Parameter(Mandatory=$true)][string]$Workspace,[string]$Volume='', [ValidateSet('installed','exchange','edges','codec','recovery')][string]$Mode='installed', [string]$Inputs='')
 function Get-Smm011ExchangeResults([string]$Root) {
  $outputs=@(Get-ChildItem -Directory $Root)
  if ($outputs.Count -ne 3) {throw 'Missing consumer results'}
@@ -100,7 +100,7 @@ if ('__MODE__' -eq 'exchange') {
   }
  }
 } else {
-$suite=if ('__MODE__' -in @('edges','codec')) {'__MODE__'} else {'all'}
+$suite=if ('__MODE__' -in @('edges','codec','recovery')) {'__MODE__'} else {'all'}
 & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__WHEELS__' --suite $suite --output (Join-Path $PSScriptRoot 'installed') *> (Join-Path $PSScriptRoot 'probe.log')
 $code=$LASTEXITCODE
 if ($code -eq 0 -and '__MODE__' -eq 'installed') {

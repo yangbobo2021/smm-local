@@ -528,6 +528,13 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
         feishu_input(request)
         return storage_jobs.storage.task(task_id)
 
+    @app.post('/api/feishu/storage/task/{task_id}/cleanup')
+    def feishu_storage_cleanup(task_id: str, request: Request):
+        feishu_input(request, control=True)
+        task=storage_jobs.retry_cleanup(task_id)
+        storage_jobs.start_worker()
+        return task
+
     @app.get('/api/feishu/materials')
     def feishu_material_list(request: Request):
         feishu_input(request)

@@ -18,7 +18,7 @@ on:
       supplement_case:
         description: 'Select only the new boundaries or random-frame encoding check'
         type: choice
-        options: [boundaries, codec]
+        options: [boundaries, codec, recovery]
         default: boundaries
   push:
     branches: ['codex/011-feishu-storage-impl']
@@ -94,13 +94,13 @@ jobs:
         shell: bash
         run: |
           export TMPDIR="$RUNNER_TEMP"
-          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite ${{ inputs.supplement_only && (inputs.supplement_case == 'codec' && 'codec' || 'edges') || 'all' }} --output "$RUNNER_TEMP/smm011-business/installed"
+          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite ${{ inputs.supplement_only && (inputs.supplement_case == 'boundaries' && 'edges' || inputs.supplement_case) || 'all' }} --output "$RUNNER_TEMP/smm011-business/installed"
       - name: Installed ordinary Windows business paths
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $python=(uv python find).Trim()
-          $mode=if ('${{ inputs.supplement_only }}' -eq 'true') {if ('${{ inputs.supplement_case }}' -eq 'codec') {'codec'} else {'edges'}} else {'installed'}
+          $mode=if ('${{ inputs.supplement_only }}' -eq 'true') {if ('${{ inputs.supplement_case }}' -eq 'boundaries') {'edges'} else {'${{ inputs.supplement_case }}'}} else {'installed'}
           & scripts/acceptance/feishu_storage_standard_user.ps1 -Mode $mode -Python $python -Workspace $env:GITHUB_WORKSPACE -Work (Join-Path $env:RUNNER_TEMP 'smm011-business') -Volume $env:SMM011_BOUNDED_VOLUME
       - name: Produce synthetic exchange archive
         if: runner.os != 'Windows' && matrix.python == '3.14' && !inputs.supplement_only

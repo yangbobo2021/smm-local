@@ -491,7 +491,12 @@ lark-cli --profile &lt;名称&gt; base +record-list --base-token &lt;Base资源�
   $('search-project-filter').oninput=filterSearchProjects;
   $('merge-save').onclick=()=>runProjectChange('/api/projects/merge',{source_id:Number($('merge-source').value),target_id:Number($('merge-target').value)});
   $('scope').onchange=()=>{$('search-project').disabled=$('scope').value==='all';$('search-project-filter').disabled=$('scope').value==='all'};
-  function feishuErrorText(value){try{const e=JSON.parse(value);return Array.isArray(e)?e.map(x=>x.message || x.code).join('；'):(e.message || value)}catch{return value || ''}}
+  function feishuErrorText(value){
+    let e=value;if(typeof e==='string'){try{e=JSON.parse(e)}catch{return e}}
+    if(Array.isArray(e))return e.map(feishuErrorText).filter(Boolean).join('；');
+    if(e&&typeof e==='object')return typeof e.message==='string'?e.message:(typeof e.code==='string'?e.code:'任务返回了无法识别的错误信息');
+    return e===null||e===undefined?'':String(e);
+  }
   const feishuLabels={pending:'待获取',running:'进行中',partial:'部分完成',complete:'本轮完成',failed:'失败',stopping:'正在中止',stopped:'已中止',removed:'已移出',account_changed:'旧账号只读',needs_authorization:'需要重新授权'};
   let feishuDirectoryToken=null, feishuContextState=null, feishuContextSequence=0;
   let feishuKnowledgeControls=[], fkResults=[], fkReading=null, fkReadSequence=0;
@@ -503,7 +508,7 @@ lark-cli --profile &lt;名称&gt; base +record-list --base-token &lt;Base资源�
     $('fs-state').textContent=d.busy?'档案正在维护（archive_busy），可在下方查询任务，稍后重试检索。':`格式：${d.format}；用户 ${d.messages.user}，应用／机器人 ${d.messages.app}，系统消息 ${d.messages.system}，未知 ${d.messages.unknown}；旧受保护 ${d.legacy_protected}；保留 ${d.retention.full}，截断 ${d.retention.truncated}，省略 ${d.retention.omitted}；覆盖缺口 ${d.coverage_gaps}。`;
     $('fs-space').textContent=JSON.stringify({space:d.space,attribution:d.attribution},null,2);
     $('fs-preview-button').disabled=d.busy;
-    $('fs-tasks').innerHTML=d.tasks.slice().reverse().map(t=>`<div class="result" data-storage-task="${esc(t.id)}"><strong>${esc(labels[t.status]||t.status)} (${esc(t.status)})</strong><p class="paths">${esc(t.id)} · ${t.mode==='retention'?'同时缩减旧机器人内容':'仅无损优化'} · 阶段 ${esc(t.phase)}</p>${t.error?`<p class="error">${esc(feishuErrorText(t.error))}</p>`:''}${t.cleanup_error?`<p>待清理原因：${esc(t.cleanup_error)}</p>`:''}<p>待清理 ${t.cleanup_pending_bytes||0} 字节；实际净节省 ${t.net_saved_bytes===undefined?'尚未测量':t.net_saved_bytes+' 字节（负数表示占用增加）'}。</p>${t.stop_disposition?`<p>${esc(t.stop_disposition)}</p>`:''}${['pending','running','stopping'].includes(t.status)?`<button class="secondary" data-feishu-stop="${esc(t.id)}">中止存储任务</button>`:''}${t.status==='cleanup_pending'?'<p>恢复可删除条件后，使用同一已接受的preview_token重试清理；不会再次缩减。</p>':''}</div>`).join('')||'尚无存储任务。';
+    $('fs-tasks').innerHTML=d.tasks.slice().reverse().map(t=>`<div class="result" data-storage-task="${esc(t.id)}"><strong>${esc(labels[t.status]||t.status)} (${esc(t.status)})</strong><p class="paths">${esc(t.id)} · ${t.mode==='retention'?'同时缩减旧机器人内容':'仅无损优化'} · 阶段 ${esc(t.phase)}</p>${t.error?`<p class="error">${esc(feishuErrorText(t.error))}</p>`:''}${t.cleanup_error?`<p>待清理原因：${esc(t.cleanup_error)}</p>`:''}<p>待清理 ${t.cleanup_pending_bytes||0} 字节；实际净节省 ${t.net_saved_bytes===undefined?'尚未测量':t.net_saved_bytes+' 字节（负数表示占用增加）'}。</p>${t.stop_disposition?`<p>${esc(t.stop_disposition)}</p>`:''}${['pending','running','stopping'].includes(t.status)?`<button class="secondary" data-feishu-stop="${esc(t.id)}">中止存储任务</button>`:''}${t.status==='cleanup_pending'?`<p>恢复可删除条件后，重试本任务清理；不会再次缩减，刷新页面后也可继续。</p><button class="secondary" data-storage-cleanup="${esc(t.id)}">重试清理</button>`:''}</div>`).join('')||'尚无存储任务。';
   }
   $('fs-refresh').onclick=()=>refreshFeishuStorage().catch(e=>notice(e.message,true));
   $('fs-retention').onchange=()=>{invalidateStoragePreview();$('fs-preview').hidden=true};
@@ -594,6 +599,7 @@ lark-cli --profile &lt;名称&gt; base +record-list --base-token &lt;Base资源�
   $('feishu-chats-next').onclick=()=>loadFeishuDirectory(true).catch(e=>notice(e.message,true));
   $('feishu-sync').onclick=async()=>{try{await request('/api/feishu/sync',{method:'POST',body:'{}'});await refreshFeishu()}catch(e){notice(e.message,true)}};
   $('feishu').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{
+    if(b.dataset.storageCleanup){invalidateStoragePreview();await request('/api/feishu/storage/task/'+encodeURIComponent(b.dataset.storageCleanup)+'/cleanup',{method:'POST',body:'{}'});notice('已提交同任务清理重试；不会再次缩减，请核对实际终态。');await refreshFeishuStorage();return;}
     const fkId=b.dataset.fkOrganize||b.dataset.fkEnable||b.dataset.fkRefresh;
     if(fkId){const selected=feishuKnowledgeControls.find(s=>s.source_id===fkId);if(!selected)throw new Error('请刷新资料状态');const {source_id,account_key,configuration_revision,source_generation,policy_revision}=selected;const body={source_id,account_key,configuration_revision,source_generation,policy_revision};let path='/api/feishu/organize';if(b.dataset.fkEnable){path='/api/feishu/materials';body.enabled=!selected.enabled;}else if(b.dataset.fkRefresh)path='/api/feishu/materials/refresh';await request(path,{method:'POST',body:JSON.stringify(body)});notice('已提交，请核对任务状态及逐份资料覆盖。');}
     else if(b.dataset.feishuAdd)await request('/api/feishu/sources',{method:'POST',body:JSON.stringify({chat_id:b.dataset.feishuAdd})});
