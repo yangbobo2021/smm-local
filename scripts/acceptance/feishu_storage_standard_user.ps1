@@ -118,6 +118,7 @@ exit $code
   foreach ($file in $consumed) {if ((Get-Content $file.FullName -Raw|ConvertFrom-Json).status -ne 'passed') {throw 'Consumer did not pass'}}
  }
  if ($result.status -ne 'passed') {throw 'No installed pass receipt'}
+ if ($result.installed.user -ne $name) {throw 'Installed token belongs to a different account'}
  $report.status='passed';$report.installed=$result.installed
 } catch {$report.error=$_.Exception.Message;throw}
 finally {
@@ -134,11 +135,16 @@ finally {
   & tzutil.exe /s $timezoneOriginal
   $report.timezone_restored=$LASTEXITCODE -eq 0 -and ((& tzutil.exe /g|Out-String).Trim() -eq $timezoneOriginal)
  }
- if ($created) {Remove-LocalUser -Name $name -ErrorAction SilentlyContinue}
- & icacls.exe $Workspace /remove:g ($env:COMPUTERNAME+'\'+$name) /T 2>&1|Out-Null
+ # Remove name-bound grants while Windows can still resolve this account.
+ # Deleting it first makes icacls fail even after all business paths passed.
+ if ($created) {
+  & icacls.exe $Workspace /remove:g ($env:COMPUTERNAME+'\'+$name) /T 2>&1|Out-Null
+  $report.source_grant_removed=$LASTEXITCODE -eq 0
+  Remove-LocalUser -Name $name -ErrorAction SilentlyContinue
+ }
  if ($startedSecondary) {Stop-Service seclogon -ErrorAction SilentlyContinue}
  $report.account_absent=$null -eq (Get-LocalUser -Name $name -ErrorAction SilentlyContinue)
  $report|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 (Join-Path $Work 'ordinary-controller.json')
  $password=$null
 }
-if (!$report.account_absent -or $remaining.Count -gt 0 -or ($timezonePolicyChanged -and (!$report.timezone_policy_restored -or !$report.timezone_restored))) {throw 'Temporary account/process cleanup incomplete'}
+if (!$report.account_absent -or $remaining.Count -gt 0 -or !$report.source_grant_removed -or ($timezonePolicyChanged -and (!$report.timezone_policy_restored -or !$report.timezone_restored))) {throw 'Temporary account/process cleanup incomplete'}

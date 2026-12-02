@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import pytest
 from urllib.error import HTTPError
 
 from mcp import ClientSession,StdioServerParameters
@@ -15,6 +16,37 @@ from smm_local.archive_access import maintenance_root
 from smm_local.feishu_storage import Storage
 from feishu_storage_process import prepare,environment,check_content,recover,export_evidence
 from feishu_storage_service import launch_service,wait_barrier,close_service
+
+
+@pytest.mark.parametrize('failure',['readiness','enrollment'])
+def test_service_launch_failure_cleans_owned_tree(tmp_path,monkeypatch,failure):
+    import feishu_storage_service as service
+    from document_formats_platform import process_tree,spawn_identity
+    from document_formats_exit_observer import waiting_for_owned_exit
+    import psutil
+    db,source,ordinary,coord=prepare(tmp_path)
+    original_popen=service.subprocess.Popen
+    original_ready=service.running_service
+    owned=[];seen=[]
+    def popen(*args,**kwargs):
+        child=original_popen(*args,**kwargs)
+        owned.append(spawn_identity(psutil.Process(child.pid)))
+        return child
+    def ready(archive):
+        endpoint=original_ready(archive)
+        if endpoint:
+            seen.extend(process_tree(owned[0]))
+            if failure=='readiness':raise RuntimeError('controlled readiness failure')
+        return endpoint
+    def enroll(child,*args,**kwargs):
+        raise RuntimeError('controlled enrollment failure')
+    monkeypatch.setattr(service.subprocess,'Popen',popen)
+    monkeypatch.setattr(service,'running_service',ready)
+    if failure=='enrollment':monkeypatch.setattr(service.OwnedPython,'enroll',enroll)
+    with pytest.raises(RuntimeError,match='controlled '+failure+' failure'):
+        launch_service(db,coord)
+    assert seen and all(not waiting_for_owned_exit(stamp) for stamp in seen)
+    for name in ('server.stdout','server.stderr'):(coord/name).unlink()
 
 
 def test_real_busy_status_cli_http_stdio(tmp_path):

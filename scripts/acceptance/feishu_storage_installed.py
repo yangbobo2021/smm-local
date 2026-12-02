@@ -63,8 +63,10 @@ def main():
     identity=json.loads(run('installed-identity',[python,'-I','-X','utf8','-c','import json,sys,os,getpass,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix,"version":sys.version,"user":getpass.getuser(),"uid":os.getuid() if hasattr(os,"getuid") else None}))']))
     assert str(repo/'src') not in identity['module'],identity
     if os.name=='nt':
-        elevated=json.loads(run('ordinary-identity',[python,'-I','-X','utf8','-c','import ctypes,json;print(json.dumps({"administrator":bool(ctypes.windll.shell32.IsUserAnAdmin())}))']))
+        elevated=json.loads(run('ordinary-identity',[python,'-I','-X','utf8','-c','import ctypes,json;name=ctypes.create_unicode_buffer(257);size=ctypes.c_ulong(len(name));assert ctypes.windll.advapi32.GetUserNameW(name,ctypes.byref(size));print(json.dumps({"administrator":bool(ctypes.windll.shell32.IsUserAnAdmin()),"token_user":name.value}))']))
         assert not elevated['administrator'],'011 business probe must run as ordinary Windows user'
+        identity['environment_user']=identity['user']
+        identity['user']=elevated['token_user']  # getpass may inherit runneradmin's USERNAME.
     else:assert identity['uid']!=0,'011 business probe must run as ordinary user'
     package_hashes=json.loads(run('installed-files',[python,'-I','-X','utf8','-c',
         'import json,hashlib,pathlib,smm_local;p=pathlib.Path(smm_local.__file__).parent;print(json.dumps({f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in p.rglob("*") if f.is_file() and f.suffix in {".py",".html",".js",".css"}}))']))

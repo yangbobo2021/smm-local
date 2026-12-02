@@ -38,15 +38,19 @@ def launch_service(db,coord):
     child=OwnedPython(subprocess.Popen(python_argv('-c',SERVICE,str(db.db_path),str(coord)),
         cwd=coord,env=environment(),stdout=out,stderr=err),coord)
     out.close();err.close()
-    deadline=time.monotonic()+15
-    while child.poll() is None and time.monotonic()<deadline:
-        endpoint=running_service(db)
-        if endpoint:
-            child.enroll()
-            return child,endpoint
-        time.sleep(.03)
-    if child.poll() is None:child.kill();child.wait(timeout=5)
-    raise AssertionError((coord/'server.stderr').read_text(encoding='utf-8'))
+    try:
+        deadline=time.monotonic()+15
+        while child.poll() is None and time.monotonic()<deadline:
+            endpoint=running_service(db)
+            if endpoint:
+                child.enroll()
+                return child,endpoint
+            time.sleep(.03)
+        raise AssertionError((coord/'server.stderr').read_text(encoding='utf-8'))
+    except BaseException:
+        child.kill()
+        child.wait(timeout=10)
+        raise
 
 
 def wait_barrier(child,coord,task_id):
