@@ -1,0 +1,195 @@
+name: Feishu storage installed acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      exchange_from_run:
+        description: 'Reuse the three frozen producer artifacts from this run ID; leave empty for full acceptance'
+        type: string
+        default: ''
+      consumer:
+        description: 'Consumer batch when resuming exchange'
+        type: choice
+        options: [all, windows, macos]
+        default: all
+      supplement_only:
+        description: 'Run only the added card, preview and preflight boundaries'
+        type: boolean
+        default: false
+      supplement_case:
+        description: 'Select only the new boundaries or random-frame encoding check'
+        type: choice
+        options: [boundaries, codec, recovery]
+        default: boundaries
+      supplement_platform:
+        description: 'Resume only the affected platform after a facility repair'
+        type: choice
+        options: [all, windows]
+        default: all
+  push:
+    branches: ['codex/011-feishu-storage-impl']
+  pull_request:
+    paths: ['src/**', 'tests/**', 'scripts/acceptance/feishu_storage*', 'pyproject.toml', 'uv.lock', '.github/workflows/feishu-storage.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+jobs:
+  installed:
+    if: ${{ !inputs.exchange_from_run }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.supplement_only && inputs.supplement_platform == 'windows' && '[{"os":"windows-2022","python":"3.14"}]' || '[{"os":"ubuntu-24.04","python":"3.14"},{"os":"macos-15-intel","python":"3.14"},{"os":"windows-2022","python":"3.14"},{"os":"ubuntu-24.04","python":"3.11"}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: ${{ matrix.python }}
+      - name: Build independent product wheels
+        run: uv run --frozen --extra test python scripts/build_packages.py
+      - name: Prepare bounded Linux volume (bootstrap only)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smm011-volume"
+          sudo mount -t tmpfs -o size=768m tmpfs "$RUNNER_TEMP/smm011-volume"
+          sudo chown "$(id -u):$(id -g)" "$RUNNER_TEMP/smm011-volume"
+          echo 'SMM011_BOUNDED_VOLUME='"$RUNNER_TEMP/smm011-volume" >> "$GITHUB_ENV"
+      - name: Prepare bounded macOS volume (ordinary user)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smm011-volume"
+          hdiutil create -size 768m -type SPARSE -fs HFS+ -volname SMM011 "$RUNNER_TEMP/smm011-volume.sparseimage"
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/smm011-volume" "$RUNNER_TEMP/smm011-volume.sparseimage"
+          echo 'SMM011_BOUNDED_VOLUME='"$RUNNER_TEMP/smm011-volume" >> "$GITHUB_ENV"
+      - name: Prepare bounded Windows disk (bootstrap only)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $letter=@('R','S','T','U')|Where-Object {!(Test-Path ($_+':\'))}|Select-Object -First 1
+          if (!$letter) {throw 'No free bounded-volume drive letter'}
+          $vhd=Join-Path $env:RUNNER_TEMP 'smm011-volume.vhd'
+          @(
+            "create vdisk file=`"$vhd`" maximum=768 type=expandable"
+            "select vdisk file=`"$vhd`""
+            'attach vdisk'
+            'create partition primary'
+            'format fs=ntfs quick label=SMM011'
+            "assign letter=$letter"
+          )|Set-Content -Encoding ascii (Join-Path $env:RUNNER_TEMP 'smm011-diskpart.txt')
+          diskpart.exe /s (Join-Path $env:RUNNER_TEMP 'smm011-diskpart.txt')
+          if (!(Test-Path ($letter+':\'))) {throw 'Bounded volume not mounted'}
+          'SMM011_BOUNDED_VOLUME='+$letter+':\'|Out-File -Append $env:GITHUB_ENV
+      - name: Mark owned bounded volume
+        shell: bash
+        run: uv run --frozen --extra test python -c "import os,json,pathlib;pathlib.Path(os.environ['SMM011_BOUNDED_VOLUME'],'.smm011-volume.json').write_text(json.dumps({'purpose':'011 isolated bounded-volume acceptance'}),encoding='utf-8')"
+      - name: Installed ordinary POSIX business paths
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export TMPDIR="$RUNNER_TEMP"
+          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite ${{ inputs.supplement_only && (inputs.supplement_case == 'boundaries' && 'edges' || inputs.supplement_case) || 'all' }} --output "$RUNNER_TEMP/smm011-business/installed"
+      - name: Installed ordinary Windows business paths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $python=(uv python find).Trim()
+          $mode=if ('${{ inputs.supplement_only }}' -eq 'true') {if ('${{ inputs.supplement_case }}' -eq 'boundaries') {'edges'} else {'${{ inputs.supplement_case }}'}} else {'installed'}
+          & scripts/acceptance/feishu_storage_standard_user.ps1 -Mode $mode -Python $python -Workspace $env:GITHUB_WORKSPACE -Work (Join-Path $env:RUNNER_TEMP 'smm011-business') -Volume $env:SMM011_BOUNDED_VOLUME
+      - name: Produce synthetic exchange archive
+        if: runner.os != 'Windows' && matrix.python == '3.14' && !inputs.supplement_only
+        shell: bash
+        run: uv run --frozen --extra test python scripts/acceptance/feishu_storage_exchange.py --python "${{ runner.temp }}/smm011-business/installed/native/local-env/bin/python" --mode produce --input "${{ runner.temp }}/smm011-business/installed/native" --output "${{ runner.temp }}/smm011-business/exchange"
+      - uses: actions/upload-artifact@v4
+        if: success() && matrix.python == '3.14' && !inputs.supplement_only
+        with:
+          name: storage-exchange-${{ runner.os }}
+          path: ${{ runner.temp }}/smm011-business/exchange
+          retention-days: 14
+      - name: Cleanup Linux bounded volume
+        if: always() && runner.os == 'Linux'
+        shell: bash
+        run: sudo umount "$RUNNER_TEMP/smm011-volume"
+      - name: Cleanup macOS bounded volume
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: uv run --frozen --extra test python scripts/acceptance/feishu_storage_volume_cleanup.py --mount "$RUNNER_TEMP/smm011-volume" --output "$RUNNER_TEMP/smm011-business/volume-cleanup"
+      - name: Cleanup Windows bounded disk
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vhd=Join-Path $env:RUNNER_TEMP 'smm011-volume.vhd'
+          @("select vdisk file=`"$vhd`"",'detach vdisk')|Set-Content -Encoding ascii (Join-Path $env:RUNNER_TEMP 'smm011-detach.txt')
+          diskpart.exe /s (Join-Path $env:RUNNER_TEMP 'smm011-detach.txt')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storage-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/smm011-business/**/*.json
+            ${{ runner.temp }}/smm011-business/**/*.jsonl
+            ${{ runner.temp }}/smm011-business/**/*.xml
+            ${{ runner.temp }}/smm011-business/**/*.stdout
+            ${{ runner.temp }}/smm011-business/**/*.stderr
+            ${{ runner.temp }}/smm011-business/**/*.log
+            ${{ runner.temp }}/smm011-business/installed/test-evidence/**
+            ${{ runner.temp }}/smm011-business/**/input-wheels/*.whl
+          retention-days: 14
+  exchange:
+    needs: installed
+    if: ${{ always() && !cancelled() && !inputs.supplement_only && (needs.installed.result == 'success' || inputs.exchange_from_run) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.consumer == 'windows' && '["windows-2022"]' || inputs.consumer == 'macos' && '["macos-15-intel"]' || '["ubuntu-24.04","macos-15-intel","windows-2022"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: '3.14'
+      - run: uv run --frozen --extra test python scripts/build_packages.py
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: storage-exchange-*
+          path: ${{ runner.temp }}/smm011-exchange-inputs
+          run-id: ${{ inputs.exchange_from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Consume all three archives as an ordinary POSIX user
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export TMPDIR="$RUNNER_TEMP"
+          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --suite environment --wheels dist/packages --output "$RUNNER_TEMP/smm011-consumer/runtime"
+          for producer in "$RUNNER_TEMP"/smm011-exchange-inputs/*; do
+            uv run --frozen --extra test python scripts/acceptance/feishu_storage_exchange.py --python "$RUNNER_TEMP/smm011-consumer/runtime/environment/bin/python" --mode consume --input "$producer" --output "$RUNNER_TEMP/smm011-consumer/consumed/$(basename "$producer")"
+          done
+          uv run --frozen --extra test python -c "import pathlib;assert len(list(pathlib.Path('$RUNNER_TEMP/smm011-consumer/consumed').glob('*/result.json')))==3"
+      - name: Consume all three archives as an ordinary Windows user
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $python=(uv python find).Trim()
+          & scripts/acceptance/feishu_storage_standard_user.ps1 -Mode exchange -Inputs (Join-Path $env:RUNNER_TEMP 'smm011-exchange-inputs') -Python $python -Workspace $env:GITHUB_WORKSPACE -Work (Join-Path $env:RUNNER_TEMP 'smm011-consumer')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storage-consumer-${{ runner.os }}
+          path: |
+            ${{ runner.temp }}/smm011-consumer/**/*.json
+            ${{ runner.temp }}/smm011-consumer/**/*.jsonl
+            ${{ runner.temp }}/smm011-consumer/**/*.stdout
+            ${{ runner.temp }}/smm011-consumer/**/*.stderr
+            ${{ runner.temp }}/smm011-consumer/**/*.log
+            ${{ runner.temp }}/smm011-consumer/**/input-wheels/*.whl
+          retention-days: 14

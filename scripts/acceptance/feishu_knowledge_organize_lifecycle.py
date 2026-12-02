@@ -1,5 +1,6 @@
 """Actual installed organize worker interruption and dirty-stop observation."""
 import json
+from contextlib import closing
 import sqlite3
 import time
 
@@ -23,7 +24,7 @@ def verify(*,root,profile,db,cli,py,source,wait):
         pending.write_text(json.dumps(value),encoding='utf-8');pending.replace(path)
 
     def task(task_id):
-        with sqlite3.connect(db) as con:
+        with closing(sqlite3.connect(db)) as con:
             con.row_factory=sqlite3.Row
             row=dict(con.execute('SELECT * FROM feishu_knowledge_tasks WHERE id=?',(task_id,)).fetchone())
         row['progress']=json.loads(row['progress']);return row

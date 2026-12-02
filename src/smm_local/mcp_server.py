@@ -21,7 +21,15 @@ from .document_sync import hub_projects,hub_sources,combined_listing
 def create_mcp(archive: Archive | None = None) -> FastMCP:
     db = archive or Archive(shared_db_path())
     server = FastMCP("smm-local")
-    documents = Documents(db)
+    from .archive_access import ArchiveBusy
+    try:
+        documents=Documents(db)
+    except ArchiveBusy:
+        documents=None
+    def local_documents():
+        nonlocal documents
+        if documents is None:documents=Documents(db)
+        return documents
     readonly = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False))
@@ -70,6 +78,15 @@ def create_mcp(archive: Archive | None = None) -> FastMCP:
         return json.dumps(Feishu(db).status(), ensure_ascii=False)
 
     @server.tool(annotations=readonly)
+    def get_feishu_storage_status() -> str:
+        """Read local Feishu space, retention, legacy protection and maintenance tasks.
+        No upstream CLI, background pull, preview, optimization or deletion.
+        Explicit storage preview/optimize/stop are available only in Web/CLI.
+        """
+        from .feishu_storage import Storage
+        return json.dumps(Storage(db).status(),ensure_ascii=False)
+
+    @server.tool(annotations=readonly)
     def read_feishu_context(reference: str, page_token: str | None = None, limit: StrictInt = 20) -> str:
         """Expand saved Feishu context using a single matched message reference. Default 20, range 1–50. Use returned previous/next tokens with the same limit. Roots/parents are separate related messages; missing coverage is explicit. Never fetches Feishu or attachments."""
         from .feishu import Feishu
@@ -106,7 +123,7 @@ def create_mcp(archive: Archive | None = None) -> FastMCP:
     @server.tool(annotations=readonly)
     def list_document_sources(hub: bool = False, include_hub: bool = False) -> str:
         """List explicitly configured Local sources by default. include_hub=true returns both endpoints with coverage and an unavailable reason while preserving Local results. hub=true requests only Hub. No scan or sync. Configure with Web or smm documents; supports captured Markdown/TXT, Word, Excel and PDF snapshots; optional processing is configured at the creating endpoint."""
-        return json.dumps(combined_listing(db, sources=True) if include_hub else hub_sources(db) if hub else documents.sources(), ensure_ascii=False)
+        return json.dumps(combined_listing(db, sources=True) if include_hub else hub_sources(db) if hub else local_documents().sources(), ensure_ascii=False)
 
     @server.tool(annotations=readonly)
     def search_documents(query: str, scope: str = 'all', project_id: StrictInt | None = None, limit: StrictInt = 5, local: bool = False, hub_project_id: StrictInt | None = None) -> str:
@@ -128,7 +145,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", help="覆盖档案路径（用于独立测试实例）")
     args = parser.parse_args()
-    create_mcp(Archive(args.db or shared_db_path())).run(transport="stdio")
+    from .archive_access import ArchiveBusy
+    path=args.db or shared_db_path()
+    try:
+        archive=Archive(path)
+    except ArchiveBusy:
+        archive=Archive(path,initialize=False)
+    create_mcp(archive).run(transport="stdio")
 
 
 if __name__ == "__main__":

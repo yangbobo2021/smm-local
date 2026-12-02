@@ -199,14 +199,14 @@ class Knowledge:
     def _assert_read_current(self, ref):
         with self.db.connect() as con:
             if ref['type']=='day':
-                row=con.execute('SELECT * FROM feishu_days WHERE id=?',(ref['id'],)).fetchone()
+                row=con.execute('SELECT id,source,generation,version FROM feishu_days WHERE id=?',(ref['id'],)).fetchone()
                 if not row or row['version']!=ref['version']:
                     raise FeishuError('reference','每日片段版本已变化，请重新检索')
                 source=self.source(con,row['source'])
                 if source['generation']!=ref['generation'] or row['generation']!=ref['generation']:
                     raise FeishuError('reference','来源资格已变化')
             else:
-                row=con.execute('SELECT * FROM feishu_resources WHERE id=?',(ref['id'],)).fetchone()
+                row=con.execute('SELECT id,version,epoch,published_epoch FROM feishu_resources WHERE id=?',(ref['id'],)).fetchone()
                 if not row or row['version']!=ref['version'] or row['epoch']!=ref['epoch'] or row['published_epoch']!=row['epoch'] or not eligible(con,ref['id']):
                     raise FeishuError('reference','资料版本或连续来源资格已变化')
 
@@ -249,15 +249,17 @@ class Knowledge:
             terms = tokens(query)
             match = " OR ".join('"' + t.replace('"', '""') + '"' for t in terms)
             with self.db.connect() as con:
+                from .archive_codec import Reader, raw_cursor
+                reader=Reader(con)
                 for kind in (["resource"] if resource_only else ["day", "resource"]):
                     # Qualification happens before the per-type candidate bound.
                     for hit in con.execute("SELECT key FROM feishu_knowledge_fts WHERE feishu_knowledge_fts MATCH ? AND kind=? ORDER BY bm25(feishu_knowledge_fts),key", (match, kind)):
                         key = hit[0]
                         if kind == "day":
-                            row = con.execute("SELECT d.*,s.account,s.name AS source_name,s.active,s.visible,s.generation AS live_generation FROM feishu_days d JOIN feishu_sources s ON s.id=d.source WHERE d.id=?", (key,)).fetchone()
+                            row = raw_cursor(con).execute("SELECT d.*,s.account,s.name AS source_name,s.active,s.visible,s.generation AS live_generation FROM feishu_days d JOIN feishu_sources s ON s.id=d.source WHERE d.id=?", (key,)).fetchone()
                             if not row or not row["active"] or not row["visible"] or row["generation"] != row["live_generation"]:
                                 continue
-                            payload = json.loads(row["payload"])
+                            payload = reader.json_value(row["payload"])
                             matches = [m for m in payload["messages"] if set(tokens(m["text"])) & set(terms)]
                             item = {"kind": "day", "id": key, "source_id": row["source"], "date": row["date"], "version": row["version"],
                                     "coverage": payload["coverage"], "title": row['source_name']+' · '+row["date"], "text": "\n".join(m["text"] for m in matches),
@@ -266,11 +268,11 @@ class Knowledge:
                                     'matched_messages':[{'message_id':m['feishu']['message_id'],'reference':m['reference']} for m in matches],
                                     "reference": self._issue({"type": "day", "id": key, "version": row["version"], "generation": row["generation"], "anchor": matches[0]["feishu"]["message_id"] if matches else None})}
                         else:
-                            row = con.execute("SELECT * FROM feishu_resources WHERE id=?", (key,)).fetchone()
+                            row = raw_cursor(con).execute("SELECT * FROM feishu_resources WHERE id=?", (key,)).fetchone()
                             links = eligible(con, key)
                             if not row or not row["payload"] or not links or row["published_epoch"] != row["epoch"]:
                                 continue
-                            payload = json.loads(row["payload"])
+                            payload = reader.json_value(row["payload"])
                             location = next((u["location"] for u in payload["units"] if set(tokens(u["text"])) & set(terms)), None)
                             item = {"kind": "resource", "id": key, "type": row["type"], "title": payload["title"],
                                     'account_key':row['account'],
@@ -316,18 +318,27 @@ class Knowledge:
                 raise FeishuError("pagination", "分页对象或窗口已变化")
             offset = integer(page.get("offset"), "offset", low=0)
         with self.db.connect() as con:
+            from .archive_codec import Reader,raw_cursor
+            reader=Reader(con)
             if ref.get("type") == "day":
                 if associations_page_token or view != "text" or any(v is not None for k,v in options.items() if k not in {"limit", "view"}):
                     raise FeishuError("input", "每日片段只接受消息分页")
-                row = con.execute("SELECT * FROM feishu_days WHERE id=?", (ref["id"],)).fetchone()
-                if not row or row["version"] != ref.get("version"):
+                row = raw_cursor(con).execute("SELECT * FROM feishu_days WHERE id=?", (ref["id"],)).fetchone()
+                if not row:
                     raise FeishuError("reference", "每日片段版本已变化，请重新检索")
                 source = self.source(con, row["source"])
                 if source["generation"] != row["generation"] or ref.get("generation") != row["generation"]:
                     raise FeishuError("reference", "来源资格已变化")
-                payload = json.loads(row["payload"])
+                if row['version'] != ref.get('version'):
+                    if references.retention_changed(self.db,'day',row['id'],ref.get('version')):
+                        raise FeishuError('retention_changed','飞书内容已按保留规则调整，请重新检索')
+                    raise FeishuError('reference','每日片段版本已变化，请重新检索')
+                structured=reader.structured(row["payload"])
+                structured.restore(lambda p: len(p)==4 and p[0]=="messages" and p[2:]==["feishu","message_id"])
+                payload=structured.data
                 ids = [m["feishu"]["message_id"] for m in payload["messages"]]
                 offset = offset if offset is not None else (ids.index(ref["anchor"]) if ref.get("anchor") in ids else 0)
+                structured.restore(lambda p:not p or p[0]!="messages" or len(p)>1 and offset<=p[1]<offset+limit)
                 result = {"kind": "day", "date": row["date"], "source_id": row["source"], "version": row["version"],
                           'source_name':source['name'],'account_key':source['account'],
                           **payload, "messages": payload["messages"][offset:offset+limit], "total_messages": len(ids),
@@ -344,10 +355,13 @@ class Knowledge:
                         result['missing_related_ids'].append(mid)
                 total = len(ids)
             elif ref.get("type") == "resource":
-                row = con.execute("SELECT * FROM feishu_resources WHERE id=?", (ref["id"],)).fetchone()
+                row = raw_cursor(con).execute("SELECT * FROM feishu_resources WHERE id=?", (ref["id"],)).fetchone()
                 if not row or row["version"] != ref.get("version") or row["epoch"] != ref.get("epoch") or row["published_epoch"] != row["epoch"] or not row["payload"] or not eligible(con, ref["id"]):
                     raise FeishuError("reference", "资料版本或连续来源资格已变化")
-                payload = json.loads(row["payload"])
+                structured=reader.structured(row['payload'])
+                structured.restore(lambda p:not p or p[0]!='text' and not (
+                    len(p)>2 and (p[0]=='units' and p[2]=='text' or p[0]=='tables' and p[2]=='cells')))
+                payload=structured.data
                 result = {"kind": "resource", "id": row["id"], "type": row["type"], "version": row["version"],
                           'account_key':row['account'],
                           "title": payload["title"], "coverage": payload["coverage"], "captured_at": payload["captured_at"],
@@ -369,20 +383,44 @@ class Knowledge:
                     c1 = integer(column_end if column_end is not None else min(c0+10, table["columns"]+1), "column_end")
                     if r1 < r0 or c1 < c0 or r1 > table["rows"]+1 or c1 > table["columns"]+1 or r1-r0 > 200 or c1-c0 > 50:
                         raise FeishuError("input", "表格窗口超出快照或单次范围")
+                    table_index=next(i for i,t in enumerate(payload['tables']) if t['id']==table_id)
+                    cells={i for i,c in enumerate(table['cells']) if r0<=c['row']<r1 and c0<=c['column']<c1}
+                    structured.restore(lambda p: len(p)>3 and p[0]=='tables' and p[1]==table_index and p[2]=='cells' and p[3] in cells)
                     self._assert_read_current(ref)
                     return {**result, "table": {**table, "cells": [c for c in table["cells"] if r0 <= c["row"] < r1 and c0 <= c["column"] < c1]},
                             "window": {"row_start": r0,"row_end": r1,"column_start": c0,"column_end": c1}, "archive_scope": "local"}
                 if view != "text" or any(v is not None for v in (table_id,row_start,row_end,column_start,column_end)):
                     raise FeishuError("input", "云资料只支持文字或表格读取，不提供伪造的原文件")
-                text = payload["text"]
+                text_length=structured.string_length(["text"])
                 anchor = next((u["start"] for u in payload["units"] if u["location"] == ref.get("location")), 0)
                 offset = offset if offset is not None else (integer(start,"start",low=0) if start is not None else anchor)
-                final = integer(end,"end",low=0) if end is not None else min(len(text), offset+10000)
-                if not offset <= final <= len(text) or final-offset > 20000:
+                final = integer(end,"end",low=0) if end is not None else min(text_length, offset+10000)
+                if not offset <= final <= text_length or final-offset > 20000:
                     raise FeishuError("input", "文字范围无效或超过20000字符")
-                result.update(text=text[offset:final], start=offset, end=final, text_length=len(text),
+                units={i for i,u in enumerate(payload['units']) if u['end']>offset and u['start']<final}
+                structured.restore(lambda p:len(p)>1 and p[0]=='units' and p[1] in units)
+                # Cloud text is exactly the ordered units joined with LF. Read
+                # only overlapping unit versions; the aggregate is for ranking,
+                # not a second full-body decode for every small read window.
+                pieces=[];cursor=0
+                for i,unit in enumerate(payload['units']):
+                    if unit['start']!=cursor or unit['end']<cursor:
+                        raise ValueError('资料文字位置元数据损坏')
+                    if i in units:
+                        value=unit['text']
+                        if len(value)!=unit['end']-unit['start']:
+                            raise ValueError('资料文字长度与位置不符')
+                        pieces.append(value[max(0,offset-unit['start']):min(len(value),final-unit['start'])])
+                    if i+1<len(payload['units']) and offset<=unit['end']<final:
+                        pieces.append('\n')
+                    cursor=unit['end']+1
+                if (cursor-1 if payload['units'] else 0)!=text_length:
+                    raise ValueError('资料文字总长度与位置不符')
+                text=''.join(pieces)
+                if len(text)!=final-offset:raise ValueError('资料窗口未被已保存文字覆盖')
+                result.update(text=text, start=offset, end=final, text_length=text_length,
                               locations=[u for u in payload["units"] if u["end"] > offset and u["start"] < final])
-                total = final if end is not None else len(text)
+                total = final if end is not None else text_length
                 previous_step=10000
                 limit = final-offset
             else:

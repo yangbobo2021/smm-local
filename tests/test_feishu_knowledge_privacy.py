@@ -75,6 +75,18 @@ def test_real_hub_excludes_days_materials_and_derivatives(tmp_path):
         with remote.connect() as con:
             assert [r[0] for r in con.execute('SELECT text FROM messages')]==['ordinary_upload_positive_010']
             assert [r[0] for r in con.execute('SELECT text FROM documents WHERE text IS NOT NULL')]==['ordinary_document_positive_010']
+        # Exercise the new compact format in this same real HTTP federation.
+        # Keep all logical non-format data and ordinary upload progress intact.
+        from smm_local.feishu_storage import Storage,logical_hashes
+        from smm_local.feishu_storage_jobs import StorageJobs
+        with local.connect() as con:before_maintenance=logical_hashes(con)
+        jobs=StorageJobs(local)
+        task=jobs.start(Storage(local).preview()['preview_token']);jobs.run_pending(once=True)
+        complete=jobs.storage.task(task['id']);assert complete['status']=='succeeded',json.dumps(complete,ensure_ascii=False)
+        with local.connect() as con:assert logical_hashes(con)==before_maintenance
+        federation.push_pending(local);transfer.sync()
+        assert local.read(ordinary['id'])['messages'][0]['text']=='ordinary_upload_positive_010'
+        assert federation.search_archive(local,'ordinary_upload_positive_010')['results']
         # The Hub's direct relation is the common scope authority while online.
         projects=HubProjects(remote);available=projects.list()
         roots={p['source_key']:p['id'] for p in available if p['source']=='device'}
@@ -100,6 +112,8 @@ def test_real_hub_excludes_days_materials_and_derivatives(tmp_path):
             forbidden.update(str(r[0]) for r in con.execute('SELECT id FROM feishu_sources'))
             for row in con.execute('SELECT payload FROM feishu_resources WHERE payload IS NOT NULL'):
                 body=json.loads(row[0]);forbidden.update([body['title'],body['text']])
+            forbidden.update(r[0] for r in con.execute('SELECT key FROM archive_text_versions'))
+        forbidden.update({'SMMC1','SMMJ1','SMMR1',task['id'],complete['token_hash']})
         for query in ('docxcellunique','sheetendunique','bitableendunique','oakrootunique','mapleoldunique'):
             for hit in k.search(query,local=True)['results']:
                 forbidden.add(hit['reference'])

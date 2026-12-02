@@ -19,7 +19,7 @@ import zipfile
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--wheels',required=True);parser.add_argument('--output',required=True)
+    parser=argparse.ArgumentParser();parser.add_argument('--wheels',required=True);parser.add_argument('--output',required=True);parser.add_argument('--storage',action='store_true',help='also verify 011 installed storage paths')
     args=parser.parse_args();repo=Path(__file__).resolve().parents[2];root=Path(args.output).resolve();root.mkdir(parents=True,exist_ok=False)
     env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'};env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8')
     commands=[]
@@ -34,6 +34,7 @@ def main():
     prefix=root/'local-env';run('venv',['uv','venv','--python',sys.executable,prefix])
     python=prefix/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
     wheels=Path(args.wheels).resolve();wheel=next(wheels.glob('smm_local-*.whl'))
+    inputs=root/'input-wheels';inputs.mkdir();shutil.copyfile(wheel,inputs/wheel.name);wheel=inputs/wheel.name
     requirements=root/'base-requirements.txt'
     run('locked-requirements',['uv','export','--frozen','--no-emit-project','--no-hashes','--output-file',requirements],cwd=repo)
     run('install-locked-base',['uv','pip','sync','--python',python,requirements])
@@ -52,11 +53,12 @@ def main():
         sequence+=1
         return json.loads(run('cli-'+str(sequence).zfill(3),[smm,'--db',db,*argv],timeout=60))
     def py(label,code,*argv):
-        return json.loads(run(label,[python,'-I','-c',code,*argv]))
+        return json.loads(run(label,[python,'-I','-X','utf8','-c',code,*argv]))
     imported=py('installed-identity','import json,sys,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix,"path":sys.path,"version":sys.version}))')
     # Homebrew has a stdlib sitecustomize before venv site-packages. A unique
     # .pth explicitly loads our test module on all interpreters, including -I.
     (Path(imported['module']).parent.parent/'smm010_acceptance.pth').write_text('import smm_feishu_acceptance_guard\n',encoding='utf-8')
+    (Path(imported['module']).parent.parent/'smm010_acceptance_scope.json').write_text(json.dumps({'root':str(root),'archive':str(db)}),encoding='utf-8')
     calibrated=py('network-guard-selftest','import json,os,socket;os.environ["SMM010_AUDIT_SELFTEST"]="1";a,b=socket.socketpair();a.send(b"ok");assert b.recv(2)==b"ok";a.close();b.close();checks=[]\nfor kind in ("resolve","connect"):\n try:\n  if kind=="resolve":socket.getaddrinfo("example.invalid",443)\n  else:\n   with socket.socket() as channel:channel.connect(("198.51.100.7",443))\n except OSError as error:\n  assert "isolated probe denied external network" in str(error);checks.append(kind)\n else:raise AssertionError("external network was not denied")\nprint(json.dumps({"internal_socketpair":True,"denied":checks}))')
     assert calibrated=={'internal_socketpair':True,'denied':['resolve','connect']}
     assert str(prefix) in imported['module'] and str(repo/'src') not in imported['path']
@@ -112,12 +114,15 @@ def main():
         lifecycle_checks=verify(repo=repo,root=root,profile=profile,db=db,cli=cli,py=py,refs=refs,expected=expected,wait=wait)
         from feishu_knowledge_organize_lifecycle import verify as verify_organize
         lifecycle_checks+=verify_organize(root=root,profile=profile,db=db,cli=cli,py=py,source=source,wait=wait)
+        if args.storage:
+            from feishu_storage_user_path import verify as verify_storage
+            lifecycle_checks+=verify_storage(root=root,profile=profile,db=db,python=python,cli=cli,py=py,wait=wait,env=env,run=run)
         (profile/'fixture-control.json').write_text('{"deny_cli":true}',encoding='utf-8')
         before=(profile/'calls.jsonl').read_text(encoding='utf-8')
         async def stdio():
             from mcp import ClientSession,StdioServerParameters
             from mcp.client.stdio import stdio_client
-            params=StdioServerParameters(command=str(python),args=['-I','-m','smm_local.mcp_server','--db',str(db)],env=env)
+            params=StdioServerParameters(command=str(python),args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(db)],env=env)
             with (root/'mcp.stderr').open('w',encoding='utf-8') as err:
                 async with stdio_client(params,errlog=err) as (reader,writer):
                     async with ClientSession(reader,writer) as session:
@@ -147,6 +152,13 @@ def main():
         if db.exists():
             try:cli('stop-on-demand')
             except Exception:pass
+        # This scope belongs only to this native archive. Later policy tests
+        # and exchanged archives use their own calibrated observer; retaining
+        # a per-venv scope would falsely reject those independent endpoints.
+        scope=Path(imported['module']).parent.parent/'smm010_acceptance_scope.json'
+        if scope.exists():
+            (root/'guard-scope.json').write_bytes(scope.read_bytes())
+            scope.unlink()
 
 
 if __name__=='__main__':main()

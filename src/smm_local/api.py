@@ -26,6 +26,18 @@ from .document_search import search as search_documents,read as read_document,or
 from .feishu import Feishu
 from .feishu_knowledge_jobs import KnowledgeJobs
 from .feishu_cli import FeishuError
+from .feishu_storage_jobs import StorageJobs
+from .archive_access import ArchiveBusy, background
+
+
+class FeishuStoragePreview(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    apply_retention: bool = False
+
+
+class FeishuStorageOptimize(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    preview_token: str
 
 
 class FeishuPage(BaseModel):
@@ -261,6 +273,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     feishu = Feishu(db)
     knowledge_jobs = KnowledgeJobs(db, feishu)
     knowledge = knowledge_jobs.knowledge
+    storage_jobs = StorageJobs(db)
     stop = threading.Event()
     run_lock = threading.Lock()
     active: SyncJob | None = None
@@ -341,20 +354,22 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
         stop.clear()
         feishu.start_worker()  # Only persisted, explicitly requested tasks; no new pull round.
         knowledge_jobs.start_worker()
-        processing_worker = threading.Thread(target=native_uploads.run_pending, name="smm-document-resume", daemon=True)
+        storage_jobs.start_worker()
+        processing_worker = threading.Thread(target=lambda: background(native_uploads.run_pending,stop), name="smm-document-resume", daemon=True)
         processing_worker.start()
         worker = None
         if auto_sync:
             if sync_on_start:
                 with run_lock:
                     start_sync(automatic=True)
-            worker = threading.Thread(target=loop, name="smm-source-sync", daemon=True)
+            worker = threading.Thread(target=lambda: background(loop,stop), name="smm-source-sync", daemon=True)
             worker.start()
         try:
             yield
         finally:
             feishu.close()
             knowledge_jobs.close()
+            storage_jobs.close()
             with run_lock:
                 stop.set()
                 pending.clear()
@@ -393,6 +408,11 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     @app.exception_handler(ValueError)
     async def value_error_handler(request, exc: ValueError):
         return __import__("fastapi").responses.JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(ArchiveBusy)
+    async def archive_busy_handler(request, exc):
+        return __import__('fastapi').responses.JSONResponse(status_code=503,
+            content={'detail':str(exc),'error':{'code':'archive_busy','message':str(exc)}})
 
     @app.exception_handler(FeishuError)
     async def feishu_error(request, exc: FeishuError):
@@ -482,7 +502,38 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     @app.post("/api/feishu/stop")
     def feishu_stop(body: FeishuStop, request: Request):
         feishu_input(request, control=True)
+        if body.task_id.startswith('st_'):
+            return storage_jobs.stop(body.task_id)
         return knowledge.stop(body.task_id)
+
+    @app.get('/api/feishu/storage/status')
+    def feishu_storage_status(request: Request):
+        feishu_input(request)
+        return storage_jobs.storage.status()
+
+    @app.post('/api/feishu/storage/preview')
+    def feishu_storage_preview(body: FeishuStoragePreview, request: Request):
+        feishu_input(request, control=True)
+        return storage_jobs.storage.preview(apply_retention=body.apply_retention)
+
+    @app.post('/api/feishu/storage/optimize')
+    def feishu_storage_optimize(body: FeishuStorageOptimize, request: Request):
+        feishu_input(request, control=True)
+        task=storage_jobs.start(body.preview_token)
+        storage_jobs.start_worker()
+        return task
+
+    @app.get('/api/feishu/storage/task/{task_id}')
+    def feishu_storage_task(task_id: str, request: Request):
+        feishu_input(request)
+        return storage_jobs.storage.task(task_id)
+
+    @app.post('/api/feishu/storage/task/{task_id}/cleanup')
+    def feishu_storage_cleanup(task_id: str, request: Request):
+        feishu_input(request, control=True)
+        task=storage_jobs.retry_cleanup(task_id)
+        storage_jobs.start_worker()
+        return task
 
     @app.get('/api/feishu/materials')
     def feishu_material_list(request: Request):

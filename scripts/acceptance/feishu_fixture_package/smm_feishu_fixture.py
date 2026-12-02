@@ -11,7 +11,7 @@ from feishu_knowledge_fixture import KnowledgeRig, cloud_data
 def main():
     root=Path(os.environ['LARKSUITE_CLI_CONFIG_DIR'])
     control_path=root/'fixture-control.json'
-    control=json.loads(control_path.read_text()) if control_path.exists() else {}
+    control=json.loads(control_path.read_text(encoding="utf-8")) if control_path.exists() else {}
     args=sys.argv[1:]
     with (root/'calls.jsonl').open('a',encoding='utf-8') as stream:
         stream.write(json.dumps({'pid':os.getpid(),'ppid':os.getppid(),'argv':args},ensure_ascii=False)+'\n')
@@ -23,7 +23,7 @@ def main():
             (root/'barrier.json').write_text(json.dumps({'pid':os.getpid(),'ppid':os.getppid(),'argv':sys.argv}),encoding='utf-8')
             deadline=time.monotonic()+20
             while time.monotonic()<deadline:
-                latest=json.loads(control_path.read_text())
+                latest=json.loads(control_path.read_text(encoding="utf-8"))
                 if not latest.get('hold_blocks'):break
                 time.sleep(.03)
     rig=object.__new__(KnowledgeRig)
@@ -38,6 +38,10 @@ def main():
         rig.state['chat'][chat]=[message('organize-'+str(i),chat,'organizeresumetailunique' if i==3999 else 'saved item '+str(i),1704124800000+i) for i in range(4000)]
         if control.get('organize_changed'):
             rig.state['chat'][chat][-1]['body']['content']=json.dumps({'text':'organizestoppedtailunique'})
+    if control.get('storage_chat'):
+        chat=control['storage_chat']
+        rig.state['directory'].append({'chat_id':chat,'name':'存储合成群','chat_mode':'group'})
+        rig.state['chat'][chat]=control['storage_messages'];rig.state['page_size']=3
     result=rig.runner(['lark-cli-fixture',*args])
     sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr)
     return result.returncode

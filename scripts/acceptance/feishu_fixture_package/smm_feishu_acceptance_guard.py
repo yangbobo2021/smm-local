@@ -4,10 +4,16 @@ import os
 from pathlib import Path
 import sys
 
-if os.environ.get('SMM010_AUDIT_ROOT'):
+# Windows WMI starts the ordinary background service with its own environment.
+# A per-venv test-only scope keeps the same guard active in that service.
+scope_path=Path(__file__).with_name('smm010_acceptance_scope.json')
+scope=json.loads(scope_path.read_text(encoding='utf-8')) if scope_path.exists() else {}
+audit_root=os.environ.get('SMM010_AUDIT_ROOT') or scope.get('root')
+audit_db=os.environ.get('SMM010_AUDIT_DB') or scope.get('archive')
+if audit_root:
     from document_formats_platform import internal_socketpair
-    root=Path(os.environ['SMM010_AUDIT_ROOT'])
-    archive=Path(os.environ['SMM010_AUDIT_DB'])
+    root=Path(audit_root)
+    archive=Path(audit_db)
     def allowed(address):
         if not isinstance(address,tuple) or len(address)<2 or address[0] not in {'127.0.0.1','localhost','::1'}:
             return False

@@ -111,14 +111,16 @@ print(json.dumps({"task":t,"raw_pages":n,"budget":b}))'''
     for stamp in services:
         current = matching_process(stamp)
         if current is not None:
-            current.kill()
+            try:current.kill()
+            except psutil.NoSuchProcess:pass  # Exited after identity check; confirmed below.
     until(lambda: not any(waiting_for_owned_exit(p) for p in services), seconds=30)
     for stamp in owned:
         if stamp in services:
             continue
         current = matching_process(stamp)
         if current is not None:
-            current.terminate()
+            try:current.terminate()
+            except psutil.NoSuchProcess:pass  # Exited after identity check; confirmed below.
     until(lambda: not any(waiting_for_owned_exit(p) for p in owned), seconds=30)
     control()
     ensure('ensure-after-active-interruption')

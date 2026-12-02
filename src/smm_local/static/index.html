@@ -74,6 +74,7 @@ lark-cli --profile &lt;名称&gt; api GET "/open-apis/bitable/v1/apps/&lt;Base�
 lark-cli --profile &lt;名称&gt; base +record-list --base-token &lt;Base资源标识&gt; --table-id &lt;表ID&gt; --limit 1 --as user --format json</pre><p>Docx需文档读取能力，Sheets需表格内容及工作表元数据读取能力，Base需本体、表、字段和记录读取能力；知识库链接另需节点读取能力，可先由文件维护者提供实际Docx/Sheets/Base链接进行诊断。平台错误列出的scope是追加依据，不能只凭这些能力名称猜授权。</p><p>随后用 <code>smm --db &lt;上方当前档案路径&gt; feishu configure --cli &lt;官方CLI绝对路径&gt; --config-dir &lt;既有配置目录绝对路径&gt; --profile &lt;名称&gt;</code> 引用原配置。用 <code>smm feishu configure --help</code> 查看参数。授权失效时沿用相同profile和上述并集规则；旧本机快照仍可查询。无需把密码或令牌交给SMM。</p></details>
       <div class="row"><button id="feishu-check" class="secondary">检查授权</button><button id="feishu-refresh" class="secondary">刷新本地状态</button><button id="feishu-sync" class="primary">更新全部已选会话</button></div>
     </div>
+    <div class="card" id="feishu-storage"><h3>存储</h3><p class="muted">新机器人最多保留前300字符；同一天、同一聊天或独立话题连续至少5条只保留首尾正文。用户、系统、未知保持完整；旧内容默认受保护。资料权限与消息省略分别处理。</p><button id="fs-refresh" class="secondary">刷新存储状态</button><p id="fs-state" role="status">尚未检查</p><details><summary>实际占用与分项估算</summary><pre id="fs-space"></pre></details><p>维护需要3×L+256MiB可用空间；会短时暂停本档案读写。请先关闭其他版本的服务、CLI和MCP。新格式不支持0.6.0降级读写。</p><label><input id="fs-retention" type="checkbox">同时缩减旧机器人内容（默认关闭）</label><p>缩减后省略内容不再本机可读，没有永久原文备份；相关旧引用需重新检索。只想压缩、去重时保持未勾选。</p><button id="fs-preview-button" class="secondary">预览存储整理</button><div id="fs-preview" hidden></div><button id="fs-execute" class="primary" disabled>执行刚查看的预览</button><p class="muted">预览10分钟有效。其他入口生成新预览或档案变化后，旧预览拒绝执行；请重新预览。返回任务ID不代表完成。</p><div id="fs-tasks"></div></div>
     <div class="card"><h3>每日讨论与关联资料</h3><p class="muted">每个会话按北京时间零点每天一段。关联资料按会话统一选择：包含已有和后续受支持直接引用，以及Docx内明确嵌入的一层表格；多维表格读取该Base全部可读的数据表、字段和记录，不局限分享视图筛选的几行。不会遍历云盘或任意外链。<a href="#feishu-access-guide" onclick="document.getElementById('feishu-access-guide').open=true">查看接入与权限说明</a>。保存选择后仍需明确更新；关闭读取保留已有有效快照，移出会话会撤回其专属内容。不进行话题识别或外部模型处理。</p><div id="feishu-knowledge-controls"></div><h4>关联资料状态</h4><div id="feishu-materials"></div></div>
     <div class="card"><h3>检索飞书资料</h3><form id="feishu-knowledge-search"><div class="row"><input id="fk-query" required placeholder="查询聊天、文档正文或表格内容"><select id="fk-project"><option value="">统一飞书项目</option></select><label><input type="checkbox" id="fk-local">仅用本机项目关联</label><button class="primary">检索资料</button></div></form><p id="fk-coverage" role="status"></p><div id="fk-results"></div></div>
     <div class="card" id="fk-reader" hidden><h3 id="fk-reader-title">飞书资料原文</h3><p id="fk-reader-meta"></p><div id="fk-reader-body"></div><div id="fk-reader-tables"></div><form id="fk-table-window" hidden><label>起始行 <input id="fk-row-start" type="number" min="1" value="1"></label><label>结束行（不含） <input id="fk-row-end" type="number" min="1"></label><label>起始列 <input id="fk-column-start" type="number" min="1" value="1"></label><label>结束列（不含） <input id="fk-column-end" type="number" min="1"></label><button class="secondary">读取表格窗口</button></form><button class="secondary" id="fk-previous" disabled>前一页</button><button class="secondary" id="fk-next" disabled>后一页</button></div>
@@ -490,11 +491,45 @@ lark-cli --profile &lt;名称&gt; base +record-list --base-token &lt;Base资源�
   $('search-project-filter').oninput=filterSearchProjects;
   $('merge-save').onclick=()=>runProjectChange('/api/projects/merge',{source_id:Number($('merge-source').value),target_id:Number($('merge-target').value)});
   $('scope').onchange=()=>{$('search-project').disabled=$('scope').value==='all';$('search-project-filter').disabled=$('scope').value==='all'};
-  function feishuErrorText(value){try{const e=JSON.parse(value);return Array.isArray(e)?e.map(x=>x.message || x.code).join('；'):(e.message || value)}catch{return value || ''}}
+  function feishuErrorText(value){
+    let e=value;if(typeof e==='string'){try{e=JSON.parse(e)}catch{return e}}
+    if(Array.isArray(e))return e.map(feishuErrorText).filter(Boolean).join('；');
+    if(e&&typeof e==='object')return typeof e.message==='string'?e.message:(typeof e.code==='string'?e.code:'任务返回了无法识别的错误信息');
+    return e===null||e===undefined?'':String(e);
+  }
   const feishuLabels={pending:'待获取',running:'进行中',partial:'部分完成',complete:'本轮完成',failed:'失败',stopping:'正在中止',stopped:'已中止',removed:'已移出',account_changed:'旧账号只读',needs_authorization:'需要重新授权'};
   let feishuDirectoryToken=null, feishuContextState=null, feishuContextSequence=0;
   let feishuKnowledgeControls=[], fkResults=[], fkReading=null, fkReadSequence=0;
+  let feishuStoragePreview=null, feishuStoragePreviewSequence=0;
+  function invalidateStoragePreview(){feishuStoragePreview=null;feishuStoragePreviewSequence++;$('fs-execute').disabled=true;}
+  async function refreshFeishuStorage(){
+    const d=await request('/api/feishu/storage/status');
+    const labels={pending:'待执行',running:'执行中',stopping:'正在中止',stopped:'已中止',failed:'失败',succeeded:'成功，已清理',cleanup_pending:'待清理，仍占空间'};
+    $('fs-state').textContent=d.busy?'档案正在维护（archive_busy），可在下方查询任务，稍后重试检索。':`格式：${d.format}；用户 ${d.messages.user}，应用／机器人 ${d.messages.app}，系统消息 ${d.messages.system}，未知 ${d.messages.unknown}；旧受保护 ${d.legacy_protected}；保留 ${d.retention.full}，截断 ${d.retention.truncated}，省略 ${d.retention.omitted}；覆盖缺口 ${d.coverage_gaps}。`;
+    $('fs-space').textContent=JSON.stringify({space:d.space,attribution:d.attribution},null,2);
+    $('fs-preview-button').disabled=d.busy;
+    $('fs-tasks').innerHTML=d.tasks.slice().reverse().map(t=>`<div class="result" data-storage-task="${esc(t.id)}"><strong>${esc(labels[t.status]||t.status)} (${esc(t.status)})</strong><p class="paths">${esc(t.id)} · ${t.mode==='retention'?'同时缩减旧机器人内容':'仅无损优化'} · 阶段 ${esc(t.phase)}</p>${t.error?`<p class="error">${esc(feishuErrorText(t.error))}</p>`:''}${t.cleanup_error?`<p>待清理原因：${esc(t.cleanup_error)}</p>`:''}<p>待清理 ${t.cleanup_pending_bytes||0} 字节；实际净节省 ${t.net_saved_bytes===undefined?'尚未测量':t.net_saved_bytes+' 字节（负数表示占用增加）'}。</p>${t.stop_disposition?`<p>${esc(t.stop_disposition)}</p>`:''}${['pending','running','stopping'].includes(t.status)?`<button class="secondary" data-feishu-stop="${esc(t.id)}">中止存储任务</button>`:''}${t.status==='cleanup_pending'?`<p>恢复可删除条件后，重试本任务清理；不会再次缩减，刷新页面后也可继续。</p><button class="secondary" data-storage-cleanup="${esc(t.id)}">重试清理</button>`:''}</div>`).join('')||'尚无存储任务。';
+  }
+  $('fs-refresh').onclick=()=>refreshFeishuStorage().catch(e=>notice(e.message,true));
+  $('fs-retention').onchange=()=>{invalidateStoragePreview();$('fs-preview').hidden=true};
+  $('fs-preview-button').onclick=async()=>{
+    invalidateStoragePreview();const sequence=feishuStoragePreviewSequence;const selected=$('fs-retention').checked;
+    try{const value=await request('/api/feishu/storage/preview',{method:'POST',body:JSON.stringify({apply_retention:selected})});if(sequence!==feishuStoragePreviewSequence)return;
+      if(value.mode!==(selected?'retention':'lossless'))throw Error('预览模式已变化，请重新预览');
+      feishuStoragePreview=value;$('fs-preview').hidden=false;
+      const {preview_token,...details}=value;
+      $('fs-preview').innerHTML=`<h4>${selected?'同时缩减旧机器人内容':'仅无损优化'}</h4><p>${esc(value.warning)}</p><p>旧受保护 ${value.impact.protected_messages} 条；本次改变旧机器人 ${value.impact.changed_old_bot_messages} 条，新增省略 ${value.impact.newly_omitted_messages} 条；覆盖缺口 ${value.impact.coverage_gaps}。</p><p><strong>所需可用空间 ${value.space.required_free_bytes} 字节</strong>；当前可用 ${value.space.available_free_bytes} 字节；当前受管占用 ${value.space.managed_total_bytes} 字节。</p><p>预计节省 ${value.estimated_savings_bytes?value.estimated_savings_bytes.min+' 至 '+value.estimated_savings_bytes.max+' 字节':'暂无法准确归因'}；预计整理后占用 ${value.projected_managed_total_bytes?value.projected_managed_total_bytes.min+' 至 '+value.projected_managed_total_bytes.max+' 字节':'未知'}。预计值不是保证，负节省表示可能占用增加。</p><pre id="fs-preview-details">${esc(JSON.stringify(details,null,2))}</pre>`;
+      $('fs-execute').disabled=false;
+    }catch(e){notice(e.message,true)}
+  };
+  $('fs-execute').onclick=async()=>{
+    const preview=feishuStoragePreview;if(!preview)return;invalidateStoragePreview();
+    try{const task=await request('/api/feishu/storage/optimize',{method:'POST',body:JSON.stringify({preview_token:preview.preview_token})});notice('已接受任务 '+task.id+'；请核对实际终态。');}
+    catch(e){notice(e.message+'；请重新预览。',true)}
+    finally{await refreshFeishuStorage().catch(e=>notice(e.message,true))}
+  };
   async function refreshFeishu(){
+    await refreshFeishuStorage();
     const d=await request('/api/feishu/status');
     const knowledge=await request('/api/feishu/materials');
     feishuKnowledgeControls=knowledge.sources;
@@ -520,8 +555,8 @@ lark-cli --profile &lt;名称&gt; base +record-list --base-token &lt;Base资源�
   }
   function feishuMessageInfo(m){
     if(!m.feishu)return '';
-    const f=m.feishu;const state={recalled:'来源已撤回 · 本地历史快照',unverified:'来源当前不可核验',current_at_capture:'采集时可读取'}[f.source_state] || f.source_state;
-    return `<p class="muted">${esc(f.chat_name)} · ${esc(f.sender?.id || f.sender?.sender_id || '未知发送者')} [${esc(f.sender?.id_type || '未知ID类型')}] · ${esc(m.timestamp || '')} · ${esc(state)}<br>采集：${esc(f.captured_at)}；最近完整核对：${esc(f.last_full || '尚未完成')}；内容：${esc({text:'文字',readable_text_nodes:'富文本可读文字，未处理图片等资源',not_processed:'尚未处理的消息类型'}[f.text_coverage] || f.text_coverage)}</p>`;
+    const f=m.feishu;const retention=f.retention;const retentionText=retention?({full:'正文完整保留',truncated:'已截断至前'+retention.retained_chars+'字符',omitted:'连续机器人中间消息，正文已省略'}[retention.state]||retention.state)+(retention.legacy_protected?' · 旧内容受保护':'')+' · 原可读字符 '+(retention.original_chars??'未取得')+'，保留 '+retention.retained_chars:'旧快照未记录保留标记';const state={recalled:'来源已撤回 · 本地历史快照',unverified:'来源当前不可核验',current_at_capture:'采集时可读取'}[f.source_state] || f.source_state;
+    return `<p class="muted">${esc(f.chat_name)} · ${esc({user:'用户',app:'应用／机器人',system:'系统消息',unknown:'未知'}[f.author_type]||'作者类型未记录')} · ${esc(retentionText)}<br>${esc(f.sender?.id || f.sender?.sender_id || '未知发送者')} [${esc(f.sender?.id_type || '未知ID类型')}] · ${esc(m.timestamp || '')} · ${esc(state)}<br>采集：${esc(f.captured_at)}；最近完整核对：${esc(f.last_full || '尚未完成')}；内容：${esc({text:'文字',readable_text_nodes:'富文本可读文字，未处理图片等资源',card_text:'卡片可读文字',partial:'部分可读文字，存在未处理节点',unsupported:'当前卡片不支持或仅升级占位',not_processed:'尚未处理的消息类型'}[f.text_coverage] || f.text_coverage)}</p>`;
   }
   async function showFeishuContext(i,j,pageToken=null,reference=null){
     const ref=reference||lastResults[i].matched_messages[j].reference;const seq=++feishuContextSequence;
@@ -564,6 +599,7 @@ lark-cli --profile &lt;名称&gt; base +record-list --base-token &lt;Base资源�
   $('feishu-chats-next').onclick=()=>loadFeishuDirectory(true).catch(e=>notice(e.message,true));
   $('feishu-sync').onclick=async()=>{try{await request('/api/feishu/sync',{method:'POST',body:'{}'});await refreshFeishu()}catch(e){notice(e.message,true)}};
   $('feishu').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{
+    if(b.dataset.storageCleanup){invalidateStoragePreview();await request('/api/feishu/storage/task/'+encodeURIComponent(b.dataset.storageCleanup)+'/cleanup',{method:'POST',body:'{}'});notice('已提交同任务清理重试；不会再次缩减，请核对实际终态。');await refreshFeishuStorage();return;}
     const fkId=b.dataset.fkOrganize||b.dataset.fkEnable||b.dataset.fkRefresh;
     if(fkId){const selected=feishuKnowledgeControls.find(s=>s.source_id===fkId);if(!selected)throw new Error('请刷新资料状态');const {source_id,account_key,configuration_revision,source_generation,policy_revision}=selected;const body={source_id,account_key,configuration_revision,source_generation,policy_revision};let path='/api/feishu/organize';if(b.dataset.fkEnable){path='/api/feishu/materials';body.enabled=!selected.enabled;}else if(b.dataset.fkRefresh)path='/api/feishu/materials/refresh';await request(path,{method:'POST',body:JSON.stringify(body)});notice('已提交，请核对任务状态及逐份资料覆盖。');}
     else if(b.dataset.feishuAdd)await request('/api/feishu/sources',{method:'POST',body:JSON.stringify({chat_id:b.dataset.feishuAdd})});

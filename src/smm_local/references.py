@@ -111,12 +111,23 @@ def legacy_hub(db, hub_id, conversation, messages):
                                "version": message_version(m)} for m in messages]}, key)
 
 
+def retention_changed(db, kind, identity, version):
+    """Optional local-provider tombstones without a provider import in Hub."""
+    if version is None:
+        return False
+    with db.connect() as con:
+        if not con.execute("SELECT 1 FROM sqlite_master WHERE name='feishu_retention_changes'").fetchone():
+            return False
+        return bool(con.execute('SELECT 1 FROM feishu_retention_changes WHERE kind=? AND identity=? AND old_version=?',
+                                (kind,str(identity),str(version))).fetchone())
+
+
 def read(db, reference, *, start=None, end=None):
     payload = decode(db, reference)
     if payload.get("kind") != "citation" or "hub_reference" in payload:
         raise ValueError("远端引用应由联合档案入口读取")
     conversation_id = payload["conversation_id"]
-    result = db.read(conversation_id, include_message_ids=True)
+    result = db.read(conversation_id, include_message_ids=True,message_ids=[stamp['id'] for stamp in payload['messages']])
     from .core import _feishu_source
     with db.connect() as con:
         feishu = _feishu_source(con, conversation_id) if result["source"] == "feishu" else None
@@ -128,6 +139,10 @@ def read(db, reference, *, start=None, end=None):
     selected = []
     for stamp in payload["messages"]:
         message = indexed.get(stamp["id"])
+        if (feishu is not None and message is not None
+                and stamp.get('feishu_version') != message.get('feishu',{}).get('version')
+                and retention_changed(db,'message',stamp['id'],stamp.get('feishu_version'))):
+            raise ValueError("飞书内容已按保留规则调整，请重新检索")
         if (message is None or message["source_key"] != stamp["source_key"]
                 or (payload["archive_scope"] == "local" and message["position"] != stamp["position"])
                 or message_version(message) != stamp["version"]):
