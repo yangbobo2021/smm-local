@@ -208,6 +208,14 @@ def main() -> None:
     fc.add_argument("--limit", type=int, default=20, help="1至50，默认20，续页保持一致")
     fa.add_parser("stop", help="主动中止任务，重启后不自动恢复").add_argument("task_id")
     fa.add_parser("remove", help="来源移出检索/读取；归档保留，不改飞书").add_argument("source_id")
+    storage = fa.add_parser('storage',help='查看空间、预览和主动整理；默认保护旧内容，仅在明确选择后缩减旧机器人')
+    storage_actions = storage.add_subparsers(dest='storage_action',required=True)
+    storage_actions.add_parser('status',help='只读空间、消息保留状态及维护任务，不调用飞书')
+    storage_preview = storage_actions.add_parser('preview',help='只读预览，默认仅无损；token有效10分钟')
+    storage_preview.add_argument('--apply-retention',action='store_true',help='另外按已确认规则缩减旧机器人内容，省略内容不再离线可读')
+    storage_optimize = storage_actions.add_parser('optimize',help='执行刚查看的预览并返回后台任务ID；3×L+256MiB可用空间，任务成功且清理完成才释放空间')
+    storage_optimize.add_argument('--preview-token',required=True)
+    storage_actions.add_parser('task',help='只读查看optimize返回的任务ID；停止用feishu stop TASK_ID').add_argument('task_id')
     fa.add_parser('organize', help='明确按北京时间整理缓存，每会话每天一段；返回任务ID').add_argument('--source-id')
     fm = fa.add_parser('materials', help='会话统一选择Docx、普通表格和多维表格；不发送外部处理服务')
     fma = fm.add_subparsers(dest='materials_action', required=True)
@@ -235,19 +243,50 @@ def main() -> None:
     if args.command == "stop-on-demand" and not db_path.is_file():
         print('{"ok": true}')
         return
-    db = Archive(db_path)
+    storage_read = (args.command=='feishu' and
+        ((args.feishu_action=='storage' and args.storage_action in {'status','task','optimize'})
+         or (args.feishu_action=='stop' and args.task_id.startswith('st_'))))
+    from .archive_access import maintenance_root
     try:
+        db = Archive(db_path,initialize=not (storage_read and (db_path.is_file() or maintenance_root(db_path).exists())))
         if args.command == "serve":
             run_service(db, args.host, args.port, on_demand=args.on_demand,
                         sync_on_start=not args.skip_initial_sync)
             return
         if args.command == "feishu":
             from .feishu import Feishu
-            manager = Feishu(db)
             from .feishu_knowledge import Knowledge
-            knowledge = Knowledge(db, manager)
             action = args.feishu_action
-            if action == "configure":
+            storage_stop = action=='stop' and args.task_id.startswith('st_')
+            manager = None if action=='storage' or storage_stop else Feishu(db)
+            knowledge = Knowledge(db,manager) if manager else None
+            if storage_stop:
+                from .feishu_storage_jobs import StorageJobs
+                result=StorageJobs(db).stop(args.task_id)
+            elif action=='storage':
+                from .feishu_storage import Storage
+                storage_state=Storage(db)
+                if args.storage_action=='status':
+                    result=storage_state.status()
+                elif args.storage_action=='task':
+                    result=storage_state.task(args.task_id)
+                elif args.storage_action=='preview':
+                    Feishu(db)
+                    result=storage_state.preview(apply_retention=args.apply_retention)
+                else:
+                    from .service import _request as local_request
+                    from urllib.error import HTTPError
+                    from .feishu_cli import FeishuError
+                    try:
+                        result=local_request(ensure_service(db,sync_on_start=False),'/api/feishu/storage/optimize',
+                            method='POST',data={'preview_token':args.preview_token},timeout=30)
+                    except HTTPError as exc:
+                        try:
+                            error=json.load(exc)['error']
+                        except (KeyError,TypeError,json.JSONDecodeError):
+                            raise FeishuError('operation','存储服务拒绝操作，请查看任务或重新预览') from None
+                        raise FeishuError(error['code'],error['message']) from None
+            elif action == "configure":
                 result = manager.configure(args.cli, args.config_dir, args.profile)
             elif action == "status":
                 result = manager.status(args.check)
@@ -443,7 +482,7 @@ def main() -> None:
         if args.command == "feishu":
             from .feishu_cli import FeishuError
             import sys
-            error = exc.result() if isinstance(exc, FeishuError) else {"code": "operation", "message": str(exc)}
+            error = exc.result() if isinstance(exc, FeishuError) else {"code": getattr(exc,"code","operation"), "message": str(exc)}
             print(json.dumps({"ok": False, "error": error}, ensure_ascii=False), file=sys.stderr)
             raise SystemExit(1)
         parser.error(str(exc))

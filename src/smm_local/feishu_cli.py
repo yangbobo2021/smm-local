@@ -185,7 +185,8 @@ class FeishuCLI:
 
     def messages(self, kind, container, token=None, upper_ms=None):
         params = {"container_id_type": kind, "container_id": container,
-                  "sort_type": "ByCreateTimeAsc", "page_size": 50}
+                  "sort_type": "ByCreateTimeAsc", "page_size": 50,
+                  "card_msg_content_type": "user_card_content"}
         if kind == "chat" and upper_ms is not None:
             params.update(start_time="0", end_time=str(upper_ms // 1000 + 1))
         if token:
@@ -198,7 +199,8 @@ class FeishuCLI:
 
     def message(self, message_id):
         from urllib.parse import quote
-        data = self.call(["api", "GET", "/open-apis/im/v1/messages/" + quote(message_id, safe=""), "--as", "user"])
+        data = self.call(["api", "GET", "/open-apis/im/v1/messages/" + quote(message_id, safe=""), "--as", "user",
+                          "--params", '{"card_msg_content_type":"user_card_content"}'])
         rows = data.get("items", [])
         if len(rows) != 1 or rows[0].get("message_id") != message_id:
             raise FeishuError("unverified", "无法核验指定消息的当前状态")

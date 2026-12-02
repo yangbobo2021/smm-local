@@ -481,7 +481,8 @@ def capture_source(jobs, task, source, fence):
                 total = con.execute('SELECT raw_bytes FROM feishu_capture_budget WHERE task=?',(task['id'],)).fetchone()[0]
                 if prior[0]+size > RESOURCE_BYTES or total+size > ROUND_BYTES:
                     raise FeishuError('budget','资料响应超过单资源或整轮累计预算')
-                con.execute('INSERT INTO feishu_capture_pages VALUES(?,?,?,?,?,?)',(task['id'],attempt_resource,prior[1]+1,dumps([state['path'],state['params']]),dumps(state['response']),size))
+                from .archive_codec import snapshot
+                con.execute('INSERT INTO feishu_capture_pages VALUES(?,?,?,?,?,?)',(task['id'],attempt_resource,prior[1]+1,snapshot(con,dumps([state['path'],state['params']])),snapshot(con,dumps(state['response'])),size))
                 con.execute('UPDATE feishu_capture_budget SET raw_bytes=raw_bytes+? WHERE task=?',(size,task['id']))
         capture = Capture(client,cancelled=cancelled,checkpoint=checkpoint,round_bytes=budget['raw_bytes'],resume={'pages':saved,'doc_revision':revision})
         try:
@@ -527,7 +528,8 @@ def capture_source(jobs, task, source, fence):
                     raise FeishuError('budget','本轮规范结果超过256MiB累计预算')
                 con.execute('UPDATE feishu_capture_budget SET result_bytes=result_bytes+? WHERE task=?',(size,task['id']))
                 version = current["version"]+int(current["fingerprint"] != fingerprint)
-                con.execute("UPDATE feishu_resources SET version=?,fingerprint=?,payload=?,published_epoch=epoch,status='ready',error=NULL WHERE id=?",(version,fingerprint,encoded,row["id"]))
+                from .archive_codec import snapshot
+                con.execute("UPDATE feishu_resources SET version=?,fingerprint=?,payload=?,published_epoch=epoch,status='ready',error=NULL WHERE id=?",(version,fingerprint,snapshot(con,encoded),row["id"]))
                 con.execute('INSERT OR REPLACE INTO feishu_capture_done VALUES(?,?,?,?)',(task['id'],row['id'],version,row['epoch']))
                 index(con,row["id"],"resource",result["text"])
                 # One declared embedded-table level, tied to each direct parent association.

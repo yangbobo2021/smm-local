@@ -19,7 +19,7 @@ import zipfile
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--wheels',required=True);parser.add_argument('--output',required=True)
+    parser=argparse.ArgumentParser();parser.add_argument('--wheels',required=True);parser.add_argument('--output',required=True);parser.add_argument('--storage',action='store_true',help='also verify 011 installed storage paths')
     args=parser.parse_args();repo=Path(__file__).resolve().parents[2];root=Path(args.output).resolve();root.mkdir(parents=True,exist_ok=False)
     env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'};env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8')
     commands=[]
@@ -34,6 +34,7 @@ def main():
     prefix=root/'local-env';run('venv',['uv','venv','--python',sys.executable,prefix])
     python=prefix/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
     wheels=Path(args.wheels).resolve();wheel=next(wheels.glob('smm_local-*.whl'))
+    inputs=root/'input-wheels';inputs.mkdir();shutil.copyfile(wheel,inputs/wheel.name);wheel=inputs/wheel.name
     requirements=root/'base-requirements.txt'
     run('locked-requirements',['uv','export','--frozen','--no-emit-project','--no-hashes','--output-file',requirements],cwd=repo)
     run('install-locked-base',['uv','pip','sync','--python',python,requirements])
@@ -112,6 +113,9 @@ def main():
         lifecycle_checks=verify(repo=repo,root=root,profile=profile,db=db,cli=cli,py=py,refs=refs,expected=expected,wait=wait)
         from feishu_knowledge_organize_lifecycle import verify as verify_organize
         lifecycle_checks+=verify_organize(root=root,profile=profile,db=db,cli=cli,py=py,source=source,wait=wait)
+        if args.storage:
+            from feishu_storage_user_path import verify as verify_storage
+            lifecycle_checks+=verify_storage(root=root,profile=profile,db=db,python=python,cli=cli,py=py,wait=wait,env=env,run=run)
         (profile/'fixture-control.json').write_text('{"deny_cli":true}',encoding='utf-8')
         before=(profile/'calls.jsonl').read_text(encoding='utf-8')
         async def stdio():

@@ -70,6 +70,9 @@ def _timestamp(ms):
 def _text(raw):
     """Extract only declared text nodes, never JSON keys or resource identifiers."""
     kind = raw.get("msg_type", "unknown")
+    if kind == 'interactive':
+        from .feishu_card_text import extract
+        return extract(raw)[0]
     if kind not in {"text", "post"}:
         return ""
     try:
@@ -118,6 +121,11 @@ class Feishu:
             con.executescript(SCHEMA)
             from .feishu_knowledge_store import initialize
             initialize(con)
+            from .feishu_retention import initialize as initialize_retention
+            initialize_retention(con)
+        # Compatibility bootstrap occurs at subsystem initialization, not in a
+        # later read-only preview. Existing identity/signing material is reused.
+        references.material(db)
 
     def config(self, con=None):
         if con is None:
@@ -178,7 +186,7 @@ class Feishu:
             sources = []
             for row in con.execute("SELECT * FROM feishu_sources ORDER BY name,id"):
                 source = dict(row)
-                counts = con.execute("SELECT COUNT(*),SUM(m.text<>''),SUM(f.msg_type NOT IN ('text','post')) FROM feishu_message_metadata f JOIN messages m ON m.id=f.id WHERE f.source=?", (row["id"],)).fetchone()
+                counts = con.execute("SELECT COUNT(*),SUM(m.text<>''),SUM(r.coverage NOT IN ('text','readable_text_nodes','card_text')) FROM feishu_message_metadata f JOIN messages m ON m.id=f.id JOIN feishu_retention r ON r.id=f.id WHERE f.source=?", (row["id"],)).fetchone()
                 total, done = con.execute("SELECT COUNT(*),SUM(done) FROM feishu_threads WHERE source=?", (row["id"],)).fetchone()
                 source.update(messages=counts[0], searchable_messages=counts[1] or 0,
                               unsupported_messages=counts[2] or 0, threads=total, threads_done=done or 0)
@@ -193,6 +201,12 @@ class Feishu:
                   "archive_path": str(self.db.db_path.resolve()),
                   "cli_reference": {k: config[k] for k in ("cli", "config_dir", "profile")} if config else None,
                   "sources": sources, "tasks": tasks, "update_mode": "manual", "archive_scope": "local"}
+        with self.db.connect() as con:
+            protected=con.execute('SELECT COUNT(*) FROM feishu_retention WHERE legacy_protected=1').fetchone()[0]
+        result['storage']={'rule_version':1,'legacy_protected_messages':protected,
+            'entry':'smm feishu storage status；Web 飞书→存储',
+            'new_bot_rule':'最多300个Unicode字符；按北京时间日/聊天/独立话题连续至少5条只留首尾',
+            'legacy_rule':'已有正文默认保护，主动预览选择apply-retention后才缩减'}
         if check:
             result["checked_identity"] = self._client().inspect()
         return result
@@ -309,7 +323,8 @@ class Feishu:
         with self._thread_lock:
             if not self.worker or not self.worker.is_alive():
                 self.shutdown.clear()
-                self.worker = threading.Thread(target=self.run_pending, name="smm-feishu-pull", daemon=True)
+                from .archive_access import background
+                self.worker = threading.Thread(target=lambda: background(self.run_pending,self.shutdown), name="smm-feishu-pull", daemon=True)
                 self.worker.start()
         self.wake.set()
 
@@ -351,13 +366,16 @@ class Feishu:
         self.db._reindex(con, source["conversation_id"])
         con.execute("UPDATE conversations SET title=? WHERE id=?", (current["name"], source["conversation_id"]))
 
-    def _upsert(self, con, source, raw, task, thread=None):
+    def _upsert(self, con, source, raw, task, thread=None, touched=None):
         if not isinstance(raw, dict) or not isinstance(raw.get("message_id"), str) or not raw["message_id"]:
             raise FeishuError("protocol", "飞书消息缺少稳定ID，未推进进度")
         if raw.get("chat_id") and raw["chat_id"] != source["chat_id"]:
             raise FeishuError("protocol", "历史页返回了其他会话消息，未推进进度")
         mid = raw["message_id"]
         old = con.execute("SELECT f.*,m.text FROM feishu_message_metadata f JOIN messages m ON m.id=f.id WHERE f.source=? AND f.message_id=?", (source["id"], mid)).fetchone()
+        from .feishu_retention import group_key
+        if touched is not None and old:
+            touched.add(group_key(old))
         try:
             created_value = raw.get("create_time", old["created_ms"] if old else None)
             updated_value = raw.get("update_time", created_value)
@@ -374,20 +392,47 @@ class Feishu:
         if type(raw.get("deleted", False)) is not bool:
             raise FeishuError("protocol", "飞书撤回标记类型无效")
         deleted = raw.get("deleted", False)
-        body = old["text"] if deleted and old else ("" if deleted else _text(raw))
         kind = str(raw.get("msg_type") or (old["msg_type"] if old else "unknown"))
-        sender = raw.get("sender") or (json.loads(old["sender"]) if old else {"id_type": "unknown", "sender_id": "unknown"})
+        body = old["text"] if deleted and old else ("" if deleted else _text({**raw,"msg_type":kind}))
+        sender = (raw["sender"] or {}) if "sender" in raw else (json.loads(old["sender"]) if old else {})
         if not isinstance(sender, dict):
             raise FeishuError("protocol", "消息发送者结构无效")
-        root = raw.get("root_id") or (old["root_id"] if old else None)
-        parent = raw.get("parent_id") or (old["parent_id"] if old else None)
-        thread_id = raw.get("thread_id") or thread or (old["thread_id"] if old else None)
+        from .feishu_retention import classify, retained, pruned_raw, RULE_VERSION
+        retention = con.execute('SELECT * FROM feishu_retention WHERE id=?', (old['id'],)).fetchone() if old else None
+        protected = bool(retention['legacy_protected']) if retention else bool(old)
+        author = classify(kind, sender)
+        identity_state = ('verified_capture' if 'sender' in raw else 'previous_verified') if author!='unknown' else 'unknown'
+        if author=='app' and not protected:
+            sender={k:v for k,v in sender.items() if k in {'id','sender_id','id_type','sender_type'} or k=='is_agent' and type(v) is bool}
+        coverage = 'text' if kind == 'text' else 'readable_text_nodes' if kind == 'post' else 'not_processed'
+        if kind == 'interactive' and not deleted:
+            from .feishu_card_text import extract
+            body, coverage = extract(raw)
+        original_chars = len(body) if coverage in {'text', 'readable_text_nodes', 'card_text'} else None
+        full_body = body
+        body = retained(body, author, protected=protected)
+        retention_state = 'truncated' if len(body) < len(full_body) else 'full'
+        prefix = body
+        if retention and retention['state']=='omitted' and author=='app' and not protected:
+            body = ''
+            retention_state = 'omitted'
+        if deleted and retention:
+            original_chars=retention['original_chars'];retention_state=retention['state']
+        root = (raw['root_id'] or None) if 'root_id' in raw else (old['root_id'] if old else None)
+        parent = (raw['parent_id'] or None) if 'parent_id' in raw else (old['parent_id'] if old else None)
+        thread_id = (raw['thread_id'] or thread) if 'thread_id' in raw else thread or (old['thread_id'] if old else None)
         if thread and thread_id != thread:
             raise FeishuError("protocol", "话题页返回了其他话题的消息")
+        if touched is not None:
+            touched.add(group_key({'source':source['id'],'created_ms':created,'thread_id':thread_id}))
         state = "recalled" if deleted else "current_at_capture"
         from .feishu_materials import target_details, sync_message
         version = digest([mid, body, created, sender, root, parent, thread_id, kind])
         links = [(kind,token,urls) for (kind,token),urls in target_details(raw).items()]
+        upstream_sha256 = digest([mid, raw.get("body"), created, sender, root, parent, thread_id, kind, links])
+        stored_raw = pruned_raw(raw,body,links,state=retention_state,original_chars=original_chars) if author=='app' and not protected else raw
+        if author=='app' and not protected:
+            links = [(k,t,urls) for (k,t),urls in target_details(stored_raw).items()]
         if old:
             old_base = digest([mid, old["text"], old["created_ms"], json.loads(old["sender"]), old["root_id"], old["parent_id"], old["thread_id"], old["msg_type"]])
             old_links=[(kind,token,urls) for (kind,token),urls in target_details(json.loads(old['raw'])).items()]
@@ -397,6 +442,8 @@ class Feishu:
                 version = digest([version, links])
         elif links:
             version = digest([version, links])
+        if retention and retention['upstream_sha256']==upstream_sha256 and old['text']==body:
+            version = old['version']
         timestamp = _timestamp(created)
         if old:
             row_id = old["id"]
@@ -412,12 +459,24 @@ class Feishu:
            thread_id=excluded.thread_id,source_state=excluded.source_state,version=excluded.version,raw=excluded.raw,
            last_seen_round=excluded.last_seen_round,checked_round=excluded.checked_round,captured_at=excluded.captured_at
         """, (row_id, source["id"], mid, created, updated, kind, _json(sender), root, parent, thread_id,
-               state, version, _json(raw), task["id"], task["id"], utcnow()))
+               state, version, _json(stored_raw), task["id"], task["id"], utcnow()))
+        con.execute('''INSERT INTO feishu_retention VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+            author_type=excluded.author_type,state=excluded.state,original_chars=excluded.original_chars,
+            retained_chars=excluded.retained_chars,upstream_sha256=excluded.upstream_sha256,
+            coverage=excluded.coverage,identity_state=excluded.identity_state''',
+            (row_id, author, int(protected), retention_state, original_chars, len(body),
+             0 if protected else RULE_VERSION, upstream_sha256, coverage, identity_state))
+        if retention_state=='omitted' and not deleted:
+            con.execute('INSERT OR REPLACE INTO feishu_retention_prefixes VALUES(?,?,?)',(task['id'],row_id,prefix))
+        from .archive_codec import intern, snapshot
+        con.execute('UPDATE messages SET text=? WHERE id=?',(intern(con,body,force=bool(body)),row_id))
+        raw_json=con.execute('SELECT raw FROM feishu_message_metadata WHERE id=?',(row_id,)).fetchone()[0]
+        con.execute('UPDATE feishu_message_metadata SET raw=? WHERE id=?',(snapshot(con,raw_json),row_id))
         if not old or old["version"] != version or old["source_state"] != state:
             con.execute("UPDATE feishu_sources SET revision=revision+1 WHERE id=?", (source["id"],))
             from .feishu_knowledge_store import mark_dirty
             mark_dirty(con, source["id"])
-        sync_message(con, source, raw)
+        sync_message(con, source, stored_raw)
         if thread_id:
             con.execute("INSERT OR IGNORE INTO feishu_threads(source,thread_id,round_id) VALUES(?,?,?)", (source["id"], thread_id, task["id"]))
         con.execute("UPDATE conversations SET started_at=CASE WHEN started_at IS NULL OR started_at>? THEN ? ELSE started_at END,updated_at=CASE WHEN updated_at IS NULL OR updated_at<? THEN ? ELSE updated_at END WHERE id=?", (timestamp, timestamp, _timestamp(max(created, updated)), _timestamp(max(created, updated)), source["conversation_id"]))
@@ -450,18 +509,52 @@ class Feishu:
             if fingerprint in seen:
                 raise FeishuError("pagination", "历史页持续重复消息且无进展，已停止并保留进度")
             seen.extend([token, fingerprint])
+        # Supplement only messages whose previously omitted body is now needed.
+        # Network reads are outside the write transaction; publication fences
+        # both the source qualification and the input revision afterwards.
+        from .feishu_retention_store import restoration_plan
+        supplemental,input_revision=self._retention_inputs(client,task,source,page['items'],container if kind=='thread' else None)
         with self.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
-            self._fence(con, task, source)
-            for message in page["items"]:
-                self._upsert(con, source, message, task, container if kind == "thread" else None)
+            current_source=self._fence(con, task, source)
+            if current_source['revision']!=input_revision:
+                raise FeishuError('conflict','补取期间消息输入已变化，本页未发布，请重试')
+            before_revision=current_source['revision']
+            touched = set()
+            for message in page["items"]+supplemental:
+                self._upsert(con, source, message, task, container if kind == "thread" and message in page['items'] else None,touched)
+            from .feishu_retention_store import reconcile
+            adjusted=reconcile(con,source['id'],task['id'],touched)
+            if adjusted:
+                from .feishu_segments import publish_current
+                publish_current(con,self.db,source['id'])
             if kind == "chat":
                 con.execute("UPDATE feishu_sources SET cursor=?,seen_tokens=?,phase=?,last_success=? WHERE id=?", (token if page["has_more"] else None, _json(seen), "chat" if page["has_more"] else "threads", utcnow(), source["id"]))
             else:
                 con.execute("UPDATE feishu_threads SET cursor=?,seen_tokens=?,done=? WHERE source=? AND thread_id=?", (token if page["has_more"] else None, _json(seen), int(not page["has_more"]), source["id"], container))
                 con.execute("UPDATE feishu_sources SET last_success=? WHERE id=?", (utcnow(), source["id"]))
             self._index(con, source)
+            from .archive_codec import collect
+            if adjusted:
+                for name in ('conversation_fts','feishu_knowledge_fts'):
+                    con.execute(f'INSERT INTO {name}({name}) VALUES(\'optimize\')')
+            collect(con)
+            con.execute('DELETE FROM feishu_retention_gc WHERE task=?',(task['id'],))
         return not page["has_more"]
+
+    def _retention_inputs(self,client,task,source,items,thread=None):
+        from .feishu_retention_store import restoration_plan
+        with self.db.connect() as con:
+            current=self._fence(con,task,source)
+            revision=current['revision']
+            needed=restoration_plan(con,source['id'],items,thread)
+        supplemental=[]
+        for mid in needed:
+            try:supplemental.append(client.message(mid))
+            except FeishuError as exc:
+                if exc.code in {'authorization','permission','identity','network','rate_limit','dependency','stopped'}:raise
+                raise FeishuError('retention_missing','原省略消息本轮无法补取，保留原快照；本页未发布') from exc
+        return supplemental,revision
 
     def _run_source(self, task, source):
         with self.db.connect() as con:
@@ -506,12 +599,28 @@ class Feishu:
                             con.execute("UPDATE feishu_message_metadata SET source_state='unverified',checked_round=? WHERE id=?", (task["id"], missing["id"]))
                             con.execute("UPDATE feishu_sources SET revision=revision+1 WHERE id=?", (source["id"],))
                     else:
+                        supplemental,input_revision=self._retention_inputs(client,task,source,[raw])
                         with self.db.connect() as con:
                             con.execute("BEGIN IMMEDIATE")
-                            self._fence(con, task, source)
-                            self._upsert(con, source, raw, task)
+                            current=self._fence(con, task, source)
+                            if current['revision']!=input_revision:
+                                raise FeishuError('conflict','补取期间消息已变化，未发布本轮结果')
+                            touched=set()
+                            for item in [raw]+supplemental:
+                                self._upsert(con, source, item, task,touched=touched)
+                            from .feishu_retention_store import reconcile
+                            adjusted=reconcile(con,source['id'],task['id'],touched)
+                            if adjusted:
+                                from .feishu_segments import publish_current
+                                publish_current(con,self.db,source['id'])
                             con.execute("UPDATE feishu_sources SET last_success=? WHERE id=?", (utcnow(), source["id"]))
                             self._index(con, source)
+                            from .archive_codec import collect
+                            if adjusted:
+                                for name in ('conversation_fts','feishu_knowledge_fts'):
+                                    con.execute(f'INSERT INTO {name}({name}) VALUES(\'optimize\')')
+                            collect(con)
+                            con.execute('DELETE FROM feishu_retention_gc WHERE task=?',(task['id'],))
                 else:
                     with self.db.connect() as con:
                         con.execute("BEGIN IMMEDIATE")
@@ -520,6 +629,15 @@ class Feishu:
                         status = "partial" if unknown else "complete"
                         con.execute("UPDATE feishu_sources SET phase='done',status=?,last_success=?,last_full=CASE WHEN ?=0 THEN ? ELSE last_full END,visible=CASE WHEN ?=0 THEN 1 ELSE visible END,error=? WHERE id=?", (status, utcnow(), unknown, utcnow(), unknown, "部分旧消息当前不可核验" if unknown else None, source["id"]))
                         self._index(con, source)
+                        marker='publish:'+task['id']+':'+source['id']
+                        if con.execute('SELECT 1 FROM feishu_retention_gc WHERE task=?',(marker,)).fetchone():
+                            from .feishu_segments import publish_current
+                            publish_current(con,self.db,source['id'])
+                            con.execute('DELETE FROM feishu_retention_gc WHERE task=?',(marker,))
+                            for name in ('conversation_fts','feishu_knowledge_fts'):
+                                con.execute(f'INSERT INTO {name}({name}) VALUES(\'optimize\')')
+                        from .archive_codec import collect
+                        collect(con)
                     return
             else:
                 return
@@ -584,6 +702,8 @@ class Feishu:
                         partial = any(con.execute("SELECT 1 FROM feishu_sources WHERE id=? AND active=1 AND status<>'complete'", (sid,)).fetchone() for sid in ids)
                         outcome = "stopped" if stopped else "failed" if errors else "partial" if partial else "complete"
                         con.execute("UPDATE feishu_tasks SET status=?,finished_at=?,error=? WHERE id=?", (outcome, utcnow(), _json(errors) if errors else None, task["id"]))
+                        con.execute("DELETE FROM feishu_retention_prefixes WHERE task=?",(task["id"],))
+                        con.execute("DELETE FROM feishu_retention_gc WHERE task=? OR task LIKE ?",(task["id"],"publish:"+task["id"]+":%"))
                     if once:
                         return
         except RuntimeError:
@@ -663,12 +783,17 @@ def source_for(con, conversation_id):
 
 
 def metadata(con, message_id):
-    row = con.execute("SELECT f.*,s.account,s.chat_id,s.name,s.status,s.last_full FROM feishu_message_metadata f JOIN feishu_sources s ON s.id=f.source WHERE f.id=?", (message_id,)).fetchone()
+    row = con.execute("""SELECT f.message_id,f.created_ms,f.updated_ms,f.msg_type,f.sender,f.root_id,f.parent_id,
+        f.thread_id,f.source_state,f.version,f.captured_at,s.account,s.chat_id,s.name,s.status,s.last_full
+        FROM feishu_message_metadata f JOIN feishu_sources s ON s.id=f.source WHERE f.id=?""", (message_id,)).fetchone()
     if not row:
         return None
-    return {"message_id": row["message_id"], "account_key": row["account"], "chat_id": row["chat_id"],
+    result = {"message_id": row["message_id"], "account_key": row["account"], "chat_id": row["chat_id"],
             "chat_name": row["name"], "sender": json.loads(row["sender"]), "create_time_ms": row["created_ms"],
             "update_time_ms": row["updated_ms"], "msg_type": row["msg_type"], "root_id": row["root_id"],
             "parent_id": row["parent_id"], "thread_id": row["thread_id"], "source_state": row["source_state"],
             "captured_at": row["captured_at"], "last_full": row["last_full"], "source_status": row["status"],
             "version": row["version"], "text_coverage": "readable_text_nodes" if row["msg_type"] == "post" else "text" if row["msg_type"] == "text" else "not_processed"}
+    from .feishu_retention import metadata as retention_metadata
+    result.update(retention_metadata(con, message_id))
+    return result

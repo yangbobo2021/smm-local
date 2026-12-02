@@ -38,6 +38,10 @@ def main():
         rig.state['chat'][chat]=[message('organize-'+str(i),chat,'organizeresumetailunique' if i==3999 else 'saved item '+str(i),1704124800000+i) for i in range(4000)]
         if control.get('organize_changed'):
             rig.state['chat'][chat][-1]['body']['content']=json.dumps({'text':'organizestoppedtailunique'})
+    if control.get('storage_chat'):
+        chat=control['storage_chat']
+        rig.state['directory'].append({'chat_id':chat,'name':'存储合成群','chat_mode':'group'})
+        rig.state['chat'][chat]=control['storage_messages'];rig.state['page_size']=3
     result=rig.runner(['lark-cli-fixture',*args])
     sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr)
     return result.returncode

@@ -1,0 +1,101 @@
+name: Feishu storage installed acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/011-feishu-storage-impl']
+  pull_request:
+    paths: ['src/**', 'tests/**', 'scripts/acceptance/feishu_storage*', 'pyproject.toml', 'uv.lock', '.github/workflows/feishu-storage.yml']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+jobs:
+  installed:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: '3.14'}
+          - {os: macos-15, python: '3.14'}
+          - {os: windows-2022, python: '3.14'}
+          - {os: ubuntu-24.04, python: '3.11'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: ${{ matrix.python }}
+      - name: Build independent product wheels
+        run: uv run --frozen python scripts/build_packages.py
+      - name: Prepare bounded Linux volume (bootstrap only)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smm011-volume"
+          sudo mount -t tmpfs -o size=768m tmpfs "$RUNNER_TEMP/smm011-volume"
+          sudo chown "$(id -u):$(id -g)" "$RUNNER_TEMP/smm011-volume"
+          echo 'SMM011_BOUNDED_VOLUME='"$RUNNER_TEMP/smm011-volume" >> "$GITHUB_ENV"
+      - name: Prepare bounded macOS volume (ordinary user)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smm011-volume"
+          hdiutil create -size 768m -type SPARSE -fs HFS+ -volname SMM011 "$RUNNER_TEMP/smm011-volume.sparseimage"
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/smm011-volume" "$RUNNER_TEMP/smm011-volume.sparseimage"
+          echo 'SMM011_BOUNDED_VOLUME='"$RUNNER_TEMP/smm011-volume" >> "$GITHUB_ENV"
+      - name: Prepare bounded Windows disk (bootstrap only)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $letter=@('R','S','T','U')|Where-Object {!(Test-Path ($_+':\'))}|Select-Object -First 1
+          if (!$letter) {throw 'No free bounded-volume drive letter'}
+          $vhd=Join-Path $env:RUNNER_TEMP 'smm011-volume.vhd'
+          @("create vdisk file=`"$vhd`" maximum=768 type=expandable",'select vdisk file="'+$vhd+'"','attach vdisk','create partition primary','format fs=ntfs quick label=SMM011',"assign letter=$letter")|Set-Content (Join-Path $env:RUNNER_TEMP 'smm011-diskpart.txt')
+          diskpart.exe /s (Join-Path $env:RUNNER_TEMP 'smm011-diskpart.txt')
+          if (!(Test-Path ($letter+':\'))) {throw 'Bounded volume not mounted'}
+          'SMM011_BOUNDED_VOLUME='+$letter+':\'|Out-File -Append $env:GITHUB_ENV
+      - name: Mark owned bounded volume
+        shell: bash
+        run: uv run --frozen python -c "import os,json,pathlib;pathlib.Path(os.environ['SMM011_BOUNDED_VOLUME'],'.smm011-volume.json').write_text(json.dumps({'purpose':'011 isolated bounded-volume acceptance'}),encoding='utf-8')"
+      - name: Installed ordinary POSIX business paths
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export TMPDIR="$RUNNER_TEMP"
+          uv run --frozen python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite all --output "$RUNNER_TEMP/smm011-business/installed"
+      - name: Installed ordinary Windows business paths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $python=(uv python find).Trim()
+          & scripts/acceptance/feishu_storage_standard_user.ps1 -Python $python -Workspace $env:GITHUB_WORKSPACE -Work (Join-Path $env:RUNNER_TEMP 'smm011-business') -Volume $env:SMM011_BOUNDED_VOLUME
+      - name: Cleanup Linux bounded volume
+        if: always() && runner.os == 'Linux'
+        shell: bash
+        run: sudo umount "$RUNNER_TEMP/smm011-volume"
+      - name: Cleanup macOS bounded volume
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: hdiutil detach "$RUNNER_TEMP/smm011-volume"
+      - name: Cleanup Windows bounded disk
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          @('select vdisk file="'+(Join-Path $env:RUNNER_TEMP 'smm011-volume.vhd')+'"','detach vdisk')|Set-Content (Join-Path $env:RUNNER_TEMP 'smm011-detach.txt')
+          diskpart.exe /s (Join-Path $env:RUNNER_TEMP 'smm011-detach.txt')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storage-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/smm011-business/**/*.json
+            ${{ runner.temp }}/smm011-business/**/*.jsonl
+            ${{ runner.temp }}/smm011-business/**/*.xml
+            ${{ runner.temp }}/smm011-business/**/*.stdout
+            ${{ runner.temp }}/smm011-business/**/*.stderr
+            ${{ runner.temp }}/smm011-business/**/*.log
+          retention-days: 14

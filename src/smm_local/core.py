@@ -178,6 +178,14 @@ def compact_message(message: dict[str, Any], query_terms: list[str], limit: int)
 
 
 class _ClosingConnection(sqlite3.Connection):
+    def close(self):
+        try:
+            super().close()
+        finally:
+            lease, self._archive_lease = getattr(self, '_archive_lease', None), None
+            if lease is not None:
+                lease.close()
+
     def __exit__(self, exc_type, exc_value, traceback):
         try:
             return super().__exit__(exc_type, exc_value, traceback)
@@ -200,15 +208,26 @@ def _feishu_project(con):
 
 
 class Archive:
-    def __init__(self, db_path: Path | str | None = None):
+    def __init__(self, db_path: Path | str | None = None, *, initialize: bool = True):
         self.db_path = Path(db_path or default_db_path()).expanduser()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._write_lock = threading.RLock()
-        self._init()
+        if initialize:
+            self._init()
 
     def connect(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self.db_path, timeout=30, factory=_ClosingConnection)
-        con.row_factory = sqlite3.Row
+        from .archive_access import acquire
+        lease = acquire(self.db_path)
+        try:
+            con = sqlite3.connect(self.db_path, timeout=30, factory=_ClosingConnection)
+        except Exception:
+            if lease is not None:
+                lease.close()
+            raise
+        con._archive_lease = lease
+        from .archive_codec import Reader, roots_json
+        con.create_function('smm_text_roots',1,roots_json,deterministic=True)
+        con.row_factory = Reader(con).row
         con.execute("PRAGMA foreign_keys=ON")
         con.execute("PRAGMA busy_timeout=30000")
         return con
@@ -303,6 +322,16 @@ class Archive:
                 for conversation_id in affected:
                     self._reindex(con, conversation_id)
                 con.execute("INSERT INTO schema_migrations(name,applied_at) VALUES(?,?)", ("codex-injected-context-v2", utcnow()))
+            has_feishu = con.execute("SELECT 1 FROM sqlite_master WHERE name='feishu_message_metadata'").fetchone()
+        if has_feishu:
+            # Local compatibility migration is conditional. The independent
+            # Hub has neither Feishu tables nor a Feishu module dependency.
+            try:
+                from .feishu_retention import initialize as initialize_retention
+            except ModuleNotFoundError as exc:
+                raise ValueError('当前独立包不支持含飞书内容的本机档案') from exc
+            with self.connect() as con:
+                initialize_retention(con)
 
     def get_settings(self) -> dict[str, Any]:
         with self.connect() as con:
@@ -578,10 +607,12 @@ class Archive:
         if feishu is not None and (not feishu["active"] or not feishu["visible"]):
             con.execute("DELETE FROM conversation_fts WHERE rowid=?", (conversation_id,))
             return
-        messages = con.execute("SELECT role,text FROM messages WHERE conversation_id=? ORDER BY position,id", (conversation_id,)).fetchall()
+        from .archive_codec import read_rows,intern
+        messages = read_rows(con,"SELECT role,text FROM messages WHERE conversation_id=? ORDER BY position,id", (conversation_id,))
         text = "\n".join(row["text"] for row in messages)
         title = next((row["text"].strip().splitlines()[0][:120] for row in messages if row["role"] == "user"), "(无用户消息)")
-        con.execute("UPDATE conversations SET search_text=?,title=? WHERE id=?", (text, title, conversation_id))
+        stored_text=intern(con,text) if feishu is not None else text
+        con.execute("UPDATE conversations SET search_text=?,title=? WHERE id=?", (stored_text, title, conversation_id))
         con.execute("DELETE FROM conversation_fts WHERE rowid=?", (conversation_id,))
         con.execute("INSERT INTO conversation_fts(rowid,terms) VALUES(?,?)", (conversation_id, " ".join(tokens(text))))
 
@@ -795,7 +826,11 @@ class Archive:
                         f"AND project_id IN ({placeholders}))"
                     )
                     message_args = (row["id"], row["id"], *hub_project_ids)
-                messages = con.execute(message_sql + " ORDER BY position,id", message_args).fetchall()
+                if feishu is not None:
+                    from .archive_codec import read_rows
+                    messages = read_rows(con,message_sql+" ORDER BY position,id",message_args)
+                else:
+                    messages = con.execute(message_sql + " ORDER BY position,id", message_args).fetchall()
                 item = dict(row)
                 if hub_project_ids:
                     item["title"] = next(
@@ -821,7 +856,8 @@ class Archive:
         return {"query": query, "scope": scope, "effective_projects": effective if scope == "project" else "all", "excluded_current_session_id": current_session_id if current_session_id and not include_current else None, "results": results}
 
     def read(self, conversation_id: int, *, start: int | None = None, end: int | None = None,
-             include_message_ids: bool = False, message_id: int | None = None) -> dict[str, Any]:
+             include_message_ids: bool = False, message_id: int | None = None,
+             message_ids: list[int] | None = None) -> dict[str, Any]:
         with self.connect() as con:
             row = con.execute("SELECT c.id,c.source,c.source_session_id,c.source_path,c.cwd,c.started_at,c.updated_at,c.title,c.project_id,p.name AS project_name FROM conversations c LEFT JOIN projects p ON p.id=c.project_id WHERE c.id=?", (conversation_id,)).fetchone()
             if row is None or (row["source"] not in {"codex", "claude-code"} and not con.execute(
@@ -846,14 +882,29 @@ class Archive:
             if message_id is not None:
                 sql += " AND m.id=?"
                 args.append(message_id)
+            if message_ids is not None:
+                if message_id is not None:
+                    raise ValueError('不能同时指定单条消息和消息集合')
+                sql += ' AND m.id IN ('+','.join('?' for _ in message_ids)+')' if message_ids else ' AND 0'
+                args.extend(message_ids)
             if start is not None:
                 sql += " AND m.position>=?"
                 args.append(start)
             if end is not None:
                 sql += " AND m.position<=?"
                 args.append(end)
-            sql += " ORDER BY m.position,m.id"
-            messages = [dict(m) for m in con.execute(sql,args)]
+            order="m.source_key" if feishu is not None else "m.id"
+            if feishu is not None and con.execute("SELECT 1 FROM sqlite_master WHERE name='feishu_retention'").fetchone():
+                # A new run's decision order is independent of legacy display
+                # order. Lossless maintenance must preserve the old tied rows.
+                protected=con.execute("SELECT 1 FROM feishu_retention r JOIN feishu_message_metadata f ON f.id=r.id WHERE f.source=? AND r.legacy_protected=1 LIMIT 1",(feishu['id'],)).fetchone()
+                if protected:order="m.id"
+            sql += " ORDER BY m.position,"+order
+            if feishu is not None:
+                from .archive_codec import read_rows
+                messages = [dict(m) for m in read_rows(con,sql,args)]
+            else:
+                messages = [dict(m) for m in con.execute(sql,args)]
             if feishu is not None:
                 from .feishu import metadata
                 for message in messages:

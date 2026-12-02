@@ -24,7 +24,8 @@ class KnowledgeJobs:
         with self.lock:
             if self.worker is None or not self.worker.is_alive():
                 self.shutdown.clear()
-                self.worker = threading.Thread(target=self.run_pending, name="smm-feishu-knowledge", daemon=True)
+                from .archive_access import background
+                self.worker = threading.Thread(target=lambda: background(self.run_pending,self.shutdown), name="smm-feishu-knowledge", daemon=True)
                 self.worker.start()
 
     def close(self):
