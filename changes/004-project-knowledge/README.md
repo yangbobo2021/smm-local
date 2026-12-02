@@ -14,7 +14,7 @@
 | 008 | [常用文档格式支持](../008-document-format-support/intent.md) | 扩展006/007；首版docx/xlsx/PDF文字表格，图片留后续 | 实现已合并并随0.5.0发布；保留原验收限制 | [PR #43](https://github.com/yangbobo2021/smm-local/pull/43)；[发行记录及限制](../../reports/release-0.5.0/README.md) |
 | 009 | [本机飞书聊天历史检索](../009-feishu-history-search/intent.md) | 飞书内容统一项目；本机检索消息/回复并读原文，文档处理由010承接 | 实现已合并并随0.6.0发布；独立业务审查通过，保留原生证据登记限制 | [PR #50](https://github.com/yangbobo2021/smm-local/pull/50)；[发行记录及限制](../../reports/release-0.6.0/README.md) |
 | 010 | [飞书每日讨论与关联文档检索](../010-feishu-context-understanding/intent.md) | 承接009；按北京时间每天一段，关联Docx、普通表格及多维表格，会话统一选择且无外部处理 | 已实现、验收并随0.6.0发布；实际验证范围见报告 | [PR #54](https://github.com/yangbobo2021/smm-local/pull/54)；[验收报告](../010-feishu-context-understanding/evidence/acceptance.md) |
-| 011 | [飞书历史资料存储优化](../011-feishu-storage-optimization/intent.md) | 承接009/010；减少本机占用并保留检索、原文能力 | 基础意图已确认，新增消息保留规则的边界待确认；SPEC 待起草 | [实验报告及限制](../011-feishu-storage-optimization/REPORT.md)，不是产品验收 |
+| 011 | [飞书历史资料存储优化](../011-feishu-storage-optimization/intent.md) | 承接009/010；减少占用，按分类规则保留消息及检索、读取能力 | 意图及五项消息保留边界已确认；SPEC 待起草 | [PR #56](https://github.com/yangbobo2021/smm-local/pull/56)、[PR #57](https://github.com/yangbobo2021/smm-local/pull/57)；[实验报告及限制](../011-feishu-storage-optimization/REPORT.md)，不是产品验收 |
 
 原六项按 005、006，随后 007，以及相关基础上的 008–010 逐步交付。新增 011 在 009/010 已有能力上独立确认范围和验收，不重新确认其他子项，也不预先约定代码结构。
 
