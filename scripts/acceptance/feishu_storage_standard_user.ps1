@@ -1,5 +1,5 @@
 # Bootstrap only: the probe and every product process run as a non-admin user.
-param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][string]$Work,[Parameter(Mandatory=$true)][string]$Workspace,[string]$Volume)
+param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][string]$Work,[Parameter(Mandatory=$true)][string]$Workspace,[string]$Volume='', [ValidateSet('installed','exchange')][string]$Mode='installed', [string]$Inputs='')
 $ErrorActionPreference='Stop'
 $name='Smm011'+[guid]::NewGuid().ToString('N').Substring(0,10)
 $password='Smm!'+[guid]::NewGuid().ToString('N')+'9aA'
@@ -24,6 +24,10 @@ try {
   & icacls.exe $Volume /grant ($account+':(OI)(CI)M')|Out-Null
   if ($LASTEXITCODE -ne 0) {throw 'Bounded volume grant failed'}
  }
+ if ($Inputs) {
+  & icacls.exe $Inputs /grant ($account+':(OI)(CI)RX') /T|Out-Null
+  if ($LASTEXITCODE -ne 0) {throw 'Exchange input read grant failed'}
+ }
  # Child wrapper retains actual exit bytes and a business receipt; credentialed
  # Start-Process ExitCode is not reliable on every runner.
  $worker=Join-Path $Work 'ordinary-worker.ps1'
@@ -36,12 +40,30 @@ $env:SMM011_BOUNDED_VOLUME='__VOLUME__'
 $env:TMP=Join-Path $PSScriptRoot 'tmp';$env:TEMP=$env:TMP
 New-Item -ItemType Directory -Force -Path $env:TMP|Out-Null
 Set-Location $PSScriptRoot
+if ('__MODE__' -eq 'exchange') {
+ & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__REPO__\dist\packages' --suite environment --output (Join-Path $PSScriptRoot 'runtime') *> (Join-Path $PSScriptRoot 'probe.log')
+ $code=$LASTEXITCODE
+ if ($code -eq 0) {
+  $producers=@(Get-ChildItem -Directory '__INPUTS__')
+  if ($producers.Count -ne 3) {throw 'Expected exactly three producer archives'}
+  foreach ($producer in $producers) {
+   & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_exchange.py' --python (Join-Path $PSScriptRoot 'runtime/environment/Scripts/python.exe') --mode consume --input $producer.FullName --output (Join-Path $PSScriptRoot ('consumed/'+$producer.Name)) *> (Join-Path $PSScriptRoot ($producer.Name+'.log'))
+   $code=$LASTEXITCODE
+   if ($code -ne 0) {break}
+  }
+ }
+} else {
 & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__REPO__\dist\packages' --suite all --output (Join-Path $PSScriptRoot 'installed') *> (Join-Path $PSScriptRoot 'probe.log')
 $code=$LASTEXITCODE
+if ($code -eq 0) {
+ & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_exchange.py' --python (Join-Path $PSScriptRoot 'installed/native/local-env/Scripts/python.exe') --mode produce --input (Join-Path $PSScriptRoot 'installed/native') --output (Join-Path $PSScriptRoot 'exchange') *> (Join-Path $PSScriptRoot 'exchange.log')
+ $code=$LASTEXITCODE
+}
+}
 @{exit_code=$code}|ConvertTo-Json|Set-Content -Encoding UTF8 (Join-Path $PSScriptRoot 'worker-exit.json')
 exit $code
 '@
- $body=$body.Replace('__PYTHON__',$Python.Replace("'","''")).Replace('__REPO__',$Workspace.Replace("'","''")).Replace('__VOLUME__',$Volume.Replace("'","''"))
+ $body=$body.Replace('__PYTHON__',$Python.Replace("'","''")).Replace('__REPO__',$Workspace.Replace("'","''")).Replace('__VOLUME__',$Volume.Replace("'","''")).Replace('__MODE__',$Mode).Replace('__INPUTS__',$Inputs.Replace("'","''"))
  [IO.File]::WriteAllText($worker,$body,[Text.UTF8Encoding]::new($false))
  $startedSecondary=(Get-Service seclogon).Status -ne 'Running'
  if ($startedSecondary) {Start-Service seclogon}
@@ -51,7 +73,13 @@ exit $code
  if (!$child.WaitForExit(1800000)) {throw 'Ordinary business probe exceeded 30 minutes'}
  $ended=Get-Content (Join-Path $Work 'worker-exit.json') -Raw|ConvertFrom-Json
  if ($ended.exit_code -ne 0) {throw 'Ordinary probe failed; inspect probe.log'}
- $result=Get-Content (Join-Path $Work 'installed/result.json') -Raw|ConvertFrom-Json
+ $resultPath=if ($Mode -eq 'exchange') {'runtime/result.json'} else {'installed/result.json'}
+ $result=Get-Content (Join-Path $Work $resultPath) -Raw|ConvertFrom-Json
+ if ($Mode -eq 'exchange') {
+  $consumed=@(Get-ChildItem -Path (Join-Path $Work 'consumed') -Filter result.json -Recurse)
+  if ($consumed.Count -ne 3) {throw 'Missing consumer results'}
+  foreach ($file in $consumed) {if ((Get-Content $file.FullName -Raw|ConvertFrom-Json).status -ne 'passed') {throw 'Consumer did not pass'}}
+ }
  if ($result.status -ne 'passed') {throw 'No installed pass receipt'}
  $report.status='passed';$report.installed=$result.installed
 } catch {$report.error=$_.Exception.Message;throw}

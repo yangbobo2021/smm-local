@@ -63,7 +63,7 @@ class StorageJobs:
                  ('document_upload_jobs','state',('pending',))]:
                 if con.execute('SELECT 1 FROM sqlite_master WHERE name=?',(table,)).fetchone():
                     if con.execute(f'SELECT 1 FROM {table} WHERE {field} IN ('+','.join('?' for _ in states)+') LIMIT 1',states).fetchone():
-                        raise ArchiveBusy()
+                        raise ArchiveBusy('仍有飞书更新或文档上传任务进行中')
 
     def start(self,token):
         if not isinstance(token,str) or len(token)>20000:

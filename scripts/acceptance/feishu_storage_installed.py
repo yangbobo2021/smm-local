@@ -19,14 +19,14 @@ TESTS=[
  'test_feishu_storage_entries.py','test_feishu_storage_frames.py','test_feishu_storage_retention.py',
  'test_feishu_storage_safety.py','test_feishu_storage_lifecycle.py','test_feishu_storage_access.py',
  'test_feishu_storage_legacy_order.py','test_feishu_storage_read_windows.py','test_feishu_storage_faults.py','test_feishu_retention_history.py',
- 'test_011_retention_identity.py','test_011_maintenance_budget.py']
+ 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py']
 HELPERS=['conftest.py','feishu_fixture.py','feishu_retention_scan.py','feishu_storage_process.py','feishu_storage_service.py','feishu_knowledge_fixture.py','test_feishu_cloud_documents.py']
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--python',type=Path);p.add_argument('--wheels',type=Path)
-    p.add_argument('--fixture-manifest',type=Path);p.add_argument('--suite',choices=['all','user','tests'],default='all')
+    p.add_argument('--fixture-manifest',type=Path);p.add_argument('--suite',choices=['all','user','tests','environment'],default='all')
     p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     repo=Path(__file__).resolve().parents[2];out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'};env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8')
@@ -52,7 +52,10 @@ def main():
         run('create-environment',['uv','venv','--python',sys.executable,out/'environment'])
         python=out/'environment'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
         wheel=next(a.wheels.resolve().glob('smm_local-*.whl'))
-        run('install-candidate',['uv','pip','install','--python',python,wheel])
+        requirements=out/'locked-base-requirements.txt'
+        run('export-base-lock',['uv','export','--frozen','--no-emit-project','--no-hashes','--output-file',requirements],cwd=repo)
+        run('install-base-runtime',['uv','pip','sync','--python',python,requirements])
+        run('install-candidate',['uv','pip','install','--no-deps','--python',python,wheel])
     identity=json.loads(run('installed-identity',[python,'-I','-c','import json,sys,os,getpass,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix,"version":sys.version,"user":getpass.getuser(),"uid":os.getuid() if hasattr(os,"getuid") else None}))']))
     assert str(repo/'src') not in identity['module'],identity
     if os.name=='nt':
@@ -77,6 +80,14 @@ def main():
         for name in sorted(set(TESTS+HELPERS)):shutil.copyfile(repo/'tests'/name,tests/name)
         env['ACCEPTANCE_EVIDENCE_DIR']=str(out/'test-evidence')
         run('installed-policy-process-tests',[python,'-I','-X','utf8','-m','pytest',*['outside-source-tests/'+n for n in TESTS],'-q','--junitxml=installed-results.xml'],timeout=600)
+    if a.wheels:
+        hubenv=out/'hub-only-environment'
+        run('create-hub-environment',['uv','venv','--python',sys.executable,hubenv])
+        hubpython=hubenv/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
+        hubwheel=next(a.wheels.resolve().glob('smm_hub-*.whl'))
+        run('install-hub-only',['uv','pip','install','--python',hubpython,hubwheel])
+        code='import importlib.util,json,sys;assert importlib.util.find_spec("smm_local") is None;from smm_hub._archive import Archive;from smm_hub.hub import create_hub;d=Archive(sys.argv[1]);app=create_hub(d,"isolated-011-"+"x"*40);p=d.create_project("hub-only-project");print(json.dumps({"local_absent":True,"project":p,"routes":len(app.routes)}))'
+        run('hub-base-isolation',[hubpython,'-I','-c',code,out/'hub-only.sqlite3'])
     result={'status':'passed','suite':a.suite,'platform':sys.platform,'installed':identity,'fixture_manifest':original,'product_files_sha256':package_hashes,'wheel':wheel_identity,
         'scope':'installed native CLI/HTTP/stdio plus declared retention/codec/process tests; physical full-volume and exchange measured separately'}
     (out/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False))

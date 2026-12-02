@@ -28,7 +28,7 @@ for query,kind,text in [('docxcellunique','docx','表内原文 docxcellunique'),
  checks.append({'kind':'resource','reference':ref,'text_prefix':text,'expected':{key:body[key] for key in ['text','start','end','tables','locations']},'table':{key:table[key] for key in ['table','window']}})
 # Retained daily content is fixed by the producer's independent literal ledger;
 # values in that ledger predate all consumer reads.
-hit=k.search('nativehumananchor',local=True)['results'];assert len(hit)==1 and hit[0]['type']=='day'
+hit=k.search('nativehumananchor',local=True)['results'];assert len(hit)==1 and hit[0]['kind']=='day'
 ref=hit[0]['reference'];body=k.read(ref,limit=50)
 if body['previous_page_token']:body=k.read(ref,limit=50,page_token=body['previous_page_token'])
 assert {m['feishu']['message_id']:m['text'] for m in body['messages']}==ledger['expected']
@@ -119,6 +119,28 @@ async def main():
       if check['kind']=='resource':table=cli(check,True) if interface=='cli' else _request(endpoint,api,method='POST',data={**data,'view':'table'}) if interface=='http' else await mcp(check,True)
       validate(check,body,table);bodies[interface]={'body':body,'table':table}
      (root/('check-'+str(n)+'.json')).write_text(json.dumps(bodies,ensure_ascii=False),encoding='utf-8');checks.append({'index':n,'kind':check['kind'],'interfaces':list(bodies)})
+    # Revoke all producer sources using the normal local CLI. Saved producer
+    # resource citations must now fail in every consumer interface.
+    import subprocess
+    with db.connect() as con:source_ids=[r[0] for r in con.execute('SELECT id FROM feishu_sources WHERE active=1')]
+    assert source_ids
+    for source_id in source_ids:
+     result=subprocess.run([sys.executable,'-I','-m','smm_local.cli','--db',str(path),'feishu','remove',source_id],capture_output=True,timeout=30)
+     assert result.returncode==0,result.stderr
+    for check in manifest['checks']:
+     if check['kind']!='resource':continue
+     args=[sys.executable,'-I','-m','smm_local.cli','--db',str(path),'feishu','read','--reference',check['reference']]
+     result=subprocess.run(args,capture_output=True,timeout=30)
+     assert result.returncode!=0 and '资格' in result.stderr.decode('utf-8')
+     response=await session.call_tool('read_feishu_knowledge',{'reference':check['reference']})
+     assert response.isError and '资格' in str(response.content)
+     try:_request(endpoint,'/api/feishu/knowledge/read',method='POST',data={'reference':check['reference']})
+     except Exception as error:
+      from urllib.error import HTTPError
+      assert isinstance(error,HTTPError) and error.code==400
+      assert '资格' in error.read().decode('utf-8')
+     else:raise AssertionError('revoked source still readable')
+    checks.append({'kind':'source_qualification_revoked','resource_count':3,'interfaces':['cli','http','stdio']})
 try:asyncio.run(main())
 finally:stop_on_demand(db)
 result={'status':'passed','producer':manifest['producer'],'consumer':platform.system(),'python':sys.version,'archive_sha256':manifest['archive_sha256'],'checks':checks}

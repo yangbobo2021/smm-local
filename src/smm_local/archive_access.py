@@ -22,8 +22,8 @@ ACTIVE_PHASES = {'preparing', 'copying', 'converting', 'validating', 'switching'
 class ArchiveBusy(ValueError):
     code = 'archive_busy'
 
-    def __init__(self):
-        super().__init__('档案正在存储维护 (archive_busy)，请稍后重试；可查看飞书存储任务状态')
+    def __init__(self,reason=None):
+        super().__init__((reason+'；' if reason else '')+'档案正在存储维护 (archive_busy)，请稍后重试；可查看飞书存储任务状态')
 
 
 class Lease:
@@ -251,7 +251,7 @@ def exclusive(path):
             break
         except ArchiveBusy:
             if time.monotonic()>=deadline:
-                raise
+                raise ArchiveBusy('其他档案访问尚未结束，未取得维护排他权') from None
             time.sleep(.02)
     with lease:
         token = _owner.set(str(path))
@@ -261,44 +261,98 @@ def exclusive(path):
             _owner.reset(token)
 
 
+_LINUX_HANDLE_PROBE = r'''
+import errno,fcntl,json,os,signal,sys
+fds=[];broken=False
+
+def requested(*_):
+    global broken
+    broken=True
+
+signal.signal(signal.SIGIO,requested)
+result={'status':'clear'}
+try:
+    for path in sys.argv[1:]:
+        try:fd=os.open(path,os.O_RDWR|os.O_NOFOLLOW)
+        except FileNotFoundError:continue
+        fds.append(fd)
+        try:fcntl.fcntl(fd,fcntl.F_SETLEASE,fcntl.F_WRLCK)
+        except OSError as error:
+            result={'status':'busy' if error.errno ==errno.EAGAIN else 'unavailable','errno':error.errno,'target':os.path.basename(path)}
+            break
+    if broken:result={'status':'busy'}
+except (OSError,AttributeError) as error:
+    result={'status':'unavailable','errno':getattr(error,'errno',None)}
+finally:
+    for fd in fds:
+        try:fcntl.fcntl(fd,fcntl.F_SETLEASE,fcntl.F_UNLCK)
+        except OSError:pass
+        os.close(fd)
+if broken:result={'status':'busy'}
+print(json.dumps(result))
+'''
+
+
 def reject_unleased_handles(path):
-    """Refuse old clients which do not participate in the new lease protocol."""
-    import psutil
-    path = str(Path(path).resolve())
-    paths = {path, path+'-wal', path+'-shm'}
-    if sys.platform == 'darwin':
-        # Inspect references to THIS path instead of enumerating unrelated
-        # protected user agents (which correctly deny per-process inspection).
-        import ctypes
-        lib = ctypes.CDLL('/usr/lib/libproc.dylib',use_errno=True)
-        find = lib.proc_listpidspath
-        find.argtypes = [ctypes.c_uint32,ctypes.c_uint32,ctypes.c_char_p,ctypes.c_uint32,ctypes.c_void_p,ctypes.c_int]
-        find.restype = ctypes.c_int
-        for target in paths:
-            if not Path(target).exists():
-                continue
-            size = find(1,0,os.fsencode(target),0,None,0)
-            if size<0:
-                raise ValueError('无法核验档案的旧进程文件引用，未开始切换')
-            buffer = (ctypes.c_int*(size//ctypes.sizeof(ctypes.c_int)+128))()
-            count = find(1,0,os.fsencode(target),0,buffer,ctypes.sizeof(buffer))
-            if count<0 or count>=ctypes.sizeof(buffer):
-                raise ValueError('档案文件引用核验失败或结果超限')
-            if count:
-                raise ArchiveBusy()
-        return
-    me = psutil.Process()
-    username = me.username()
-    for process in psutil.process_iter(['pid', 'username']):
-        try:
-            if process.info['username'] != username:
-                continue
-            if any(str(Path(f.path).resolve()) in paths for f in process.open_files()):
-                raise ArchiveBusy()
-        except (psutil.NoSuchProcess, psutil.ZombieProcess):
-            continue
-        except psutil.AccessDenied:
-            raise ValueError('无法确认同账户旧进程是否仍占用档案，请关闭其他SMM进程后重试') from None
+    """Probe only the target files, without inspecting unrelated processes."""
+    path=Path(path).resolve()
+    paths=[str(path),str(path)+'-wal',str(path)+'-shm']
+    deadline=time.monotonic()+1
+    details=''
+    while True:
+        if sys.platform=='linux':
+            import subprocess
+            try:
+                result=subprocess.run([sys.executable,'-I','-c',_LINUX_HANDLE_PROBE,*paths],
+                    capture_output=True,timeout=5)
+                if result.returncode:raise ValueError('目标档案内核文件租约核验失败')
+                observed=json.loads(result.stdout)
+            except (OSError,subprocess.TimeoutExpired,json.JSONDecodeError) as exc:
+                raise ValueError('目标档案内核文件租约核验不可用，未开始切换') from exc
+            if observed.get('status')=='clear':return
+            details=observed.get('target','')
+            if observed.get('status')!='busy':
+                raise ValueError('目标文件系统不支持安全核验档案句柄，或当前身份无权限；未开始切换')
+        elif os.name=='nt':
+            import ctypes
+            from ctypes import wintypes
+            kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+            kernel.CreateFileW.argtypes=[wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,ctypes.c_void_p,wintypes.DWORD,wintypes.DWORD,wintypes.HANDLE]
+            kernel.CreateFileW.restype=wintypes.HANDLE
+            kernel.CloseHandle.argtypes=[wintypes.HANDLE]
+            handles=[];busy=False
+            try:
+                for target in paths:
+                    handle=kernel.CreateFileW(target,0x80000000|0x40000000,0,None,3,0,None)
+                    if handle in (None,ctypes.c_void_p(-1).value):
+                        error=ctypes.get_last_error()
+                        if error in (2,3):continue
+                        if error in (32,33):busy=True;details=Path(target).name;break
+                        raise ValueError('无法独占核验目标档案文件（Windows错误'+str(error)+'），未开始切换')
+                    handles.append(handle)
+            finally:
+                for handle in handles:kernel.CloseHandle(handle)
+            if not busy:return
+        elif sys.platform=='darwin':
+            import ctypes
+            lib=ctypes.CDLL('/usr/lib/libproc.dylib',use_errno=True)
+            find=lib.proc_listpidspath
+            find.argtypes=[ctypes.c_uint32,ctypes.c_uint32,ctypes.c_char_p,ctypes.c_uint32,ctypes.c_void_p,ctypes.c_int]
+            find.restype=ctypes.c_int
+            busy=False
+            for target in paths:
+                if not Path(target).exists():continue
+                size=find(1,0,os.fsencode(target),0,None,0)
+                if size<0:raise ValueError('无法核验档案的旧进程文件引用，未开始切换')
+                buffer=(ctypes.c_int*(size//ctypes.sizeof(ctypes.c_int)+128))()
+                count=find(1,0,os.fsencode(target),0,buffer,ctypes.sizeof(buffer))
+                if count<0 or count>=ctypes.sizeof(buffer):raise ValueError('档案文件引用核验失败或结果超限')
+                busy |= bool(count)
+                if count:details=Path(target).name+'，进程'+','.join(str(pid) for pid in buffer if pid>0)
+            if not busy:return
+        else:raise ValueError('当前平台不支持档案原生句柄核验，未开始切换')
+        if time.monotonic()>=deadline:raise ArchiveBusy('目标档案仍被未释放的文件句柄占用（'+details+'）')
+        time.sleep(.02)
 
 
 def background(target, stop):
