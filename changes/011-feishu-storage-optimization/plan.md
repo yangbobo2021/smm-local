@@ -293,3 +293,5 @@ A5扫描清单在执行前固定：扫描候选所有可读版本/表/索引、�
 - 真实资源沿用已授权旧快照；Sheets 保持 010 的本地受控关联，不声称本轮从群发现。真实群卡片另做一次只读点取。LaunchAgent 已完成的业务与结尾审计文件观测故障分开保存，补证仅核既有事实及守卫绑定，不重跑已有效业务。
 - 性能早轮失败、Windows 原生产品问题及观察设施失败均保留原始结果。后续复用先核文件、输入、判据和路径依赖，不因包 ZIP 时间戳、说明文件或登记 ID 改变而重复业务；没有完成的消费者组合仍保留未验证。
 - 交换可通过工作流的 `exchange_from_run` 明确复用原执行中已冻结的三份生产者原件，仅续办消费者批次；`consumer=windows` 用于 Windows 专属收尾修订。续办仍实际安装和读取原档案、原签名引用，并校验 DB SHA，不重建生产者预期。记录原 run/提交、双方产品文件与原件摘要，不能把这种续办写成重新生产了三份档案。证据上传包含测试导出的完整信号文件，避免仅按扩展名过滤而遗漏已列入 manifest 的小文件。
+- 完整条件复审发现 A2/A8/A9 的卡片缺权、token 精确时限/错档案/输入变化、维护前拒写/实际余量不足/在途写提交缺少直接执行材料。补入 `test_011_storage_edges.py`，工作流 `supplement_only=true` 在原三OS及最低Python只运行这组新增边界；已通过的其他业务不重复。Linux/macOS/Windows 的低余量仍在真实受限卷构造，不以 mock 代替；写事务使用真实子进程及有界栅栏。
+- GitHub 对 macOS ARM 消费端返回“runner 未取得、容量受限”并取消，未进入业务。续办使用官方 `macos-15-intel` runner（仍为 macOS 15 / Python 3.14），通过 `consumer=macos` 只读原三份生产者档案。SPEC 未约定CPU架构；已完成的 ARM 安装证据仍保留，并分别记录双方实际架构。不用本机结果替代必需的 CI。runner 标签依据 [GitHub 官方清单](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)核实。

@@ -9,8 +9,12 @@ on:
       consumer:
         description: 'Consumer batch when resuming exchange'
         type: choice
-        options: [all, windows]
+        options: [all, windows, macos]
         default: all
+      supplement_only:
+        description: 'Run only the added card, preview and preflight boundaries'
+        type: boolean
+        default: false
   push:
     branches: ['codex/011-feishu-storage-impl']
   pull_request:
@@ -29,7 +33,7 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-24.04, python: '3.14'}
-          - {os: macos-15, python: '3.14'}
+          - {os: macos-15-intel, python: '3.14'}
           - {os: windows-2022, python: '3.14'}
           - {os: ubuntu-24.04, python: '3.11'}
     runs-on: ${{ matrix.os }}
@@ -85,19 +89,20 @@ jobs:
         shell: bash
         run: |
           export TMPDIR="$RUNNER_TEMP"
-          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite all --output "$RUNNER_TEMP/smm011-business/installed"
+          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite ${{ inputs.supplement_only && 'edges' || 'all' }} --output "$RUNNER_TEMP/smm011-business/installed"
       - name: Installed ordinary Windows business paths
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $python=(uv python find).Trim()
-          & scripts/acceptance/feishu_storage_standard_user.ps1 -Python $python -Workspace $env:GITHUB_WORKSPACE -Work (Join-Path $env:RUNNER_TEMP 'smm011-business') -Volume $env:SMM011_BOUNDED_VOLUME
+          $mode=if ('${{ inputs.supplement_only }}' -eq 'true') {'edges'} else {'installed'}
+          & scripts/acceptance/feishu_storage_standard_user.ps1 -Mode $mode -Python $python -Workspace $env:GITHUB_WORKSPACE -Work (Join-Path $env:RUNNER_TEMP 'smm011-business') -Volume $env:SMM011_BOUNDED_VOLUME
       - name: Produce synthetic exchange archive
-        if: runner.os != 'Windows' && matrix.python == '3.14'
+        if: runner.os != 'Windows' && matrix.python == '3.14' && !inputs.supplement_only
         shell: bash
         run: uv run --frozen --extra test python scripts/acceptance/feishu_storage_exchange.py --python "${{ runner.temp }}/smm011-business/installed/native/local-env/bin/python" --mode produce --input "${{ runner.temp }}/smm011-business/installed/native" --output "${{ runner.temp }}/smm011-business/exchange"
       - uses: actions/upload-artifact@v4
-        if: success() && matrix.python == '3.14'
+        if: success() && matrix.python == '3.14' && !inputs.supplement_only
         with:
           name: storage-exchange-${{ runner.os }}
           path: ${{ runner.temp }}/smm011-business/exchange
@@ -133,11 +138,11 @@ jobs:
           retention-days: 14
   exchange:
     needs: installed
-    if: ${{ always() && !cancelled() && (needs.installed.result == 'success' || inputs.exchange_from_run) }}
+    if: ${{ always() && !cancelled() && !inputs.supplement_only && (needs.installed.result == 'success' || inputs.exchange_from_run) }}
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.consumer == 'windows' && '["windows-2022"]' || '["ubuntu-24.04","macos-15","windows-2022"]') }}
+        os: ${{ fromJSON(inputs.consumer == 'windows' && '["windows-2022"]' || inputs.consumer == 'macos' && '["macos-15-intel"]' || '["ubuntu-24.04","macos-15-intel","windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
