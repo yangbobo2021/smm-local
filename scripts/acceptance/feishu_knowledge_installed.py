@@ -152,6 +152,13 @@ def main():
         if db.exists():
             try:cli('stop-on-demand')
             except Exception:pass
+        # This scope belongs only to this native archive. Later policy tests
+        # and exchanged archives use their own calibrated observer; retaining
+        # a per-venv scope would falsely reject those independent endpoints.
+        scope=Path(imported['module']).parent.parent/'smm010_acceptance_scope.json'
+        if scope.exists():
+            (root/'guard-scope.json').write_bytes(scope.read_bytes())
+            scope.unlink()
 
 
 if __name__=='__main__':main()

@@ -189,7 +189,7 @@ class StorageJobs:
                 try:
                     if source.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]:raise ArchiveBusy()
                 finally:source.close()
-                with candidate.open('rb') as stream:
+                with candidate.open('r+b') as stream:
                     os.fsync(stream.fileno());task['candidate_sha256']=hashlib.file_digest(stream,'sha256').hexdigest()
                 self._check(task);self._phase(task,'switching')
                 os.replace(path,old);sync_directory(path.parent);sync_directory(work)
