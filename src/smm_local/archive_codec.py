@@ -121,20 +121,33 @@ def raw_cursor(con):
     return cursor
 
 
-def read_rows(con,sql,parameters=()):
-    """Batch immutable body lookups before materializing a bounded result set."""
+def read_rows(con,sql,parameters=(),*,decode_columns=None):
+    """Batch checked bodies; known projections can name their encoded columns.
+
+    Unencoded rows are already valid sqlite3.Row objects. Only rows containing
+    encoded cells need rebuilding, and each reference is parsed just once.
+    """
     cursor=raw_cursor(con)
     rows=cursor.execute(sql,parameters).fetchall()
     reader=getattr(con.row_factory,'__self__',None)
     if not isinstance(reader,Reader):reader=Reader(con)
-    keys={v[len(REFERENCE):].decode('ascii') for row in rows for v in row
-          if isinstance(v,bytes) and v.startswith(REFERENCE) and len(v)==len(REFERENCE)+64}
+    columns=range(len(cursor.description)) if decode_columns is None else [
+        i for i,description in enumerate(cursor.description) if description[0] in decode_columns]
+    encoded=[];keys=set()
+    for row_index,row in enumerate(rows):
+        for column in columns:
+            value=row[column]
+            if isinstance(value,bytes):
+                key=value[len(REFERENCE):].decode('ascii') if value.startswith(REFERENCE) and len(value)==len(REFERENCE)+64 else None
+                if key is not None:keys.add(key)
+                encoded.append((row_index,column,value,key))
     values=reader.versions(keys) if keys else {}
-    def materialize(value):
-        if isinstance(value,bytes) and value.startswith(REFERENCE) and len(value)==len(REFERENCE)+64:
-            return values[value[len(REFERENCE):].decode('ascii')]
-        return reader.value(value) if isinstance(value,bytes) else value
-    return [sqlite3.Row(cursor,tuple(materialize(value) for value in row)) for row in rows]
+    replacements={}
+    for row_index,column,value,key in encoded:
+        if row_index not in replacements:replacements[row_index]=list(rows[row_index])
+        replacements[row_index][column]=values[key] if key is not None else reader.value(value)
+    for row_index,row in replacements.items():rows[row_index]=sqlite3.Row(cursor,tuple(row))
+    return rows
 
 
 def intern(con, text, *, force=False):

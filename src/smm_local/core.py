@@ -608,7 +608,7 @@ class Archive:
             con.execute("DELETE FROM conversation_fts WHERE rowid=?", (conversation_id,))
             return
         from .archive_codec import read_rows,intern
-        messages = read_rows(con,"SELECT role,text FROM messages WHERE conversation_id=? ORDER BY position,id", (conversation_id,))
+        messages = read_rows(con,"SELECT role,text FROM messages WHERE conversation_id=? ORDER BY position,id", (conversation_id,),decode_columns=("text",))
         text = "\n".join(row["text"] for row in messages)
         title = next((row["text"].strip().splitlines()[0][:120] for row in messages if row["role"] == "user"), "(无用户消息)")
         stored_text=intern(con,text) if feishu is not None else text
@@ -828,7 +828,7 @@ class Archive:
                     message_args = (row["id"], row["id"], *hub_project_ids)
                 if feishu is not None:
                     from .archive_codec import read_rows
-                    messages = read_rows(con,message_sql+" ORDER BY position,id",message_args)
+                    messages = read_rows(con,message_sql+" ORDER BY position,id",message_args,decode_columns=("text",))
                 else:
                     messages = con.execute(message_sql + " ORDER BY position,id", message_args).fetchall()
                 item = dict(row)
@@ -902,7 +902,7 @@ class Archive:
             sql += " ORDER BY m.position,"+order
             if feishu is not None:
                 from .archive_codec import read_rows
-                messages = [dict(m) for m in read_rows(con,sql,args)]
+                messages = [dict(m) for m in read_rows(con,sql,args,decode_columns=("text",))]
             else:
                 messages = [dict(m) for m in con.execute(sql,args)]
             if feishu is not None:

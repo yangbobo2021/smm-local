@@ -39,3 +39,22 @@ def test_verified_frame_digest_still_checks_version_key_and_characters(tmp_path)
         with pytest.raises(ValueError,match='摘要或字符数'):codec.Reader(con).versions(['0'*64])
         con.execute('UPDATE archive_text_versions SET key=?,characters=?',(key,len(text)+1))
         with pytest.raises(ValueError,match='摘要或字符数'):codec.Reader(con).versions([key])
+
+
+def test_known_projection_preserves_plain_frame_and_reference_rows(tmp_path):
+    import pytest
+    db=Archive(tmp_path/'projection.sqlite3')
+    texts=['unchanged plain','direct 中文 frame','immutable reference 中文']
+    with db.connect() as con:
+        con.executescript(codec.SCHEMA)
+        con.execute('CREATE TABLE projected(sequence INTEGER,role TEXT,text)')
+        for i,value in enumerate([texts[0],codec.encode(texts[1]),codec.intern(con,texts[2],force=True)]):
+            con.execute("INSERT INTO projected VALUES(?,'user',?)",(i,value))
+        for columns in (None,('text',)):
+            rows=codec.read_rows(con,'SELECT sequence,role,text FROM projected ORDER BY sequence',decode_columns=columns)
+            assert [tuple(row) for row in rows]==[(i,'user',text) for i,text in enumerate(texts)]
+        # Known projections must still reject corrupt bodies, never return their
+        # compressed bytes or bypass the frame/version identity checks.
+        con.execute('UPDATE projected SET text=? WHERE sequence=1',(codec.encode(texts[1])[:-1],))
+        with pytest.raises(ValueError,match='损坏'):
+            codec.read_rows(con,'SELECT sequence,role,text FROM projected ORDER BY sequence',decode_columns=('text',))

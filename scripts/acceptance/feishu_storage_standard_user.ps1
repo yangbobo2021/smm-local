@@ -3,7 +3,7 @@ param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][s
 $ErrorActionPreference='Stop'
 $name='Smm011'+[guid]::NewGuid().ToString('N').Substring(0,10)
 $password='Smm!'+[guid]::NewGuid().ToString('N')+'9aA'
-$created=$false;$child=$null;$startedSecondary=$false
+$created=$false;$child=$null;$startedSecondary=$false;$timezonePolicyChanged=$false;$timezoneOriginal=$null
 $report=@{purpose='011 installed acceptance ordinary Windows account';user=$name;status='failed'}
 New-Item -ItemType Directory -Force -Path $Work|Out-Null
 try {
@@ -11,6 +11,30 @@ try {
  New-LocalUser -Name $name -Password $secure -AccountNeverExpires|Out-Null;$created=$true
  Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $name
  $account=$env:COMPUTERNAME+'\'+$name
+ # Isolated CI timezone probe needs this single user right, not membership
+ # in Administrators. Preserve all original holders and restore in finally.
+ if ($Mode -eq 'installed') {
+  if ($env:GITHUB_ACTIONS -ne 'true') {throw 'Timezone bootstrap requires an isolated CI host'}
+  $timezoneOriginal=(& tzutil.exe /g|Out-String).Trim()
+  $policy=Join-Path $Work 'rights-before.inf'
+  & secedit.exe /export /cfg $policy /areas USER_RIGHTS /quiet
+  if ($LASTEXITCODE -ne 0) {throw 'Cannot export original timezone policy'}
+  $line=@(Get-Content $policy|Where-Object {$_ -match '^SeTimeZonePrivilege\s*='})
+  if ($line.Count -ne 1) {throw 'Missing or ambiguous original timezone policy'}
+  $timezoneRight=$line[0]
+  $sid=(Get-LocalUser -Name $name).SID.Value
+  function Write-TimezoneTemplate($path,$right) {
+   @('[Unicode]','Unicode=yes','[Version]','signature="$CHICAGO$"','Revision=1','[Privilege Rights]',$right)|Set-Content -Encoding Unicode $path
+  }
+  $restorePolicy=Join-Path $Work 'timezone-restore.inf'
+  Write-TimezoneTemplate $restorePolicy $timezoneRight
+  $grantPolicy=Join-Path $Work 'timezone-grant.inf'
+  Write-TimezoneTemplate $grantPolicy ($timezoneRight+',*'+$sid)
+  $timezonePolicyChanged=$true
+  & secedit.exe /configure /db (Join-Path $Work 'timezone-grant.sdb') /cfg $grantPolicy /areas USER_RIGHTS /quiet
+  if ($LASTEXITCODE -ne 0) {throw 'Cannot grant temporary timezone probe right'}
+  $report.timezone_probe_right=@{sid=$sid;right='SeTimeZonePrivilege';administrator=$false}
+ }
  & icacls.exe $Work /grant ($account+':(OI)(CI)M') /T|Out-Null
  if ($LASTEXITCODE -ne 0) {throw 'Task directory grant failed'}
  & icacls.exe $Workspace /grant ($account+':(OI)(CI)RX') /T|Out-Null
@@ -104,6 +128,12 @@ finally {
   if ($owner.User -eq $name) {$remaining+=$process.ProcessId;& taskkill.exe /PID $process.ProcessId /T /F 2>&1|Out-Null}
  }
  $report.unexpected_remaining_pids=$remaining
+ if ($timezonePolicyChanged) {
+  & secedit.exe /configure /db (Join-Path $Work 'timezone-restore.sdb') /cfg $restorePolicy /areas USER_RIGHTS /quiet
+  $report.timezone_policy_restored=$LASTEXITCODE -eq 0
+  & tzutil.exe /s $timezoneOriginal
+  $report.timezone_restored=$LASTEXITCODE -eq 0 -and ((& tzutil.exe /g|Out-String).Trim() -eq $timezoneOriginal)
+ }
  if ($created) {Remove-LocalUser -Name $name -ErrorAction SilentlyContinue}
  & icacls.exe $Workspace /remove:g ($env:COMPUTERNAME+'\'+$name) /T 2>&1|Out-Null
  if ($startedSecondary) {Stop-Service seclogon -ErrorAction SilentlyContinue}
@@ -111,4 +141,4 @@ finally {
  $report|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 (Join-Path $Work 'ordinary-controller.json')
  $password=$null
 }
-if (!$report.account_absent -or $remaining.Count -gt 0) {throw 'Temporary account/process cleanup incomplete'}
+if (!$report.account_absent -or $remaining.Count -gt 0 -or ($timezonePolicyChanged -and (!$report.timezone_policy_restored -or !$report.timezone_restored))) {throw 'Temporary account/process cleanup incomplete'}

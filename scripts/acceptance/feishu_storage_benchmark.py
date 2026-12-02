@@ -36,6 +36,7 @@ def main():
     p.add_argument('--input-index',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--rounds',type=int,default=3)
     a=p.parse_args();assert a.rounds>=3
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    shutil.copyfile(Path(__file__),out/'input-driver.py')
     env={k:v for k,v in os.environ.items() if k not in {'PYTHONPATH','CODEX_THREAD_ID','CODEX_SESSION_ID','CLAUDE_SESSION_ID'}}
     env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8')
     interpreters={'baseline':a.baseline_python.absolute(),'candidate':a.candidate_python.absolute()};commands=[];records=[];failures=[]
@@ -52,7 +53,7 @@ def main():
     assert all(len(v)>=30 for v in query_sets.values())
     (out/'queries.json').write_text(json.dumps(query_sets,ensure_ascii=False,indent=2),encoding='utf-8')
     for label,python in interpreters.items():
-        identities[label]=run(label+'-identity',[python,'-I','-c','import json,sys,smm_local,importlib.metadata as m;print(json.dumps({"module":smm_local.__file__,"version":m.version("smm-local"),"python":sys.version,"dependencies":{n:m.version(n) for n in ["fastapi","mcp","pydantic","httpx","uvicorn"]}}))'])
+        identities[label]=run(label+'-identity',[python,'-I','-c','import json,sys,smm_local,importlib.metadata as m;print(json.dumps({"module":smm_local.__file__,"version":m.version("smm-local"),"python":sys.version,"dependencies":{d.metadata["Name"]:d.version for d in m.distributions()}}))'])
     assert identities['baseline']['dependencies']==identities['candidate']['dependencies'],'match full-product dependency versions before measuring'
     for asset in assets:
         original=Path(asset['path']);original_sha=file_sha(original)
