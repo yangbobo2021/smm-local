@@ -1,0 +1,183 @@
+{
+  "version": "0.7.0",
+  "source_revision": "4200ee347ab9f5f590a55f4b1fe9eb2b0d3f6a6c",
+  "platforms": {
+    "ubuntu-24.04": {
+      "status": "passed",
+      "run_id": 46987986654,
+      "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+      "commands": 24,
+      "inspection_sha256": "1fdbcc1f678e06ffcb788c3a4dd0c458172d7055e4ec2f0dbf0e3af04e5684cc",
+      "smoke_sha256": "69e7d205581eff427ce552ac72278878b1eee11d7602e486f877d28aa8716813",
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.7.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.7.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "feishu_storage_readonly_status": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "stdio_feishu_storage_readonly_status": true,
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      }
+    },
+    "windows-2022": {
+      "status": "passed",
+      "run_id": 46987986654,
+      "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+      "commands": 24,
+      "inspection_sha256": "f4640e578362c00892a4b5368d5bb4b78fcfe5cb056fb0b6e8d363bf53ceb26b",
+      "smoke_sha256": "61cf274b2de37bbed45b597b42cc33c581fc3222808fa1cc1e120b28b8db6016",
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.7.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.7.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "feishu_storage_readonly_status": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "stdio_feishu_storage_readonly_status": true,
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      }
+    },
+    "macos-15-intel": {
+      "status": "passed",
+      "run_id": 46988313597,
+      "python": "3.14.7 (main, Aug  5 2026, 10:29:49) [Clang 17.0.0 (clang-1700.6.4.2)]",
+      "commands": 24,
+      "inspection_sha256": "8ad6f907724a7cfcb3772ad51ed3e849499e7f71163e18773cda21509791a144",
+      "smoke_sha256": "13dd5883785a8ef0cd5537c127777cd14b6d0b46a94d7260e6d6341b9aee0764",
+      "checks": {
+        "isolated_utf8_roundtrip": true,
+        "smm-local": {
+          "version": "0.7.0",
+          "other_absent": true
+        },
+        "smm-hub": {
+          "version": "0.7.0",
+          "other_absent": true
+        },
+        "public_help": true,
+        "smm-search-zip": true,
+        "smm-source-adapter-zip": true,
+        "feishu_storage_readonly_status": true,
+        "local_project_document_text_sha256": "b4f4395a7bc5af01c4381e3b7dde19233461005cd9a02e4879b996b0985dbfe4",
+        "hub_project_document_text_sha256": "ae14e6b5479ecfc23e3af449cb41bf5fd019e2863e4d8dc1c579208fe2258ccb",
+        "stdio_feishu_storage_readonly_status": true,
+        "cli_import_search_original": true,
+        "stdio_mcp_search_original_schema": true,
+        "original_sha256": "2a50bac72ec6e339f4cc4ef5b75b199c0d196667604aa9f618ae86434455888c"
+      }
+    }
+  },
+  "runs": [
+    {
+      "conclusion": "cancelled",
+      "head_sha": "4200ee347ab9f5f590a55f4b1fe9eb2b0d3f6a6c",
+      "id": 46987986654,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "4200ee347ab9f5f590a55f4b1fe9eb2b0d3f6a6c",
+      "id": 46988313597,
+      "status": "completed"
+    }
+  ],
+  "artifacts": [
+    {
+      "run_id": 46987986654,
+      "name": "release-validation-ubuntu-24.04",
+      "sha256": "16227b1326c15b73d092d5c3bc2b469a1416fc7d9d85ab96ee11208b7625c48a",
+      "bytes": 7357,
+      "members_sha256": {
+        "artifact-inspection.json": "1fdbcc1f678e06ffcb788c3a4dd0c458172d7055e4ec2f0dbf0e3af04e5684cc",
+        "release-smoke.json": "69e7d205581eff427ce552ac72278878b1eee11d7602e486f877d28aa8716813"
+      }
+    },
+    {
+      "run_id": 46987986654,
+      "name": "release-validation-windows-2022",
+      "sha256": "a0e50e671494238487524e94ec9544a1199ba1f29d32e72b45200f5e8761ad55",
+      "bytes": 7428,
+      "members_sha256": {
+        "artifact-inspection.json": "f4640e578362c00892a4b5368d5bb4b78fcfe5cb056fb0b6e8d363bf53ceb26b",
+        "release-smoke.json": "61cf274b2de37bbed45b597b42cc33c581fc3222808fa1cc1e120b28b8db6016"
+      }
+    },
+    {
+      "run_id": 46987986654,
+      "name": "smm-hub",
+      "sha256": "11f0227cc531a1f5e854590e57e6f8dbdacddeeae091cb1e40b3e878bd362030",
+      "bytes": 219196,
+      "members_sha256": {
+        "smm_hub-0.7.0-py3-none-any.whl": "6c48a37bd338b7653ef3a80349ce1bf84ea33497c4492df23abff37fb3990520"
+      }
+    },
+    {
+      "run_id": 46987986654,
+      "name": "smm-local",
+      "sha256": "4d09f286de422c9afa602153fa90b90961ef19950ed65ddf9b278468af68eda8",
+      "bytes": 307021,
+      "members_sha256": {
+        "smm_local-0.7.0-py3-none-any.whl": "d3ca7dff7733162a94cb2861d33e1ca4f69e408bd8f8c7045059f0b7ad86a754"
+      }
+    },
+    {
+      "run_id": 46988313597,
+      "name": "release-validation-macos-15-intel",
+      "sha256": "88999943a92725291ba9e372686b32efb7a72ce4e30fa09b84ceb0469f82b070",
+      "bytes": 7415,
+      "members_sha256": {
+        "artifact-inspection.json": "8ad6f907724a7cfcb3772ad51ed3e849499e7f71163e18773cda21509791a144",
+        "release-smoke.json": "13dd5883785a8ef0cd5537c127777cd14b6d0b46a94d7260e6d6341b9aee0764"
+      }
+    },
+    {
+      "run_id": 46988313597,
+      "name": "smm-hub",
+      "sha256": "22c718542f0620890cc7dd967f6388f4f59f848e516d331a966250c22da9e993",
+      "bytes": 219198,
+      "members_sha256": {
+        "smm_hub-0.7.0-py3-none-any.whl": "cc15b2b0cace1617c954fae72ca2f7dee1a9a646c5955d03df2ede1c250c5750"
+      }
+    },
+    {
+      "run_id": 46988313597,
+      "name": "smm-local",
+      "sha256": "c63ffed564063dbd011c7c66bbae728bf520b6be294403679fa4623c933af434",
+      "bytes": 307020,
+      "members_sha256": {
+        "smm_local-0.7.0-py3-none-any.whl": "63aa3afa7d0d8b9bf4beea8022a69372d5cdc7b92a849e177d18cb6707dc0f2a"
+      }
+    }
+  ],
+  "unexecuted_job": {
+    "run_id": 46987986654,
+    "job": "verify (macos-15)",
+    "status_before_cancellation": "queued",
+    "runner_id": null,
+    "note": "Unassigned ARM job cancelled; do not count as a business failure or executed test. No precise queue cause asserted. Successful Windows/Ubuntu retained; same-source macOS15 Intel recovery completed using existing workflow input."
+  },
+  "scope": "Release package/source/metadata/RECORD/Skill and fresh CLI/stdio/document/status checks, not a repeat of all R011 or private Feishu business. Exact OS/architecture and original outcomes retained."
+}

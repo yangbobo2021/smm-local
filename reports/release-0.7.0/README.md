@@ -39,4 +39,12 @@ Hub包同步发布0.7.0，使用`smm-hub hub upgrade --version 0.7.0`；有Local
 
 本记录为发行准备，验证结果将在实际执行后追加。正式PyPI与公开附件的最终回执随GitHub Release发布；尚未执行的步骤不预记通过。
 
-本机发行预检通过：Local63/Hub54实际包成员、metadata/依赖/RECORD及两Skill逐件核对；两个独立新环境24条实际命令、UTF-8控制、CLI/stdio原文、Local/Hub文本项目与011只读存储状态通过。启动器旧组件提示回归1项通过。原始输出/命令受限保存在本次发行目录，公开构建与烟测摘要见同目录JSON；三OS结果仍待实际执行。
+本机发行预检通过：Local63/Hub54实际包成员、metadata/依赖/RECORD及两Skill逐件核对；两个独立新环境24条实际命令、UTF-8控制、CLI/stdio原文、Local/Hub文本项目与011只读存储状态通过。启动器旧组件提示回归1项通过。原始输出/命令受限保存在本次发行目录，公开构建与烟测摘要见同目录JSON；三OS实际结果见下节。
+
+## 三平台发行验证结果
+
+首轮[46987986654](https://github.com/yangbobo2021/smm-local/actions/runs/46987986654)的构建、Windows2022与Ubuntu24.04均成功；macOS15 ARM排队且runner_id为null，未开始业务，取消首轮以停止空队列，原run状态保留cancelled。不臆断确切队列原因，也不将其计为Mac业务失败或通过。用现有白名单入口只补Mac：[46988313597](https://github.com/yangbobo2021/smm-local/actions/runs/46988313597)，macOS15 Intel实际通过。两次使用同一4200ee3源码、相同工作流和检查脚本，publish均skipped。
+
+三OS各24条命令及真实stdio完成，双包源码/版本/metadata/RECORD、两个Skill与pin、原文/两端项目文档、011只读状态均通过。7份原始artifact ZIP已按GitHub API digest、CRC与逐成员SHA完整核验；产品成员与metadata分别等于本机已核候选。记录和真实平台/架构见[CI索引](ci-validation.json)。本机macOS ARM64预检另有原件，不伪称未执行的ARM CI通过。补齐后不重复两端或R011整批业务。
+
+最终干净上下文发行PR审查ready、无未关闭发现，见[审查摘要](review-summary.json)。Reviewer独立核对源码差异、用户入口/升级/授权、两fresh安装及三OS的7份原始ZIP与24命令/stdio结果；原状态文字冲突已修正。允许合并发行准备、固定标签与Trusted Publishing，正式PyPI/Release字节及latest必须随后真实核验，未预记通过。本次追加CI/审查记录不改变4200ee3的产品、metadata、Skill、依赖、验证脚本或工作流，不重复业务。
