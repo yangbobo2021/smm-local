@@ -1,8 +1,8 @@
 # 项目知识检索：父子意图导航
 
-更新日期：2026-11-30。
+更新日期：2026-12-02。
 
-本目录记录[父意图](intent.md)及六项独立变更的关系。005已由[PR #30](https://github.com/yangbobo2021/smm-local/pull/30)实现、验收并合并。维护者于2026-11-22授权代理自主推进006的SPEC、PLAN、实现与验证，每阶段经PR合并后继续；006的规格与计划已分别由[PR #31](https://github.com/yangbobo2021/smm-local/pull/31)和[PR #32](https://github.com/yangbobo2021/smm-local/pull/32)依序合并；实施、验收及独立审查记录见[PR #33](https://github.com/yangbobo2021/smm-local/pull/33)和[当前证据](../006-local-document-search/evidence/README.md)。006 实现 PR #33 已合并。007 的规格/计划和实现PR #39已按阶段合并，维护者接受剩余验收缺口，完整验收仍未通过；008已明确首版docx/xlsx/PDF文字表格、必要的本地PDF OCR及创建端处理/同步责任，暂不支持图片或外部模型，意图已由[PR #40](https://github.com/yangbobo2021/smm-local/pull/40)合并，SPEC已由[PR #41](https://github.com/yangbobo2021/smm-local/pull/41)合并，PLAN已确认，合并后进入实现与验证；009简化意图及SPEC已确认，实施计划PR #49已合并；候选实现PR #50为草稿，核心分配检查通过，按2026-12-01确认取消Windows/Ubuntu额外实机验收，保留本机剩余项及常规CI；010仍为草稿，不将其余范围一并视为确认。
+本目录记录[父意图](intent.md)、原六项子意图及新增的 011 优化意图。005–010 的实现已按阶段合并；合并不代表所有历史验收缺口消失，具体状态见各项证据与[0.6.0 发行记录](../../reports/release-0.6.0/README.md)。011 独立解决本机飞书历史资料的磁盘占用问题，意图已由维护者确认，SPEC 尚待起草。
 
 ## 子意图
 
@@ -11,11 +11,12 @@
 | 005 | [对话上传控制与本机 / Hub 联合检索](../005-selective-conversation-upload/intent.md) | 首先形成对话联合检索语义；与 007 对齐上传边界 | 已实现并验收 | [PR #30](https://github.com/yangbobo2021/smm-local/pull/30)；[证据](../005-selective-conversation-upload/evidence/20261122-native-completion/README.md) |
 | 006 | [本机文档检索](../006-local-document-search/intent.md) | Markdown/UTF-8文本、本机明确纳入与刷新 | [SPEC](../006-local-document-search/spec.md) / [PLAN](../006-local-document-search/plan.md)已合并；[实施与验收记录](../006-local-document-search/evidence/README.md) | [PR #31](https://github.com/yangbobo2021/smm-local/pull/31) / [#32](https://github.com/yangbobo2021/smm-local/pull/32) / [#33](https://github.com/yangbobo2021/smm-local/pull/33) |
 | 007 | [Hub 文档检索与同步](../007-hub-document-search/intent.md) | 承接 006；按项目同步、两端网页资料库及创建端管理 | [SPEC](../007-hub-document-search/spec.md) / [PLAN](../007-hub-document-search/plan.md)及实现PR已合并；维护者接受验收缺口后合入，未标完整通过 | [#37](https://github.com/yangbobo2021/smm-local/pull/37) / [#38](https://github.com/yangbobo2021/smm-local/pull/38) / [#39](https://github.com/yangbobo2021/smm-local/pull/39)；[当前证据](../007-hub-document-search/evidence/README.md) |
-| 008 | [常用文档格式支持](../008-document-format-support/intent.md) | 扩展006/007；首版docx/xlsx/PDF文字表格，图片留后续 | 意图及[SPEC](../008-document-format-support/spec.md)已合并；[PLAN](../008-document-format-support/plan.md)已确认，合并后进入实现与验证 | [意图PR #40](https://github.com/yangbobo2021/smm-local/pull/40)；[SPEC PR #41](https://github.com/yangbobo2021/smm-local/pull/41)；本阶段PLAN提交 |
-| 009 | [本机飞书聊天历史检索](../009-feishu-history-search/intent.md) | 飞书内容统一项目；本机检索消息/回复并读原文，文档处理由010承接 | 意图及[SPEC](../009-feishu-history-search/spec.md)已确认；[PLAN](../009-feishu-history-search/plan.md)PR #49已合并；[实现PR #50](https://github.com/yangbobo2021/smm-local/pull/50)草稿，完整验收仍未通过 | [调研报告](../009-feishu-history-search/research.md)；[调研归档PR #45](https://github.com/yangbobo2021/smm-local/pull/45) |
-| 010 | [飞书每日讨论与关联文档检索](../010-feishu-context-understanding/intent.md) | 承接009；按北京时间每天一段，关联Docx、普通表格及多维表格，会话统一选择且无外部处理 | [意图](../010-feishu-context-understanding/intent.md)、[SPEC](../010-feishu-context-understanding/spec.md)及[PLAN](../010-feishu-context-understanding/plan.md)已按2026-12-01决定修订并获准提交合并，尚未实现 | [意图PR #51](https://github.com/yangbobo2021/smm-local/pull/51)、[SPEC草稿PR #52](https://github.com/yangbobo2021/smm-local/pull/52)已合并；本轮为后续修订 |
+| 008 | [常用文档格式支持](../008-document-format-support/intent.md) | 扩展006/007；首版docx/xlsx/PDF文字表格，图片留后续 | 实现已合并并随0.5.0发布；保留原验收限制 | [PR #43](https://github.com/yangbobo2021/smm-local/pull/43)；[发行记录及限制](../../reports/release-0.5.0/README.md) |
+| 009 | [本机飞书聊天历史检索](../009-feishu-history-search/intent.md) | 飞书内容统一项目；本机检索消息/回复并读原文，文档处理由010承接 | 实现已合并并随0.6.0发布；独立业务审查通过，保留原生证据登记限制 | [PR #50](https://github.com/yangbobo2021/smm-local/pull/50)；[发行记录及限制](../../reports/release-0.6.0/README.md) |
+| 010 | [飞书每日讨论与关联文档检索](../010-feishu-context-understanding/intent.md) | 承接009；按北京时间每天一段，关联Docx、普通表格及多维表格，会话统一选择且无外部处理 | 已实现、验收并随0.6.0发布；实际验证范围见报告 | [PR #54](https://github.com/yangbobo2021/smm-local/pull/54)；[验收报告](../010-feishu-context-understanding/evidence/acceptance.md) |
+| 011 | [飞书历史资料存储优化](../011-feishu-storage-optimization/intent.md) | 承接009/010；减少本机占用并保留检索、原文能力 | 意图已确认，SPEC 待起草 | 本阶段仅提交意图，尚未实现 |
 
-以上是能力的交付关系，不预先约定代码结构，也不表示任一前置能力已经存在。推荐先推进 005、006，再推进 007；008 和 009 可按前置条件准备，010 在相关基础能力上推进。具体实施顺序由后续计划确认。
+原六项按 005、006，随后 007，以及相关基础上的 008–010 逐步交付。新增 011 在 009/010 已有能力上独立确认范围和验收，不重新确认其他子项，也不预先约定代码结构。
 
 ## 文档职责
 
