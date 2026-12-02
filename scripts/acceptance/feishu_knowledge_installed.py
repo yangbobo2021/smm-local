@@ -53,7 +53,7 @@ def main():
         sequence+=1
         return json.loads(run('cli-'+str(sequence).zfill(3),[smm,'--db',db,*argv],timeout=60))
     def py(label,code,*argv):
-        return json.loads(run(label,[python,'-I','-c',code,*argv]))
+        return json.loads(run(label,[python,'-I','-X','utf8','-c',code,*argv]))
     imported=py('installed-identity','import json,sys,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix,"path":sys.path,"version":sys.version}))')
     # Homebrew has a stdlib sitecustomize before venv site-packages. A unique
     # .pth explicitly loads our test module on all interpreters, including -I.
@@ -122,7 +122,7 @@ def main():
         async def stdio():
             from mcp import ClientSession,StdioServerParameters
             from mcp.client.stdio import stdio_client
-            params=StdioServerParameters(command=str(python),args=['-I','-m','smm_local.mcp_server','--db',str(db)],env=env)
+            params=StdioServerParameters(command=str(python),args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(db)],env=env)
             with (root/'mcp.stderr').open('w',encoding='utf-8') as err:
                 async with stdio_client(params,errlog=err) as (reader,writer):
                     async with ClientSession(reader,writer) as session:

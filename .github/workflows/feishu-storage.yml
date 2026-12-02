@@ -97,7 +97,7 @@ jobs:
       - name: Cleanup macOS bounded volume
         if: always() && runner.os == 'macOS'
         shell: bash
-        run: hdiutil detach "$RUNNER_TEMP/smm011-volume"
+        run: uv run --frozen --extra test python scripts/acceptance/feishu_storage_volume_cleanup.py --mount "$RUNNER_TEMP/smm011-volume" --output "$RUNNER_TEMP/smm011-business/volume-cleanup"
       - name: Cleanup Windows bounded disk
         if: always() && runner.os == 'Windows'
         shell: pwsh

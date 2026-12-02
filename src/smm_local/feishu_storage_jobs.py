@@ -39,7 +39,7 @@ class StorageJobs:
         self._save(task)
 
     def _cancelled(self,task):
-        return self.shutdown.is_set() or self.storage.task(task['id']).get('cancel_requested',False)
+        return self.shutdown.is_set() or self.storage.task_record(task['id']).get('cancel_requested',False)
 
     def _check(self,task):
         now=time.monotonic()
@@ -76,7 +76,7 @@ class StorageJobs:
                 if task.get('token_hash')==token_hash:
                     if task['status']=='cleanup_pending':
                         task['cleanup_requested']=True;save_state(self.db.db_path,task)
-                    return task
+                    return self.storage.task(task['id'])
             payload=self.storage.validate(token);self._writers()
             if any(t['status'] in {'pending','running','stopping','cleanup_pending'} for t in self.storage.tasks().values()):
                 raise ArchiveBusy()
@@ -101,7 +101,7 @@ class StorageJobs:
 
     def stop(self,task_id):
         with control_lock(self.root/'control.lock'):
-            task=self.storage.task(task_id)
+            task=self.storage.task_record(task_id)
             if task['status'] in {'pending','running','stopping'}:
                 task['cancel_requested']=True
                 if task['phase']=='pending':
@@ -115,7 +115,7 @@ class StorageJobs:
                     task['status']='stopping'
                     task['stop_disposition']='正在完成短切换及可用性收尾' if task.get('committed') or task['phase']=='switching' else '已请求停止，等待撤销未发布候选'
                 save_state(self.db.db_path,task)
-        return task
+        return self.storage.task(task_id)
 
     def start_worker(self):
         with self.lock:

@@ -94,7 +94,7 @@ def main():
         expected=ledger(original);(root/'independent-ledger.json').write_text(json.dumps(expected,ensure_ascii=False))
         candidate=root/'retained.sqlite3';shutil.copyfile(original,candidate);candidate.chmod(0o600)
         code="import json,sys;from pathlib import Path;from smm_local.core import Archive;from smm_local.feishu import Feishu;from smm_local.feishu_storage import Storage;from smm_local.feishu_storage_jobs import StorageJobs;d=Archive(Path(sys.argv[1]));Feishu(d);j=StorageJobs(d);t=j.start(Storage(d).preview(apply_retention=True)['preview_token']);j.run_pending(once=True);r=j.storage.task(t['id']);print(json.dumps(r));assert r['status']=='succeeded'"
-        execution=subprocess.run([str(a.python.absolute()),'-I','-c',code,str(candidate)],capture_output=True,timeout=300)
+        execution=subprocess.run([str(a.python.absolute()),'-I','-X','utf8','-c',code,str(candidate)],capture_output=True,timeout=300)
         (root/'candidate.stdout').write_bytes(execution.stdout);(root/'candidate.stderr').write_bytes(execution.stderr);assert execution.returncode==0,execution.stderr
         # Verify every identity and every character using the independent wire
         # reader before constructing the plain control.

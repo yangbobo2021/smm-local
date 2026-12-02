@@ -53,7 +53,7 @@ def main():
     assert all(len(v)>=30 for v in query_sets.values())
     (out/'queries.json').write_text(json.dumps(query_sets,ensure_ascii=False,indent=2),encoding='utf-8')
     for label,python in interpreters.items():
-        identities[label]=run(label+'-identity',[python,'-I','-c','import json,sys,smm_local,importlib.metadata as m;print(json.dumps({"module":smm_local.__file__,"version":m.version("smm-local"),"python":sys.version,"dependencies":{d.metadata["Name"]:d.version for d in m.distributions()}}))'])
+        identities[label]=run(label+'-identity',[python,'-I','-X','utf8','-c','import json,sys,smm_local,importlib.metadata as m;print(json.dumps({"module":smm_local.__file__,"version":m.version("smm-local"),"python":sys.version,"dependencies":{d.metadata["Name"]:d.version for d in m.distributions()}}))'])
     assert identities['baseline']['dependencies']==identities['candidate']['dependencies'],'match full-product dependency versions before measuring'
     for asset in assets:
         original=Path(asset['path']);original_sha=file_sha(original)
@@ -67,12 +67,12 @@ def main():
             path.chmod(0o600)
             states[asset['id']][label]={'db':path,'python':python,'original_sha256':original_sha}
             init='import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1]);d.set_settings(sync_paused=True);c=d.connect();c.execute("PRAGMA wal_checkpoint(TRUNCATE)");c.execute("VACUUM");c.execute("PRAGMA wal_checkpoint(TRUNCATE)");c.close();print(json.dumps({"ok":True}))'
-            run(asset['id']+'-'+label+'-init',[python,'-I','-c',init,path])
+            run(asset['id']+'-'+label+'-init',[python,'-I','-X','utf8','-c',init,path])
             if label=='candidate' and not asset.get('prepared_candidate'):
                 code='import json,sys;from smm_local.core import Archive;from smm_local.feishu import Feishu;from smm_local.feishu_storage import Storage;from smm_local.feishu_storage_jobs import StorageJobs;d=Archive(sys.argv[1]);Feishu(d);j=StorageJobs(d);t=j.start(Storage(d).preview()["preview_token"]);j.run_pending(once=True);r=j.storage.task(t["id"]);print(json.dumps(r));assert r["status"]=="succeeded"'
-                task=run(asset['id']+'-lossless',[python,'-I','-c',code,path]);states[asset['id']][label]['task']=task
+                task=run(asset['id']+'-lossless',[python,'-I','-X','utf8','-c',code,path]);states[asset['id']][label]['task']=task
             boot='import json,sys;from smm_local.core import Archive;from smm_local.service import ensure_service;print(json.dumps(ensure_service(Archive(sys.argv[1]),sync_on_start=False)))'
-            states[asset['id']][label]['endpoint']=run(asset['id']+'-'+label+'-endpoint',[python,'-I','-c',boot,path])
+            states[asset['id']][label]['endpoint']=run(asset['id']+'-'+label+'-endpoint',[python,'-I','-X','utf8','-c',boot,path])
         assert file_sha(original)==original_sha,'read-only source changed'
     def persist(item,value):
         raw=json.dumps(value,ensure_ascii=False,separators=(',',':')).encode('utf-8');sha=hashlib.sha256(raw).hexdigest()
@@ -97,7 +97,7 @@ def main():
             for asset_id,pair in states.items():
                 for label,state in pair.items():
                     error=stack.enter_context((out/(asset_id+'-'+label+'-stdio.stderr')).open('w',encoding='utf-8'))
-                    io=await stack.enter_async_context(stdio_client(StdioServerParameters(command=str(state['python']),args=['-I','-m','smm_local.mcp_server','--db',str(state['db'])],env=env),errlog=error))
+                    io=await stack.enter_async_context(stdio_client(StdioServerParameters(command=str(state['python']),args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(state['db'])],env=env),errlog=error))
                     session=await stack.enter_async_context(ClientSession(*io));await session.initialize();sessions[asset_id,label]=session
             async def request(interface,asset_id,label,kind,query=None,reference=None):
                 state=states[asset_id][label];reading=reference is not None
@@ -113,7 +113,7 @@ def main():
                     req=Request(endpoint['url'].rstrip('/')+path,data=json.dumps(body).encode(),headers={'Content-Type':'application/json','X-SMM-Service':endpoint['token']})
                     with urlopen(req,timeout=60) as response:value=json.load(response)
                 else:
-                    argv=[str(state['python']),'-I','-m','smm_local.cli','--db',str(state['db'])]
+                    argv=[str(state['python']),'-I','-X','utf8','-m','smm_local.cli','--db',str(state['db'])]
                     argv+=['feishu','read' if reading else 'search'] if kind=='knowledge' else ['read' if reading else 'search']
                     argv+=['--reference',reference] if reading else [query,'--scope','all','--local','--limit','5']
                     result=subprocess.run(argv,env=env,cwd=out,capture_output=True,timeout=60)
@@ -158,7 +158,7 @@ def main():
     finally:
         for asset_id,pair in states.items():
             for label,state in pair.items():
-                run(asset_id+'-'+label+'-stop',[state['python'],'-I','-m','smm_local.cli','--db',state['db'],'stop-on-demand'])
+                run(asset_id+'-'+label+'-stop',[state['python'],'-I','-X','utf8','-m','smm_local.cli','--db',state['db'],'stop-on-demand'])
         (out/'identities.json').write_text(json.dumps(identities,indent=2),encoding='utf-8')
     physical={}
     for asset_id,pair in states.items():

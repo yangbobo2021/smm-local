@@ -73,7 +73,7 @@ def main():
         (out/'commands.json').write_text(json.dumps(commands,indent=2),encoding='utf-8')
         assert result.returncode in allowed,(name,result.stderr.decode('utf-8','replace'))
         return result
-    samples=json.loads(command('official-06-citations',[a.baseline_python.absolute(),'-I','-c',OLD_REFS,path]).stdout)
+    samples=json.loads(command('official-06-citations',[a.baseline_python.absolute(),'-I','-X','utf8','-c',OLD_REFS,path]).stdout)
     (out/'expected-old-citations.json').write_text(json.dumps(samples,ensure_ascii=False,indent=2),encoding='utf-8')
     from smm_local.core import Archive
     from smm_local.service import running_service,_request

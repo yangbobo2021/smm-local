@@ -114,7 +114,7 @@ print(json.dumps({'seeded':2}))'''
     async def stdio():
         from mcp import ClientSession,StdioServerParameters
         from mcp.client.stdio import stdio_client
-        params=StdioServerParameters(command=str(python),args=['-I','-m','smm_local.mcp_server','--db',str(db)],env=env)
+        params=StdioServerParameters(command=str(python),args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(db)],env=env)
         with (root/'storage-mcp.stderr').open('w',encoding='utf-8') as error:
             async with stdio_client(params,errlog=error) as (reader,writer):
                 async with ClientSession(reader,writer) as session:

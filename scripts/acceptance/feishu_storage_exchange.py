@@ -66,7 +66,7 @@ def validate(check,body,table=None):
   assert {key:table[key] for key in check['table']}==check['table']
 def cli(check,table=False):
  import subprocess
- args=[sys.executable,'-I','-m','smm_local.cli','--db',str(path)]
+ args=[sys.executable,'-I','-X','utf8','-m','smm_local.cli','--db',str(path)]
  args+=['read'] if 'conversation' in check['kind'] else ['feishu','read']
  args+=['--reference',check['reference']]
  if check['kind']=='day':args+=['--limit','50']
@@ -76,7 +76,7 @@ def cli(check,table=False):
   assert r.returncode!=0 and check['error'] in r.stderr.decode('utf-8');return
  assert r.returncode==0,r.stderr.decode('utf-8');return json.loads(r.stdout)
 async def main():
- params=StdioServerParameters(command=sys.executable,args=['-I','-m','smm_local.mcp_server','--db',str(path)])
+ params=StdioServerParameters(command=sys.executable,args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(path)])
  with (root/'stdio.stderr').open('w',encoding='utf-8') as error:
   async with stdio_client(params,errlog=error) as (reader,writer):
    async with ClientSession(reader,writer) as session:
@@ -115,7 +115,7 @@ async def main():
         r=await session.call_tool('read_feishu_knowledge',data);assert not r.isError;body=json.loads(r.content[0].text)
        else:
         import subprocess
-        r=subprocess.run([sys.executable,'-I','-m','smm_local.cli','--db',str(path),'feishu','read','--reference',check['reference'],'--limit','50','--page-token',data['page_token']],capture_output=True,timeout=30);assert r.returncode==0,r.stderr;body=json.loads(r.stdout)
+        r=subprocess.run([sys.executable,'-I','-X','utf8','-m','smm_local.cli','--db',str(path),'feishu','read','--reference',check['reference'],'--limit','50','--page-token',data['page_token']],capture_output=True,timeout=30);assert r.returncode==0,r.stderr;body=json.loads(r.stdout)
        data.pop('page_token',None)
       table=None
       if check['kind']=='resource':table=cli(check,True) if interface=='cli' else _request(endpoint,api,method='POST',data={**data,'view':'table'}) if interface=='http' else await mcp(check,True)
@@ -127,11 +127,11 @@ async def main():
     with db.connect() as con:source_ids=[r[0] for r in con.execute('SELECT id FROM feishu_sources WHERE active=1')]
     assert source_ids
     for source_id in source_ids:
-     result=subprocess.run([sys.executable,'-I','-m','smm_local.cli','--db',str(path),'feishu','remove',source_id],capture_output=True,timeout=30)
+     result=subprocess.run([sys.executable,'-I','-X','utf8','-m','smm_local.cli','--db',str(path),'feishu','remove',source_id],capture_output=True,timeout=30)
      assert result.returncode==0,result.stderr
     for check in manifest['checks']:
      if check['kind']!='resource':continue
-     args=[sys.executable,'-I','-m','smm_local.cli','--db',str(path),'feishu','read','--reference',check['reference']]
+     args=[sys.executable,'-I','-X','utf8','-m','smm_local.cli','--db',str(path),'feishu','read','--reference',check['reference']]
      result=subprocess.run(args,capture_output=True,timeout=30)
      assert result.returncode!=0 and '资格' in result.stderr.decode('utf-8')
      response=await session.call_tool('read_feishu_knowledge',{'reference':check['reference']})

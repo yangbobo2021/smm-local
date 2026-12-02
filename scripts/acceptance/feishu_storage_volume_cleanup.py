@@ -1,0 +1,36 @@
+"""Bounded, non-forced detach of the marked macOS acceptance volume."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--mount',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args();assert sys.platform=='darwin'
+    out=a.output;out.mkdir(parents=True,exist_ok=False);mount=a.mount.resolve()
+    if not mount.is_mount():
+        (out/'result.json').write_text(json.dumps({'status':'already_absent','mount':str(mount)}));return
+    marker=json.loads((mount/'.smm011-volume.json').read_text(encoding='utf-8'))
+    assert marker.get('purpose')=='011 isolated bounded-volume acceptance'
+    deadline=time.monotonic()+30;attempts=[]
+    while True:
+        result=subprocess.run(['hdiutil','detach',str(mount)],capture_output=True,timeout=15)
+        name=str(len(attempts)+1).zfill(2)
+        (out/(name+'.stdout')).write_bytes(result.stdout);(out/(name+'.stderr')).write_bytes(result.stderr)
+        attempts.append({'attempt':len(attempts)+1,'exit_code':result.returncode})
+        (out/'attempts.json').write_text(json.dumps(attempts,indent=2))
+        if result.returncode==0:
+            assert not mount.is_mount()
+            (out/'result.json').write_text(json.dumps({'status':'detached','forced':False,'attempts':len(attempts)}));return
+        if time.monotonic()>=deadline:break
+        time.sleep(.5)
+    handles=subprocess.run(['/usr/sbin/lsof','-nP','+D',str(mount)],capture_output=True,timeout=10)
+    (out/'remaining-handles.stdout').write_bytes(handles.stdout);(out/'remaining-handles.stderr').write_bytes(handles.stderr)
+    raise RuntimeError('Owned test volume still busy after bounded non-forced detach; inspect original receipts')
+
+
+if __name__=='__main__':main()

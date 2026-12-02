@@ -19,7 +19,7 @@ TESTS=[
  'test_feishu_storage_entries.py','test_feishu_storage_frames.py','test_feishu_storage_retention.py',
  'test_feishu_storage_safety.py','test_feishu_storage_lifecycle.py','test_feishu_storage_access.py',
  'test_feishu_storage_legacy_order.py','test_feishu_storage_read_windows.py','test_feishu_storage_faults.py','test_feishu_retention_history.py',
- 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py','test_011_batch_reader.py','test_011_source_boundaries.py']
+ 'test_011_retention_identity.py','test_011_maintenance_budget.py','test_011_native_handles.py','test_011_batch_reader.py','test_011_source_boundaries.py','test_011_terminal_handoff.py']
 HELPERS=['conftest.py','feishu_fixture.py','feishu_retention_scan.py','feishu_storage_process.py','feishu_storage_service.py','feishu_knowledge_fixture.py','test_feishu_cloud_documents.py']
 
 
@@ -41,7 +41,7 @@ def main():
         commands.append({'name':name,'argv':[str(v) for v in argv],'cwd':str(cwd or out),'exit_code':result.returncode,
             'stdout_sha256':hashlib.sha256(result.stdout).hexdigest(),'stderr_sha256':hashlib.sha256(result.stderr).hexdigest()})
         (out/'commands.json').write_text(json.dumps(commands,ensure_ascii=False,indent=2),encoding='utf-8')
-        assert result.returncode==0,(name,result.stderr.decode('utf-8','replace')[-4000:])
+        assert result.returncode==0,(name,result.stderr.decode('utf-8','replace')[-4000:],result.stdout.decode('utf-8','replace')[-6000:])
         return result.stdout
     original={}
     if a.fixture_manifest:
@@ -60,15 +60,15 @@ def main():
         run('export-base-lock',['uv','export','--frozen','--no-emit-project','--no-hashes','--output-file',requirements],cwd=repo)
         run('install-base-runtime',['uv','pip','sync','--python',python,requirements])
         run('install-candidate',['uv','pip','install','--no-deps','--python',python,wheel])
-    identity=json.loads(run('installed-identity',[python,'-I','-c','import json,sys,os,getpass,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix,"version":sys.version,"user":getpass.getuser(),"uid":os.getuid() if hasattr(os,"getuid") else None}))']))
+    identity=json.loads(run('installed-identity',[python,'-I','-X','utf8','-c','import json,sys,os,getpass,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix,"version":sys.version,"user":getpass.getuser(),"uid":os.getuid() if hasattr(os,"getuid") else None}))']))
     assert str(repo/'src') not in identity['module'],identity
     if os.name=='nt':
-        elevated=json.loads(run('ordinary-identity',[python,'-I','-c','import ctypes,json;print(json.dumps({"administrator":bool(ctypes.windll.shell32.IsUserAnAdmin())}))']))
+        elevated=json.loads(run('ordinary-identity',[python,'-I','-X','utf8','-c','import ctypes,json;print(json.dumps({"administrator":bool(ctypes.windll.shell32.IsUserAnAdmin())}))']))
         assert not elevated['administrator'],'011 business probe must run as ordinary Windows user'
     else:assert identity['uid']!=0,'011 business probe must run as ordinary user'
-    package_hashes=json.loads(run('installed-files',[python,'-I','-c',
+    package_hashes=json.loads(run('installed-files',[python,'-I','-X','utf8','-c',
         'import json,hashlib,pathlib,smm_local;p=pathlib.Path(smm_local.__file__).parent;print(json.dumps({str(f.relative_to(p)):hashlib.sha256(f.read_bytes()).hexdigest() for f in p.rglob("*") if f.is_file() and f.suffix in {".py",".html",".js",".css"}}))']))
-    site=Path(json.loads(run('guard-install-location',[python,'-I','-c','import json,sysconfig;print(json.dumps(sysconfig.get_path("purelib")))'])))
+    site=Path(json.loads(run('guard-install-location',[python,'-I','-X','utf8','-c','import json,sysconfig;print(json.dumps(sysconfig.get_path("purelib")))'])))
     shutil.copyfile(repo/'scripts/acceptance/feishu_storage_offline_guard.py',site/'smm011_offline_guard.py')
     (site/'smm011_offline_guard.pth').write_text('import smm011_offline_guard\n',encoding='utf-8')
     wheel_identity=None
@@ -97,7 +97,7 @@ def main():
         hubwheel=next(a.wheels.resolve().glob('smm_hub-*.whl'))
         run('install-hub-only',['uv','pip','install','--python',hubpython,hubwheel])
         code='import importlib.util,json,sys;assert importlib.util.find_spec("smm_local") is None;from smm_hub._archive import Archive;from smm_hub.hub import create_hub;d=Archive(sys.argv[1]);app=create_hub(d,"isolated-011-"+"x"*40);p=d.create_project("hub-only-project");print(json.dumps({"local_absent":True,"project":p,"routes":len(app.routes)}))'
-        run('hub-base-isolation',[hubpython,'-I','-c',code,out/'hub-only.sqlite3'])
+        run('hub-base-isolation',[hubpython,'-I','-X','utf8','-c',code,out/'hub-only.sqlite3'])
     result={'status':'passed','suite':a.suite,'platform':sys.platform,'installed':identity,'fixture_manifest':original,'product_files_sha256':package_hashes,'wheel':wheel_identity,
         'scope':'installed native CLI/HTTP/stdio plus declared retention/codec/process tests; physical full-volume and exchange measured separately'}
     (out/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False))

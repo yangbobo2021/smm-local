@@ -8,7 +8,7 @@ import time
 from uuid import uuid4
 
 from . import archive_codec as codec, references
-from .archive_access import maintenance_root, ArchiveBusy
+from .archive_access import maintenance_root, ArchiveBusy, Lease, state_for
 from .archive_protocol import canonical, digest, sign, verify,atomic_json,control_lock
 from .feishu_cli import FeishuError
 
@@ -75,14 +75,39 @@ class Storage:
     def tasks(self):
         return task_states(self.db.db_path)
 
-    def task(self, task_id):
+    def task_record(self, task_id):
+        """Durable facts for scheduling, cancellation and accepted-token replay."""
         task = self.tasks().get(task_id)
         if task is None:
             raise FeishuError('input','未知存储任务，请使用optimize/status返回的任务ID')
         return task
 
+    def observed_tasks(self):
+        """Do not advertise usable completion before its exclusive handoff.
+
+        The final checkpoint must remain durable while the owner measures the
+        result. Only the current task's public response is masked; history and
+        recovery/scheduler facts remain unchanged. The lease probe never opens
+        SQLite or initiates recovery, and never waits for the worker.
+        """
+        tasks=self.tasks();current=state_for(self.db.db_path)
+        if current and current.get('phase')=='finished' and current['id'] in tasks:
+            try:
+                with Lease(str(self.db.db_path.resolve())+'.access.lock'):pass
+            except ArchiveBusy:
+                latest=state_for(self.db.db_path)
+                if latest and latest['id']==current['id'] and latest.get('phase')=='finished':
+                    tasks[current['id']]={**latest,'status':'running','phase':'finishing'}
+        return tasks
+
+    def task(self, task_id):
+        task=self.observed_tasks().get(task_id)
+        if task is None:
+            raise FeishuError('input','未知存储任务，请使用optimize/status返回的任务ID')
+        return task
+
     def status(self):
-        tasks = self.tasks()
+        tasks = self.observed_tasks()
         try:
             with self.db.connect() as con:
                 exists = con.execute("SELECT 1 FROM sqlite_master WHERE name='feishu_retention'").fetchone()

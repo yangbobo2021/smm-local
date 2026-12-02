@@ -52,7 +52,7 @@ def save(label,options,body):
  receipts.append({'interface':label,'options':options,'response_sha256':sha})
 async def main():
  with (root/'stdio.stderr').open('w') as err:
-  async with stdio_client(StdioServerParameters(command=sys.executable,args=['-I','-m','smm_local.mcp_server','--db',str(path)]),errlog=err) as (r,w):
+  async with stdio_client(StdioServerParameters(command=sys.executable,args=['-I','-X','utf8','-m','smm_local.mcp_server','--db',str(path)]),errlog=err) as (r,w):
    async with ClientSession(r,w) as session:
     await session.initialize()
     async def call(interface,action,data):
@@ -61,7 +61,7 @@ async def main():
       response=await session.call_tool(('read_' if action=='read' else 'search_')+'feishu_knowledge',data)
       assert not response.isError,response;body=json.loads(response.content[0].text)
      else:
-      args=[sys.executable,'-I','-m','smm_local.cli','--db',str(path),'feishu',action]
+      args=[sys.executable,'-I','-X','utf8','-m','smm_local.cli','--db',str(path),'feishu',action]
       if action=='search':args += [data['query'],'--local','--limit','50']
       else:
        for k,v in data.items():args += ['--'+k.replace('_','-'),str(v)]
@@ -109,11 +109,11 @@ def main():
     for i,entry in enumerate(json.loads(a.input_index.read_text())):
         root=out/str(i);root.mkdir();source=Path(entry['path']);sha=hashlib.sha256(source.read_bytes()).hexdigest()
         path=root/'archive.sqlite3';shutil.copyfile(source,path);path.chmod(0o600)
-        before=subprocess.run([str(a.baseline_python.absolute()),'-I','-c',PREPARE,str(path)],capture_output=True,timeout=120)
+        before=subprocess.run([str(a.baseline_python.absolute()),'-I','-X','utf8','-c',PREPARE,str(path)],capture_output=True,timeout=120)
         (root/'prepare.stdout').write_bytes(before.stdout);(root/'prepare.stderr').write_bytes(before.stderr);assert before.returncode==0,before.stderr
         (root/'oracle.json').write_bytes(before.stdout)
         env={**os.environ,'SMM011_OFFLINE':'1','SMM011_AUDIT_FILE':str(root/'offline-audit.jsonl')}
-        after=subprocess.run([str(a.python.absolute()),'-I','-c',VALIDATE,str(root)],env=env,capture_output=True,timeout=300)
+        after=subprocess.run([str(a.python.absolute()),'-I','-X','utf8','-c',VALIDATE,str(root)],env=env,capture_output=True,timeout=300)
         (root/'validate.stdout').write_bytes(after.stdout);(root/'validate.stderr').write_bytes(after.stderr)
         assert hashlib.sha256(source.read_bytes()).hexdigest()==sha
         assert after.returncode==0,after.stderr.decode()[-4000:]
