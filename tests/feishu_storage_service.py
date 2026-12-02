@@ -7,6 +7,7 @@ import time
 
 from smm_local.service import running_service,_request,stop_on_demand
 from feishu_storage_process import environment
+from feishu_storage_actors import OwnedPython,python_argv
 
 SERVICE=r'''
 import os,json,sys,time,getpass
@@ -34,13 +35,15 @@ serve(Archive(sys.argv[1]),'127.0.0.1',0,on_demand=True,sync_on_start=False)
 def launch_service(db,coord):
     db.set_settings(sync_paused=True)
     out=(coord/'server.stdout').open('wb');err=(coord/'server.stderr').open('wb')
-    child=subprocess.Popen([sys.executable,'-I','-c',SERVICE,str(db.db_path),str(coord)],
-        cwd=coord,env=environment(),stdout=out,stderr=err)
+    child=OwnedPython(subprocess.Popen(python_argv('-c',SERVICE,str(db.db_path),str(coord)),
+        cwd=coord,env=environment(),stdout=out,stderr=err),coord)
     out.close();err.close()
     deadline=time.monotonic()+15
     while child.poll() is None and time.monotonic()<deadline:
         endpoint=running_service(db)
-        if endpoint:return child,endpoint
+        if endpoint:
+            child.enroll()
+            return child,endpoint
         time.sleep(.03)
     if child.poll() is None:child.kill();child.wait(timeout=5)
     raise AssertionError((coord/'server.stderr').read_text(encoding='utf-8'))

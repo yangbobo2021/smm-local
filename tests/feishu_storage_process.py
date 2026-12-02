@@ -12,6 +12,7 @@ from smm_local import references
 from smm_local.feishu import Feishu
 from smm_local.feishu_storage import Storage
 from test_feishu_storage import legacy_archive
+from feishu_storage_actors import OwnedPython,python_argv
 
 WORKER=r'''
 import json,sys,time,os,getpass
@@ -79,26 +80,33 @@ def environment():
 
 
 def launch(db,phase,coord):
-    child=subprocess.Popen([sys.executable,'-I','-c',WORKER,str(db.db_path),phase,str(coord)],
-        cwd=coord,env=environment(),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    deadline=time.monotonic()+25
-    while True:
-        barrier=coord/'barrier.json'
-        if barrier.exists():
-            value=json.loads(barrier.read_text(encoding='utf-8'))
-            assert value['phase']==phase and value['pid']==child.pid
-            (coord/'command.json').write_text(json.dumps({'argv':child.args,'cwd':str(coord),'pid':child.pid}),encoding='utf-8')
-            return child,value
-        if child.poll() is not None:
-            out,err=child.communicate();raise AssertionError('worker exited before phase: '+repr((out,err)))
-        if time.monotonic()>=deadline:
-            child.kill();out,err=child.communicate(timeout=5)
-            raise AssertionError('phase deadline exceeded: '+repr((out,err)))
-        time.sleep(.02)
+    child=OwnedPython(subprocess.Popen(python_argv('-c',WORKER,str(db.db_path),phase,str(coord)),
+        cwd=coord,env=environment(),stdout=subprocess.PIPE,stderr=subprocess.PIPE),coord)
+    try:
+        deadline=time.monotonic()+25
+        while True:
+            barrier=coord/'barrier.json'
+            if barrier.exists():
+                value=json.loads(barrier.read_text(encoding='utf-8'))
+                assert value['phase']==phase
+                child.enroll(value['pid'])
+                assert value['pid']==child.pid
+                (coord/'command.json').write_text(json.dumps({'argv':child.args,'cwd':str(coord),'pid':child.pid}),encoding='utf-8')
+                return child,value
+            if child.poll() is not None:
+                out,err=child.communicate();raise AssertionError('worker exited before phase: '+repr((out,err)))
+            if time.monotonic()>=deadline:
+                child.kill();out,err=child.communicate(timeout=5)
+                raise AssertionError('phase deadline exceeded: '+repr((out,err)))
+            time.sleep(.02)
+    except BaseException:
+        if child.poll() is None:child.kill()
+        child.communicate(timeout=10)
+        raise
 
 
 def recover(db,task_id,coord):
-    result=subprocess.run([sys.executable,'-I','-c',RECOVER,str(db.db_path),task_id,str(coord/'inputs.json')],
+    result=subprocess.run(python_argv('-c',RECOVER,str(db.db_path),task_id,str(coord/'inputs.json')),
         cwd=coord,env=environment(),capture_output=True,timeout=30)
     (coord/'recovery.stdout').write_bytes(result.stdout);(coord/'recovery.stderr').write_bytes(result.stderr)
     assert result.returncode==0,result.stderr.decode('utf-8','replace')

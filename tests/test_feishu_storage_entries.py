@@ -13,6 +13,7 @@ from mcp.client.stdio import stdio_client
 from smm_local.core import Archive
 from smm_local.feishu import Feishu
 from test_feishu_storage import legacy_archive
+from feishu_storage_actors import audit_environment,calibrate_audit
 
 
 def tables(db):
@@ -23,31 +24,8 @@ def tables(db):
     finally:con.close()
 
 
-def audit_environment(tmp_path):
-    directory=tmp_path/'audit-hook';directory.mkdir(exist_ok=True)
-    (directory/'sitecustomize.py').write_text('''import sys,os,json
-from pathlib import Path
-def observe(event,args):
-    if event == 'subprocess.Popen':
-        with open(os.environ['SMM_011_AUDIT'],'a',encoding='utf-8') as stream:
-            stream.write(json.dumps({'executable':str(args[0]),'argv':args[1]},ensure_ascii=False)+'\\n')
-        raise RuntimeError('011 readonly subprocess probe blocked invocation')
-sys.addaudithook(observe)
-''',encoding='utf-8')
-    return {**os.environ,'PYTHONPATH':str(directory)+os.pathsep+os.environ.get('PYTHONPATH',''),
-            'PYTHONDONTWRITEBYTECODE':'1','PYTHONUTF8':'1'}
-
-
 def test_child_audit_calibration(tmp_path):
-    env=audit_environment(tmp_path);positive=tmp_path/'positive.jsonl';env['SMM_011_AUDIT']=str(positive)
-    result=subprocess.run([sys.executable,'-c','import subprocess,sys; subprocess.run([sys.executable,"--version"])'],env=env,capture_output=True,timeout=10)
-    assert result.returncode!=0
-    events=[json.loads(line) for line in positive.read_text().splitlines()]
-    assert len(events)==1 and events[0]['argv']==[sys.executable,'--version']
-    negative=tmp_path/'negative.jsonl';env['SMM_011_AUDIT']=str(negative)
-    result=subprocess.run([sys.executable,'-c','print("no-subprocess")'],env=env,capture_output=True,timeout=10)
-    assert result.returncode==0 and result.stdout.strip()==b'no-subprocess'
-    assert not negative.exists()
+    assert calibrate_audit(tmp_path)['status']=='passed'
 
 
 def test_storage_cli_readonly_status_and_preview(tmp_path):
@@ -57,7 +35,7 @@ def test_storage_cli_readonly_status_and_preview(tmp_path):
     def call(db_path,*args):
         log=tmp_path/('audit-'+db_path.stem+'-'+args[0]+'.jsonl')
         child_env={**env,'SMM_011_AUDIT':str(log)}
-        result=subprocess.run([sys.executable,'-m','smm_local.cli','--db',str(db_path),'feishu','storage',*args],
+        result=subprocess.run([sys.executable,'-X','utf8','-m','smm_local.cli','--db',str(db_path),'feishu','storage',*args],
                               capture_output=True,text=True,encoding='utf-8',timeout=15,env=child_env)
         assert result.returncode==0,result.stderr
         assert not log.exists() or log.read_text()==''
@@ -85,7 +63,7 @@ def test_storage_status_real_stdio_readonly(tmp_path):
         for target,counts,protected in [(db,{'user':1,'app':1,'system':0,'unknown':0},2),
                                         (empty_db,{'user':0,'app':0,'system':0,'unknown':0},0)]:
             log=tmp_path/(target.db_path.stem+'-mcp-audit.jsonl')
-            params=StdioServerParameters(command=sys.executable,args=['-m','smm_local.mcp_server','--db',str(target.db_path)],
+            params=StdioServerParameters(command=sys.executable,args=['-X','utf8','-m','smm_local.mcp_server','--db',str(target.db_path)],
                                         env={**env,'SMM_011_AUDIT':str(log)})
             with (tmp_path/(target.db_path.stem+'-stdio.stderr')).open('w',encoding='utf-8') as stderr:
                 async with stdio_client(params,errlog=stderr) as (reader,writer):

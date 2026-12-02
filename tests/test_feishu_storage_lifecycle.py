@@ -1,4 +1,5 @@
 """Process death and CLI stop use durable barriers and independent contents."""
+from feishu_storage_actors import python_argv
 import json
 from pathlib import Path
 import subprocess
@@ -44,7 +45,7 @@ def test_real_cli_stop_is_bounded(tmp_path,phase):
     child,barrier=launch(db,phase,coord)
     try:
         start=time.monotonic()
-        stopped=subprocess.run([sys.executable,'-I','-m','smm_local.cli','--db',str(db.db_path),'feishu','stop',barrier['task_id']],
+        stopped=subprocess.run(python_argv('-m','smm_local.cli','--db',str(db.db_path),'feishu','stop',barrier['task_id']),
             env=environment(),cwd=coord,capture_output=True,timeout=15)
         (coord/'stop.stdout').write_bytes(stopped.stdout);(coord/'stop.stderr').write_bytes(stopped.stderr)
         assert stopped.returncode==0,stopped.stderr

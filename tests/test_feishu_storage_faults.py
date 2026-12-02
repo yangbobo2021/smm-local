@@ -1,4 +1,5 @@
 """Native failure boundaries: originals survive and cleanup is measurable."""
+from feishu_storage_actors import python_argv
 import ctypes
 import json
 import os
@@ -82,7 +83,7 @@ def test_real_cleanup_retry_invalidates_other_preview(tmp_path):
 def test_external_legacy_sqlite_handle_prevents_switch(tmp_path):
     db,source,ordinary,coord=prepare(tmp_path);before=fingerprint(db)
     code='import sqlite3,sys; c=sqlite3.connect(sys.argv[1]);c.execute("SELECT COUNT(*) FROM messages").fetchone();print("READY",flush=True);sys.stdin.readline();c.close()'
-    child=subprocess.Popen([sys.executable,'-I','-c',code,str(db.db_path)],env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    child=subprocess.Popen(python_argv('-c',code,str(db.db_path)),env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     try:
         ready=child.stdout.readline();(coord/'legacy-handle-ready.bin').write_bytes(ready)
         assert ready.strip()==b'READY'

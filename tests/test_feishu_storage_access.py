@@ -1,4 +1,5 @@
 """The real service remains observable while its archive is exclusively leased."""
+from feishu_storage_actors import python_argv
 import asyncio
 import json
 from pathlib import Path
@@ -24,7 +25,7 @@ def test_real_busy_status_cli_http_stdio(tmp_path):
         task=_request(endpoint,'/api/feishu/storage/optimize',method='POST',data={'preview_token':preview['preview_token']})
         task_id=task['id'];wait_barrier(child,coord,task_id)
         def cli(label,*argv):
-            result=subprocess.run([sys.executable,'-I','-m','smm_local.cli','--db',str(db.db_path),*argv],
+            result=subprocess.run(python_argv('-m','smm_local.cli','--db',str(db.db_path),*argv),
                 cwd=coord,env=environment(),capture_output=True,timeout=15)
             (coord/(label+'.stdout')).write_bytes(result.stdout);(coord/(label+'.stderr')).write_bytes(result.stderr)
             return result
@@ -47,7 +48,7 @@ def test_real_busy_status_cli_http_stdio(tmp_path):
         else:raise AssertionError('maintenance was reported as an ordinary empty query')
         async def stdio():
             async with asyncio.timeout(12):
-                params=StdioServerParameters(command=sys.executable,args=['-I','-m','smm_local.mcp_server','--db',str(db.db_path)],env=environment())
+                params=StdioServerParameters(command=sys.executable,args=python_argv('-m','smm_local.mcp_server','--db',str(db.db_path))[1:],env=environment())
                 with (coord/'mcp.stderr').open('w',encoding='utf-8') as error:
                     async with stdio_client(params,errlog=error) as (reader,writer):
                         async with ClientSession(reader,writer) as session:

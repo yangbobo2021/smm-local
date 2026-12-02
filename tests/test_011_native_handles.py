@@ -1,4 +1,5 @@
 """Target-handle checks must not require access to unrelated protected processes."""
+from feishu_storage_actors import python_argv
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ def test_unrelated_nondumpable_process_does_not_block_owned_archive(tmp_path):
     # its fd inventory even from another same-uid process; that is not evidence
     # of an incompatible archive client.
     code='import ctypes,sys,os,json;lib=ctypes.CDLL(None,use_errno=True);assert lib.prctl(4,0,0,0,0)==0;print(json.dumps({"ready":True,"pid":os.getpid(),"uid":os.getuid()}),flush=True);sys.stdin.readline()'
-    child=subprocess.Popen([sys.executable,'-I','-c',code],env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=coord)
+    child=subprocess.Popen(python_argv('-c',code),env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=coord)
     try:
         actor=json.loads(child.stdout.readline());assert actor['uid']==os.getuid() and actor['pid']==child.pid
         # Independent positive control: it really is noninspectable, rather
@@ -42,7 +43,7 @@ def test_shared_readers_coexist_and_exclude_maintenance(tmp_path):
     db,source,ordinary,coord=prepare(tmp_path)
     code='import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1],initialize=False);c=d.connect();assert c.execute("SELECT COUNT(*) FROM messages").fetchone()[0]==2;print(json.dumps({"ready":True}),flush=True);sys.stdin.readline();c.close()'
     first=db.connect();first.execute('SELECT COUNT(*) FROM messages').fetchone()
-    child=subprocess.Popen([sys.executable,'-I','-c',code,str(db.db_path)],env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=coord)
+    child=subprocess.Popen(python_argv('-c',code,str(db.db_path)),env=environment(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=coord)
     try:
         assert json.loads(child.stdout.readline())=={'ready':True}
         with db.connect() as third:assert third.execute('SELECT COUNT(*) FROM messages').fetchone()[0]==2
