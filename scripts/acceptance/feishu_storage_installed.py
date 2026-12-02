@@ -64,6 +64,9 @@ def main():
     else:assert identity['uid']!=0,'011 business probe must run as ordinary user'
     package_hashes=json.loads(run('installed-files',[python,'-I','-c',
         'import json,hashlib,pathlib,smm_local;p=pathlib.Path(smm_local.__file__).parent;print(json.dumps({str(f.relative_to(p)):hashlib.sha256(f.read_bytes()).hexdigest() for f in p.rglob("*") if f.is_file() and f.suffix in {".py",".html",".js",".css"}}))']))
+    site=Path(json.loads(run('guard-install-location',[python,'-I','-c','import json,sysconfig;print(json.dumps(sysconfig.get_path("purelib")))'])))
+    shutil.copyfile(repo/'scripts/acceptance/feishu_storage_offline_guard.py',site/'smm011_offline_guard.py')
+    (site/'smm011_offline_guard.pth').write_text('import smm011_offline_guard\n',encoding='utf-8')
     wheel_identity=None
     if a.wheels:
         wheel=next(a.wheels.resolve().glob('smm_local-*.whl'))
@@ -78,6 +81,9 @@ def main():
         run('install-test-runtime',['uv','pip','install','--python',python,'-r',requirements])
         tests=out/'outside-source-tests';tests.mkdir()
         for name in sorted(set(TESTS+HELPERS)):shutil.copyfile(repo/'tests'/name,tests/name)
+        test_hashes={name:hashlib.sha256((tests/name).read_bytes()).hexdigest() for name in sorted(set(TESTS+HELPERS))}
+        assert all(value==hashlib.sha256((repo/'tests'/name).read_bytes()).hexdigest() for name,value in test_hashes.items())
+        (out/'test-source-sha256.json').write_text(json.dumps(test_hashes,indent=2),encoding='utf-8')
         env['ACCEPTANCE_EVIDENCE_DIR']=str(out/'test-evidence')
         run('installed-policy-process-tests',[python,'-I','-X','utf8','-m','pytest',*['outside-source-tests/'+n for n in TESTS],'-q','--junitxml=installed-results.xml'],timeout=600)
     if a.wheels:

@@ -48,6 +48,9 @@ def main():
         assert result.returncode==0,(label,result.stderr.decode('utf-8','replace')[-3000:])
         return json.loads(result.stdout)
     assets=json.loads(a.input_index.read_text(encoding='utf-8'));states={};identities={}
+    query_sets={v['id']:v.get('queries',QUERIES) for v in assets}
+    assert all(len(v)>=30 for v in query_sets.values())
+    (out/'queries.json').write_text(json.dumps(query_sets,ensure_ascii=False,indent=2),encoding='utf-8')
     for label,python in interpreters.items():
         identities[label]=run(label+'-identity',[python,'-I','-c','import json,sys,smm_local,importlib.metadata as m;print(json.dumps({"module":smm_local.__file__,"version":m.version("smm-local"),"python":sys.version,"dependencies":{n:m.version(n) for n in ["fastapi","mcp","pydantic","httpx","uvicorn"]}}))'])
     assert identities['baseline']['dependencies']==identities['candidate']['dependencies'],'match full-product dependency versions before measuring'
@@ -59,7 +62,7 @@ def main():
             folder=out/asset['id']/label;folder.mkdir(parents=True);path=folder/'archive.sqlite3';shutil.copyfile(original,path)
             path.chmod(0o600)
             states[asset['id']][label]={'db':path,'python':python,'original_sha256':original_sha}
-            init='import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1]);d.set_settings(sync_paused=True);print(json.dumps({"ok":True}))'
+            init='import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1]);d.set_settings(sync_paused=True);c=d.connect();c.execute("PRAGMA wal_checkpoint(TRUNCATE)");c.execute("VACUUM");c.execute("PRAGMA wal_checkpoint(TRUNCATE)");c.close();print(json.dumps({"ok":True}))'
             run(asset['id']+'-'+label+'-init',[python,'-I','-c',init,path])
             if label=='candidate':
                 code='import json,sys;from smm_local.core import Archive;from smm_local.feishu import Feishu;from smm_local.feishu_storage import Storage;from smm_local.feishu_storage_jobs import StorageJobs;d=Archive(sys.argv[1]);Feishu(d);j=StorageJobs(d);t=j.start(Storage(d).preview()["preview_token"]);j.run_pending(once=True);r=j.storage.task(t["id"]);print(json.dumps(r));assert r["status"]=="succeeded"'
@@ -114,10 +117,11 @@ def main():
                     value=json.loads(result.stdout)
                 elapsed=(time.perf_counter()-start)*1000
                 return value,elapsed
+            verified_old=set()
             for asset_id in states:
                 for interface in ('http','stdio','cli'):
                     for round_index in range(-1,a.rounds):
-                        for index,query in enumerate(QUERIES):
+                        for index,query in enumerate(query_sets[asset_id]):
                             kind='conversation' if index%2==0 else 'knowledge'
                             observed={};reads={}
                             # Order alternates across rounds and queries; warmup
@@ -138,6 +142,13 @@ def main():
                                         item.update(status='failed',error=str(error));persist(item,{'error':str(error)});failures.append(item);raise
                             assert signature(observed['baseline'])==signature(observed['candidate']),('ranking mismatch',asset_id,interface,query)
                             if reads:assert signature(reads['baseline'],True)==signature(reads['candidate'],True),('read mismatch',asset_id,interface,query)
+                            old_key=(asset_id,interface,kind)
+                            if reads and old_key not in verified_old:
+                                old_ref=observed['baseline']['results'][0]['reference']
+                                old_body,old_ms=await request(interface,asset_id,'candidate',kind,reference=old_ref)
+                                assert signature(old_body,True)==signature(reads['baseline'],True),('0.6 reference changed',old_key)
+                                persist({'asset':asset_id,'interface':interface,'round':round_index,'query_index':index,'kind':kind,'label':'candidate','action':'old_reference_read','elapsed_ms':old_ms,'status':'passed'},old_body)
+                                verified_old.add(old_key)
                         print(asset_id,interface,'round',round_index,'done',flush=True)
     try:asyncio.run(measure())
     finally:
@@ -145,6 +156,14 @@ def main():
             for label,state in pair.items():
                 run(asset_id+'-'+label+'-stop',[state['python'],'-I','-m','smm_local.cli','--db',state['db'],'stop-on-demand'])
         (out/'identities.json').write_text(json.dumps(identities,indent=2),encoding='utf-8')
+    physical={}
+    for asset_id,pair in states.items():
+        physical[asset_id]={}
+        for label,state in pair.items():
+            files={str(f.relative_to(state['db'].parent)):f.stat().st_size for f in state['db'].parent.rglob('*') if f.is_file()}
+            physical[asset_id][label]={'files':files,'total_bytes':sum(files.values())}
+        physical[asset_id]['lossless_reduction']=1-physical[asset_id]['candidate']['total_bytes']/physical[asset_id]['baseline']['total_bytes']
+    (out/'physical-space.json').write_text(json.dumps(physical,indent=2),encoding='utf-8')
     groups={};passed=not failures
     for asset_id in states:
         for interface in ('cli','http','stdio'):
@@ -158,7 +177,7 @@ def main():
                 values=[r['elapsed_ms'] for r in records if r['asset']==asset_id and r['interface']==interface and r['action']=='search' and r['kind']=='conversation' and r['round']>=0 and r['status']=='passed' and r['label']=='candidate']
                 metrics=summarize(values);passed &=metrics['p95_ms']<=2000
                 groups[asset_id+'/'+interface+'/ordinary']={'metrics':metrics,'limit_ms':2000,'passed':metrics['p95_ms']<=2000}
-    result={'status':'passed' if passed else 'failed','rounds':a.rounds,'queries':len(QUERIES),'groups':groups,'failures':failures}
+    result={'status':'passed' if passed else 'failed','rounds':a.rounds,'queries':{k:len(v) for k,v in query_sets.items()},'physical_space':physical,'groups':groups,'failures':failures}
     (out/'result.json').write_text(json.dumps(result,indent=2),encoding='utf-8');print(json.dumps(result));assert passed,result
 
 

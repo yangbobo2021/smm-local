@@ -30,7 +30,7 @@ jobs:
           version: '0.13.8'
           python-version: ${{ matrix.python }}
       - name: Build independent product wheels
-        run: uv run --frozen python scripts/build_packages.py
+        run: uv run --frozen --extra test python scripts/build_packages.py
       - name: Prepare bounded Linux volume (bootstrap only)
         if: runner.os == 'Linux'
         shell: bash
@@ -67,13 +67,13 @@ jobs:
           'SMM011_BOUNDED_VOLUME='+$letter+':\'|Out-File -Append $env:GITHUB_ENV
       - name: Mark owned bounded volume
         shell: bash
-        run: uv run --frozen python -c "import os,json,pathlib;pathlib.Path(os.environ['SMM011_BOUNDED_VOLUME'],'.smm011-volume.json').write_text(json.dumps({'purpose':'011 isolated bounded-volume acceptance'}),encoding='utf-8')"
+        run: uv run --frozen --extra test python -c "import os,json,pathlib;pathlib.Path(os.environ['SMM011_BOUNDED_VOLUME'],'.smm011-volume.json').write_text(json.dumps({'purpose':'011 isolated bounded-volume acceptance'}),encoding='utf-8')"
       - name: Installed ordinary POSIX business paths
         if: runner.os != 'Windows'
         shell: bash
         run: |
           export TMPDIR="$RUNNER_TEMP"
-          uv run --frozen python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite all --output "$RUNNER_TEMP/smm011-business/installed"
+          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --wheels dist/packages --suite all --output "$RUNNER_TEMP/smm011-business/installed"
       - name: Installed ordinary Windows business paths
         if: runner.os == 'Windows'
         shell: pwsh
@@ -83,7 +83,7 @@ jobs:
       - name: Produce synthetic exchange archive
         if: runner.os != 'Windows' && matrix.python == '3.14'
         shell: bash
-        run: uv run --frozen python scripts/acceptance/feishu_storage_exchange.py --python "${{ runner.temp }}/smm011-business/installed/native/local-env/bin/python" --mode produce --input "${{ runner.temp }}/smm011-business/installed/native" --output "${{ runner.temp }}/smm011-business/exchange"
+        run: uv run --frozen --extra test python scripts/acceptance/feishu_storage_exchange.py --python "${{ runner.temp }}/smm011-business/installed/native/local-env/bin/python" --mode produce --input "${{ runner.temp }}/smm011-business/installed/native" --output "${{ runner.temp }}/smm011-business/exchange"
       - uses: actions/upload-artifact@v4
         if: success() && matrix.python == '3.14'
         with:
@@ -132,7 +132,7 @@ jobs:
         with:
           version: '0.13.8'
           python-version: '3.14'
-      - run: uv run --frozen python scripts/build_packages.py
+      - run: uv run --frozen --extra test python scripts/build_packages.py
       - uses: actions/download-artifact@v4
         with:
           pattern: storage-exchange-*
@@ -142,11 +142,11 @@ jobs:
         shell: bash
         run: |
           export TMPDIR="$RUNNER_TEMP"
-          uv run --frozen python scripts/acceptance/feishu_storage_installed.py --suite environment --wheels dist/packages --output "$RUNNER_TEMP/smm011-consumer/runtime"
+          uv run --frozen --extra test python scripts/acceptance/feishu_storage_installed.py --suite environment --wheels dist/packages --output "$RUNNER_TEMP/smm011-consumer/runtime"
           for producer in "$RUNNER_TEMP"/smm011-exchange-inputs/*; do
-            uv run --frozen python scripts/acceptance/feishu_storage_exchange.py --python "$RUNNER_TEMP/smm011-consumer/runtime/environment/bin/python" --mode consume --input "$producer" --output "$RUNNER_TEMP/smm011-consumer/consumed/$(basename "$producer")"
+            uv run --frozen --extra test python scripts/acceptance/feishu_storage_exchange.py --python "$RUNNER_TEMP/smm011-consumer/runtime/environment/bin/python" --mode consume --input "$producer" --output "$RUNNER_TEMP/smm011-consumer/consumed/$(basename "$producer")"
           done
-          uv run --frozen python -c "import pathlib;assert len(list(pathlib.Path('$RUNNER_TEMP/smm011-consumer/consumed').glob('*/result.json')))==3"
+          uv run --frozen --extra test python -c "import pathlib;assert len(list(pathlib.Path('$RUNNER_TEMP/smm011-consumer/consumed').glob('*/result.json')))==3"
       - name: Consume all three archives as an ordinary Windows user
         if: runner.os == 'Windows'
         shell: pwsh

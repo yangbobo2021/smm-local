@@ -10,6 +10,7 @@ import sys
 
 PRODUCE=r'''
 import json,sys,sqlite3,hashlib,platform
+assert 'smm011_offline_guard' in sys.modules
 from pathlib import Path
 from smm_local.core import Archive
 from smm_local.feishu_knowledge import Knowledge
@@ -44,6 +45,7 @@ print(json.dumps({'producer':platform.system(),'checks':len(checks),'archive_sha
 
 CONSUME=r'''
 import asyncio,json,sys,platform,hashlib
+assert 'smm011_offline_guard' in sys.modules
 from pathlib import Path
 from smm_local.core import Archive
 from smm_local.service import ensure_service,_request,stop_on_demand
@@ -152,7 +154,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--python',type=Path,required=True);p.add_argument('--mode',choices=['produce','consume'],required=True)
     p.add_argument('--input',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--fixture-manifest',type=Path)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
-    env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'};env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8')
+    env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'};env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8',SMM011_OFFLINE='1',SMM011_AUDIT_FILE=str(out/'offline-audit.jsonl'))
     if a.mode=='produce':args=[a.input.resolve(),out];code=PRODUCE
     else:
         shutil.copyfile(a.input/'archive.sqlite3',out/'archive.sqlite3');args=[out,(a.input/'manifest.json').resolve()];code=CONSUME

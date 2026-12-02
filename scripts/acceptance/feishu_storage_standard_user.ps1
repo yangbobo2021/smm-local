@@ -18,6 +18,16 @@ try {
  $pythonRoot=Split-Path -Parent $Python
  & icacls.exe $pythonRoot /grant ($account+':(OI)(CI)RX') /T|Out-Null
  if ($LASTEXITCODE -ne 0) {throw 'Interpreter read grant failed'}
+ $wheels=Join-Path $Work 'frozen-wheels'
+ New-Item -ItemType Directory -Path $wheels -Force|Out-Null
+ Copy-Item (Join-Path $Workspace 'dist/packages/*.whl') $wheels
+ $wheelInputs=@()
+ foreach ($file in Get-ChildItem $wheels -Filter '*.whl') {
+  & icacls.exe $file.FullName /grant ($account+':R')|Out-Null
+  if ($LASTEXITCODE -ne 0) {throw 'Frozen wheel read grant failed'}
+  $wheelInputs+=@{name=$file.Name;sha256=(Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()}
+ }
+ $wheelInputs|ConvertTo-Json|Set-Content -Encoding UTF8 (Join-Path $Work 'input-wheels.json')
  $uv=(Get-Command uv).Source
  Copy-Item $uv (Join-Path $Work 'uv.exe')
  if ($Volume) {
@@ -33,6 +43,8 @@ try {
  $worker=Join-Path $Work 'ordinary-worker.ps1'
  $body=@'
 $ErrorActionPreference='Stop'
+$PSNativeCommandUseErrorActionPreference=$false
+trap {$_|Out-String|Set-Content -Encoding UTF8 (Join-Path $PSScriptRoot 'worker-bootstrap.stderr');@{exit_code=1}|ConvertTo-Json|Set-Content -Encoding UTF8 (Join-Path $PSScriptRoot 'worker-exit.json');exit 1}
 $env:PATH=$PSScriptRoot+';'+$env:PATH
 $env:UV_CACHE_DIR=Join-Path $PSScriptRoot 'uv-cache'
 $env:PYTHONUTF8='1';$env:PYTHONIOENCODING='utf-8'
@@ -41,7 +53,7 @@ $env:TMP=Join-Path $PSScriptRoot 'tmp';$env:TEMP=$env:TMP
 New-Item -ItemType Directory -Force -Path $env:TMP|Out-Null
 Set-Location $PSScriptRoot
 if ('__MODE__' -eq 'exchange') {
- & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__REPO__\dist\packages' --suite environment --output (Join-Path $PSScriptRoot 'runtime') *> (Join-Path $PSScriptRoot 'probe.log')
+ & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__WHEELS__' --suite environment --output (Join-Path $PSScriptRoot 'runtime') *> (Join-Path $PSScriptRoot 'probe.log')
  $code=$LASTEXITCODE
  if ($code -eq 0) {
   $producers=@(Get-ChildItem -Directory '__INPUTS__')
@@ -53,7 +65,7 @@ if ('__MODE__' -eq 'exchange') {
   }
  }
 } else {
-& '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__REPO__\dist\packages' --suite all --output (Join-Path $PSScriptRoot 'installed') *> (Join-Path $PSScriptRoot 'probe.log')
+& '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__WHEELS__' --suite all --output (Join-Path $PSScriptRoot 'installed') *> (Join-Path $PSScriptRoot 'probe.log')
 $code=$LASTEXITCODE
 if ($code -eq 0) {
  & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_exchange.py' --python (Join-Path $PSScriptRoot 'installed/native/local-env/Scripts/python.exe') --mode produce --input (Join-Path $PSScriptRoot 'installed/native') --output (Join-Path $PSScriptRoot 'exchange') *> (Join-Path $PSScriptRoot 'exchange.log')
@@ -63,12 +75,13 @@ if ($code -eq 0) {
 @{exit_code=$code}|ConvertTo-Json|Set-Content -Encoding UTF8 (Join-Path $PSScriptRoot 'worker-exit.json')
 exit $code
 '@
- $body=$body.Replace('__PYTHON__',$Python.Replace("'","''")).Replace('__REPO__',$Workspace.Replace("'","''")).Replace('__VOLUME__',$Volume.Replace("'","''")).Replace('__MODE__',$Mode).Replace('__INPUTS__',$Inputs.Replace("'","''"))
+ $body=$body.Replace('__PYTHON__',$Python.Replace("'","''")).Replace('__REPO__',$Workspace.Replace("'","''")).Replace('__WHEELS__',$wheels.Replace("'","''")).Replace('__VOLUME__',$Volume.Replace("'","''")).Replace('__MODE__',$Mode).Replace('__INPUTS__',$Inputs.Replace("'","''"))
  [IO.File]::WriteAllText($worker,$body,[Text.UTF8Encoding]::new($false))
  $startedSecondary=(Get-Service seclogon).Status -ne 'Running'
  if ($startedSecondary) {Start-Service seclogon}
  $credential=[Management.Automation.PSCredential]::new($account,$secure)
- $child=Start-Process powershell.exe -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "'+$worker+'"') -Credential $credential -LoadUserProfile -WorkingDirectory $Work -PassThru
+ $shell=(Get-Process -Id $PID).Path
+ $child=Start-Process $shell -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "'+$worker+'"') -Credential $credential -LoadUserProfile -WorkingDirectory $Work -PassThru -RedirectStandardOutput (Join-Path $Work 'ordinary-worker.stdout') -RedirectStandardError (Join-Path $Work 'ordinary-worker.stderr')
  $report.controller_pid=$child.Id
  if (!$child.WaitForExit(1800000)) {throw 'Ordinary business probe exceeded 30 minutes'}
  $ended=Get-Content (Join-Path $Work 'worker-exit.json') -Raw|ConvertFrom-Json
