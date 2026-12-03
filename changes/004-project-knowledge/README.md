@@ -1,8 +1,8 @@
 # 项目知识检索：父子意图导航
 
-更新日期：2026-12-02。
+更新日期：2026-12-03。
 
-本目录记录[父意图](intent.md)、原六项子意图及新增的 011 优化意图。005–010 的实现已按阶段合并；合并不代表所有历史验收缺口消失，具体状态见各项证据与[0.6.0 发行记录](../../reports/release-0.6.0/README.md)。011 独立解决本机飞书历史资料的磁盘占用问题，意图与SPEC已确认合并，PLAN已确认，尚未开始实现与验收。
+本目录记录[父意图](intent.md)、原六项子意图及新增的 011、012 子意图。005–011 的实现已按阶段合并；合并不代表所有历史验收缺口消失，具体状态见各项证据与[0.6.0](../../reports/release-0.6.0/README.md)、[0.7.0](../../reports/release-0.7.0/README.md)发行记录。012 承接已有飞书能力，自动增量同步及持久会话选择的意图已确认，待进入 SPEC。
 
 ## 子意图
 
@@ -14,9 +14,10 @@
 | 008 | [常用文档格式支持](../008-document-format-support/intent.md) | 扩展006/007；首版docx/xlsx/PDF文字表格，图片留后续 | 实现已合并并随0.5.0发布；保留原验收限制 | [PR #43](https://github.com/yangbobo2021/smm-local/pull/43)；[发行记录及限制](../../reports/release-0.5.0/README.md) |
 | 009 | [本机飞书聊天历史检索](../009-feishu-history-search/intent.md) | 飞书内容统一项目；本机检索消息/回复并读原文，文档处理由010承接 | 实现已合并并随0.6.0发布；独立业务审查通过，保留原生证据登记限制 | [PR #50](https://github.com/yangbobo2021/smm-local/pull/50)；[发行记录及限制](../../reports/release-0.6.0/README.md) |
 | 010 | [飞书每日讨论与关联文档检索](../010-feishu-context-understanding/intent.md) | 承接009；按北京时间每天一段，关联Docx、普通表格及多维表格，会话统一选择且无外部处理 | 已实现、验收并随0.6.0发布；实际验证范围见报告 | [PR #54](https://github.com/yangbobo2021/smm-local/pull/54)；[验收报告](../010-feishu-context-understanding/evidence/acceptance.md) |
-| 011 | [飞书历史资料存储优化](../011-feishu-storage-optimization/intent.md) | 承接009/010；减少占用，按分类规则保留消息及检索、读取能力 | 意图及五项边界、[SPEC](../011-feishu-storage-optimization/spec.md)已确认；[PLAN](../011-feishu-storage-optimization/plan.md)已确认，尚未实现 | [PR #56](https://github.com/yangbobo2021/smm-local/pull/56)、[PR #57](https://github.com/yangbobo2021/smm-local/pull/57)、[PR #58](https://github.com/yangbobo2021/smm-local/pull/58)、[PR #59](https://github.com/yangbobo2021/smm-local/pull/59)；[实验报告及限制](../011-feishu-storage-optimization/REPORT.md)，不是产品验收 |
+| 011 | [飞书历史资料存储优化](../011-feishu-storage-optimization/intent.md) | 承接009/010；减少占用，按分类规则保留消息及检索、读取能力 | 已实现、验收并随0.7.0发布；实际范围及限制见证据 | [PR #61](https://github.com/yangbobo2021/smm-local/pull/61)；[验收报告](../011-feishu-storage-optimization/evidence/REPORT.md)；[发行记录](../../reports/release-0.7.0/README.md) |
+| 012 | [飞书自动增量同步与持久会话选择](../012-feishu-auto-incremental-sync/intent.md) | 承接009–011；自动纳入新消息，所有同步入口共同遵守排除、暂停选择 | 意图已确认，待 SPEC | 尚无 |
 
-原六项按 005、006，随后 007，以及相关基础上的 008–010 逐步交付。新增 011 在 009/010 已有能力上独立确认范围和验收，不重新确认其他子项，也不预先约定代码结构。
+原六项按 005、006，随后 007，以及相关基础上的 008–010 逐步交付。新增 011、012 在已有飞书能力上分别确认范围和验收，不重新确认其他子项，也不预先约定代码结构。
 
 ## 文档职责
 
@@ -40,6 +41,7 @@
 | 008首版docx/xlsx/PDF文字表格、本地PDF OCR、暂不支持图片或外部服务，已明确 | [008首版范围](../008-document-format-support/intent.md#范围与约束) |
 | 飞书聊天检索、统一项目归属、更新与原文读取边界，已在规格确认 | [009 SPEC](../009-feishu-history-search/spec.md) |
 | 010按天拆分、文档/普通表格/多维表格、会话统一选择、无外部处理及历史/验收原则已确认；图片留后续 | [010](../010-feishu-context-understanding/intent.md#范围与约束) |
+| 飞书新消息自动增量更新、所有同步入口共同遵守持久会话选择；升级和后续更新沿用既有选择 | [012已确认意图](../012-feishu-auto-incremental-sync/intent.md) |
 
 005 后续仍需核实现有 Agent 实际记录怎样表示全局会话；额外 Agent 的上传扩展须另行明确。此类来源调查不能被写作已经验证，当前确认也不代表功能已实现。
 
