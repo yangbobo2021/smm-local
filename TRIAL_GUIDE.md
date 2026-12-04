@@ -597,6 +597,14 @@ SOURCE_ID与每来源PR来自policy list；CHAT_ID来自明确刷新后的chats�
 
 旧库完整工作按固定读取上界迁移，不用任务完成时间冒充覆盖；旧停止含义不明时保守暂停并标记待确认。对旧私有清单或备份导入，先预览，再确认：
 
+旧排除清单、旧暂停清单都必须是UTF-8 JSON数组，不能只填写聊天名称或普通文本名单。每条记录必填`source_id`和`chat_id`，从同一账号的`feishu policy list`取得对应字段；可选字段仅为`name`、`reason`、`at`。例如下面是格式示例，提交前替换为该来源的真实ID；两份文件均需提供，没有对应规则的文件填写`[]`：
+
+```json
+[{"source_id":"<policy list中的source_id>","chat_id":"<同一条记录的chat_id>"}]
+```
+
+已有规范策略备份直接使用`--file`，不转换成旧格式。无旧清单时可逐项`policy set`，不要根据名称猜测或混用其他账号ID。
+
 ```sh
 smm --db <档案> feishu policy export --output <私有策略文件>
 smm --db <档案> feishu policy import --file <私有策略文件>
