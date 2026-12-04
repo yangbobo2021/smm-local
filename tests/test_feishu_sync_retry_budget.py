@@ -35,10 +35,12 @@ def test_request_and_source_retries_survive_restart_without_blocking_other_sourc
         with rig.db.connect() as con:
             r=con.execute('SELECT * FROM feishu_sync_retry WHERE source=?',(failed,)).fetchone()
             return dict(r) if r else None
-    def request_due():
+    def request_due(expected_failures):
         with rig.db.connect() as con:
-            row=con.execute('SELECT due FROM feishu_sync_request WHERE source=?',(failed,)).fetchone()
-            return row[0] if row else None
+            row=con.execute('SELECT failures,due FROM feishu_sync_request WHERE source=?',(failed,)).fetchone()
+            # The subprocess log is visible before its durable failure update.
+            # Observe this attempt, never a prior attempt's already-expired wait.
+            return row['due'] if row and row['failures']==expected_failures else None
     rig.manager.auto_start(rig.manager.auto_status()['revision_token'],interval_seconds=60)
     rig.manager.start_worker()
     try:
@@ -47,7 +49,7 @@ def test_request_and_source_retries_survive_restart_without_blocking_other_sourc
         for cycle in range(4):
             for attempt in range(1,4):
                 eventually(lambda:len(reads)==cycle*4+attempt)
-                due=eventually(request_due);assert due>=reads[-1]+2
+                due=eventually(lambda:request_due(attempt));assert due>=reads[-1]+2
                 clock['now']=due+.001;rig.manager.wake.set()
             eventually(lambda:len(reads)==(cycle+1)*4)
             q=eventually(lambda:(r if (r:=retry()) and r['attempts']==cycle and (r['waiting'] or r['due'] is not None) else None))
