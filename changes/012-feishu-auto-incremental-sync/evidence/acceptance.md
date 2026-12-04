@@ -4,7 +4,7 @@
 
 ## 候选与证据边界
 
-- 产品代码基线：`d9c5eb1`；后续提交为测试、验收登记或文档。独立安装的 Local wheel SHA256：`9b68329ac18d5b879813e2c41e612de76036b01826c7dc4684708163e84cbd06`；Hub wheel SHA256：`56e793bf0a31f8f297505b78246b0191c77d3e93e88b82f2ff8cc6d2af689641`。版本号仍为候选所基于的0.7.0，不是发布记录。
+- 初始产品代码基线：`d9c5eb1`；终审后的恢复与界面说明修复提交为`0020c14`，验证范围见末节。独立安装的 Local wheel SHA256：`9b68329ac18d5b879813e2c41e612de76036b01826c7dc4684708163e84cbd06`；Hub wheel SHA256：`56e793bf0a31f8f297505b78246b0191c77d3e93e88b82f2ff8cc6d2af689641`。版本号仍为候选所基于的0.7.0，不是发布记录。
 - 本机完整飞书回归：253 passed、2 skipped。跳过不计通过。聚焦012组件：44 passed。构建独立双包成功。
 - [四环境聚焦CI](https://github.com/yangbobo2021/smm-local/actions/runs/47260502197)：macOS/Windows/Ubuntu Python 3.14及Ubuntu Python 3.11全部通过；每组包括组件测试、独立wheel安装、原生合成CLI、后台服务/重启、实际stdio。它不代替真实飞书、网页全部状态或真实受限卷。
 - [受限卷CI](https://github.com/yangbobo2021/smm-local/actions/runs/47262982817)启动后按各平台实际结果补记，不能以本机结果外推。Linux/macOS使用普通runner账户；Windows复用既有普通账户隔离执行与清理机制。
