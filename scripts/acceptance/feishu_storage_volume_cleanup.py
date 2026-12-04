@@ -1,6 +1,8 @@
 """Bounded, non-forced detach of the marked macOS acceptance volume."""
 import argparse
 import json
+import plistlib
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -21,9 +23,30 @@ def main():
         (out/'result.json').write_text(json.dumps({'status':'already_absent','mount':str(mount)}));return
     marker=json.loads((mount/('.smm'+a.acceptance+'-volume.json')).read_text(encoding='utf-8'))
     assert marker.get('purpose')==a.acceptance+' isolated bounded-volume acceptance'
+    # 012 may unmount the filesystem before the image can be ejected. Its
+    # vanished mountpoint is then unsuitable for a second detach request.
+    # Identify the image while mounted and revalidate ownership every turn.
+    def images():
+        info=subprocess.run(['hdiutil','info','-plist'],capture_output=True,timeout=10)
+        assert info.returncode==0
+        return plistlib.loads(info.stdout).get('images',[])
+    image_path=None;device=None
+    if a.acceptance=='012':
+        owned=[image for image in images() if any(e.get('mount-point')==str(mount) for e in image.get('system-entities',[]))]
+        assert len(owned)==1,'test image ownership is ambiguous'
+        image_path=owned[0]['image-path']
+        devices=[e['dev-entry'] for e in owned[0]['system-entities'] if re.fullmatch(r'/dev/disk[0-9]+',e.get('dev-entry',''))]
+        assert len(devices)==1;device=devices[0]
+        (out/'owned-image.json').write_text(json.dumps({'image':image_path,'device':device,'mount':str(mount)}))
     deadline=time.monotonic()+30;attempts=[]
     while True:
-        result=subprocess.run(['hdiutil','detach',str(mount)],capture_output=True,timeout=15)
+        if image_path is not None:
+            current=[image for image in images() if image.get('image-path')==image_path]
+            if not current:
+                assert not mount.is_mount()
+                (out/'result.json').write_text(json.dumps({'status':'detached','forced':False,'attempts':len(attempts),'image_absent':True}));return
+            assert len(current)==1 and any(e.get('dev-entry')==device for e in current[0].get('system-entities',[])),'test image device identity changed'
+        result=subprocess.run(['hdiutil','detach',device or str(mount)],capture_output=True,timeout=15)
         name=str(len(attempts)+1).zfill(2)
         (out/(name+'.stdout')).write_bytes(result.stdout);(out/(name+'.stderr')).write_bytes(result.stderr)
         attempts.append({'attempt':len(attempts)+1,'exit_code':result.returncode})
