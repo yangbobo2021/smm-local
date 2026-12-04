@@ -10,12 +10,13 @@ import time
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mount',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--acceptance',choices=['011','012'],default='011',help='owned marker identity; defaults to the existing 011 behavior')
     a=p.parse_args();assert sys.platform=='darwin'
     out=a.output;out.mkdir(parents=True,exist_ok=False);mount=a.mount.resolve()
     if not mount.is_mount():
         (out/'result.json').write_text(json.dumps({'status':'already_absent','mount':str(mount)}));return
-    marker=json.loads((mount/'.smm011-volume.json').read_text(encoding='utf-8'))
-    assert marker.get('purpose')=='011 isolated bounded-volume acceptance'
+    marker=json.loads((mount/('.smm'+a.acceptance+'-volume.json')).read_text(encoding='utf-8'))
+    assert marker.get('purpose')==a.acceptance+' isolated bounded-volume acceptance'
     deadline=time.monotonic()+30;attempts=[]
     while True:
         result=subprocess.run(['hdiutil','detach',str(mount)],capture_output=True,timeout=15)
