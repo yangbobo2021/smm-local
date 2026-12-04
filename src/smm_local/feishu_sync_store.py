@@ -34,6 +34,11 @@ def initialize(con):
 
 def ensure(con):
     """One-way, idempotent migration; a task stop is never a resume grant."""
+    # Discovery and initialization share one writer transaction. An add/status
+    # process can otherwise discover the same missing policy as the worker and
+    # insert a stale result after that worker has committed a user's choice.
+    if not con.in_transaction:
+        con.execute('BEGIN IMMEDIATE')
     for row in con.execute('SELECT * FROM feishu_sources WHERE id NOT IN (SELECT source FROM feishu_sync_policy)').fetchall():
         prior = con.execute('SELECT status,cancel_requested FROM feishu_tasks WHERE id=?',(row['round_id'],)).fetchone()
         if prior is None:

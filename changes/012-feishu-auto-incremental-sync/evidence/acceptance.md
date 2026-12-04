@@ -79,3 +79,10 @@ uv run --no-sync python scripts/acceptance/feishu_incremental_installed.py --whe
 - 网页补审已确认当前候选的策略/引用跨CLI/stdio链、旧PR/BR、12种非法输入、未知身份整批不写、资料任务停止不关闭自动、同错误完整重试恢复链及新增说明。原insufficient_evidence继续保留，剩余限首次目录、筛选、互斥、任务字段与帮助走查；不是撤销已有通过片段。
 - [新三OS真实受限卷CI](https://github.com/yangbobo2021/smm-local/actions/runs/47266912876)全部通过，包括macOS归属核对后的镜像设备清理。原busy/挂载点消失失败保留，不能据新成功删除旧诊断。
 - 旧011安装链Ubuntu Python3.14/3.11已通过。Windows低空间预置及Mac Intel栅栏就绪的问题有具体设施原件和最小修订，后续执行仍按实际结果保留；不冒称全部旧安装验收通过。
+
+进一步增量结果（不改变未完整验收结论）：
+
+- [当前增量安装CI](https://github.com/yangbobo2021/smm-local/actions/runs/47270968572)、[当前三OS受限卷CI](https://github.com/yangbobo2021/smm-local/actions/runs/47270968490)均通过，绑定`9097455`。独立增量PR审查确认原F1–F4及F6在限定范围闭合；网页与全需求缺证F5仍保留。
+- 新的首次网页接入、两页目录选择三来源、一次更新及独立输入核对已执行；15项来源筛选、4种文件互斥组合、冲突条目整批拒绝、12种非法输入前后设置不变及16条安装后帮助已补证。全部使用合成数据；独立复审未完成前不认领整个A16通过。
+- [旧安装回归](https://github.com/yangbobo2021/smm-local/actions/runs/47270968958)Windows和Ubuntu Python3.11通过；Ubuntu Python3.14实际发现策略初始化并发重复插入，Mac Intel在资料任务仍持续保存分页时达到测试等待上限。两个失败均保留，没有以其他OS通过覆盖。
+- 策略竞态已取得确定性红灯并修复，三来源的同步/暂停/排除及各自版本均保持。独立绿灯与51项相邻回归通过；平台安装回归待新候选结果。Mac Intel只调整测试完成等待预算，产品读取/停止限制不变。
