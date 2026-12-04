@@ -12,9 +12,11 @@ SMM 在本机保存 Codex 与 Claude Code 的可见对话文本，提供项目�
 
 ```text
 <安装环境的 Python> -m smm_local.cli stop-on-demand
-<安装环境的 Python> -m pip install --upgrade smm-local==0.7.0
+<安装环境的 Python> -m pip install --upgrade smm-local==0.8.0
 <安装环境的 Python> -m smm_local.installation install
 ```
+
+macOS 登录服务使用 KeepAlive：升级前先运行 `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/ai.smm.local.plist` 停止登录服务，再执行上述命令；最后一条会重新注册并启动服务。升级前关闭其他SMM CLI/MCP写入和维护任务，完整备份同一档案及其受管状态，不混用不同时间的DB/WAL。
 
 升级沿用安装清单中的档案路径。升级后新开 Agent 会话，查看 SMM 同步状态。从源码安装的用户可从新版本源码重新运行 `scripts/install.py`。
 
@@ -59,7 +61,7 @@ Codex 默认读取 `~/.codex/sessions`，Claude Code 默认读取 `~/.claude/pro
 
 ## 本机文档检索
 
-0.7.0 正式包和搜索 Skill 首次安装器已支持本机文档检索。先按上方安装/升级步骤取得0.7.0，以下 `smm` 表示实际安装环境的入口；仅本机文档不需要Hub或管理员权限。对独立试用档案，每条命令在子命令前加 `--db <同一个独立档案>`，MCP用同环境 `smm-mcp --db <同一档案>`。macOS/Linux入口在环境的bin目录，Windows在Scripts目录。
+0.8.0 正式包和搜索 Skill 首次安装器已支持本机文档检索。先按上方安装/升级步骤取得0.8.0，以下 `smm` 表示实际安装环境的入口；仅本机文档不需要Hub或管理员权限。对独立试用档案，每条命令在子命令前加 `--db <同一个独立档案>`，MCP用同环境 `smm-mcp --db <同一档案>`。macOS/Linux入口在环境的bin目录，Windows在Scripts目录。
 
 若只演示合成文档，可将 `SMM_CODEX_ROOT` 与 `SMM_CLAUDE_ROOT` 指向事先创建的空目录后再启动独立服务，以免导入日常对话。
 
@@ -81,15 +83,15 @@ Agent 使用三个只读 MCP 工具 `list_document_sources` → `search_document
 
 ## 项目文档库与 Hub 同步
 
-本节需要 Local 和 Hub 均为0.7.0。已有Hub先运行 `smm-hub hub upgrade --version 0.7.0`，再按上方升级本机端；以下独立环境示例适合先用合成资料试用，不覆盖日常实例。
+本节需要 Local 和 Hub 均为0.8.0。已有Hub先运行 `smm-hub hub upgrade --version 0.8.0`，再按上方升级本机端；以下独立环境示例适合先用合成资料试用，不覆盖日常实例。
 
 下面示例从PyPI分别安装到两个全新试用环境。以下解释器路径为macOS/Linux，Windows替换为对应环境下的`Scripts/python.exe`。
 
 ```text
 uv venv .preview-local
 uv venv .preview-hub
-uv pip install --python .preview-local/bin/python smm-local==0.7.0
-uv pip install --python .preview-hub/bin/python smm-hub==0.7.0
+uv pip install --python .preview-local/bin/python smm-local==0.8.0
+uv pip install --python .preview-hub/bin/python smm-hub==0.8.0
 ```
 
 下文`smm`、`smm-hub`指各独立环境的真实入口，不是已安装的日常命令。每条Local命令都可在子命令前加`--db <同一个独立数据库绝对路径>`；Hub所有管理命令都使用同一个`hub --state-dir <绝对目录>`。本机Web沿该独立档案启动`serve`；只演示文档时先将`SMM_CODEX_ROOT`、`SMM_CLAUDE_ROOT`指向任务空目录，避免导入日常对话。
@@ -151,18 +153,18 @@ Hub维护者查看`hub documents recovery-status`的冲突、影响及不透明s
 
 ## Word、Excel、PDF
 
-0.7.0支持本节格式。文档解析依赖是可选项，安装到负责创建项目和处理文件的一端；只接收本机已处理结果的Hub无需处理依赖或OCR。初次试用可使用独立环境、独立档案和Hub状态目录。
+0.8.0支持本节格式。文档解析依赖是可选项，安装到负责创建项目和处理文件的一端；只接收本机已处理结果的Hub无需处理依赖或OCR。初次试用可使用独立环境、独立档案和Hub状态目录。
 
 ### 安装创建端处理依赖
 
 在实际运行组件的环境安装documents依赖。Skill安装的Local环境从 `~/.local/share/smm-local/install.json` 的 `package_environment` 取得；uv安装的Hub环境在 `uv tool dir` 返回目录的 `smm-hub` 子目录。下面的Python路径均指该环境：
 
 ~~~text
-uv pip install --python <Local环境Python> "smm-local[documents]==0.7.0"
-uv pip install --python <Hub环境Python> "smm-hub[documents]==0.7.0"
+uv pip install --python <Local环境Python> "smm-local[documents]==0.8.0"
+uv pip install --python <Hub环境Python> "smm-hub[documents]==0.8.0"
 ~~~
 
-macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe。下面smm/smm-hub均指对应独立环境的入口；Local所有命令在子命令前加--db <独立档案>。Hub沿用实际服务状态目录，不能配置一个与服务无关的新默认档案。仅接收结果的Hub安装基础包，不加[documents]。安装依赖后重启对应服务；新建Hub时也可直接运行 `uv tool install "smm-hub[documents]==0.7.0"`。
+macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe。下面smm/smm-hub均指对应独立环境的入口；Local所有命令在子命令前加--db <独立档案>。Hub沿用实际服务状态目录，不能配置一个与服务无关的新默认档案。仅接收结果的Hub安装基础包，不加[documents]。安装依赖后重启对应服务；新建Hub时也可直接运行 `uv tool install "smm-hub[documents]==0.8.0"`。
 
 DOCX、XLSX与有完整文字层的PDF可直接解析，不要求OCR。扫描页或原生页眉加扫描正文的PDF需要在创建端预先部署本地Tesseract 5及eng、chi_sim语言数据。部署好完整可执行程序及其运行依赖后，用绝对路径配置；SMM不会在处理或启动时联网下载组件。
 
@@ -242,7 +244,7 @@ smm --db <独立档案> documents reprocess --document-id <ID> --capture-id <CID
 管理员通过 uv 从 PyPI 安装独立的 `smm-hub` 包。
 
 ```sh
-uv tool install smm-hub==0.7.0
+uv tool install smm-hub==0.8.0
 smm-hub hub setup
 ```
 
@@ -314,7 +316,7 @@ smm-hub hub project unlink 1 2
 
 ## 项目上传与联合检索
 
-本节需要 Local 和 Hub 均为0.7.0；0.4.0不支持上传规则和新引用。先升级Hub，再升级本机端并更新整个搜索Skill；只更新Skill不会替换正在运行的组件。按上方升级说明操作，或在独立环境从PyPI安装两个0.7.0包试用。macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe；CLI同目录为smm/smm.exe或smm-hub/smm-hub.exe。对独立档案，`--db <档案绝对路径>` 放在子命令之前。
+本节需要 Local 和 Hub 均为0.8.0；0.4.0不支持上传规则和新引用。先升级Hub，再升级本机端并更新整个搜索Skill；只更新Skill不会替换正在运行的组件。按上方升级说明操作，或在独立环境从PyPI安装两个0.8.0包试用。macOS/Linux环境Python在bin/python，Windows在Scripts/python.exe；CLI同目录为smm/smm.exe或smm-hub/smm-hub.exe。对独立档案，`--db <档案绝对路径>` 放在子命令之前。
 
 ### 先取得项目，再选择上传范围
 
@@ -394,7 +396,7 @@ smm upload reconcile --use local --expected-hub-revision <刚查看的hub.revisi
 
 ```sh
 uv venv .feishu-preview
-uv pip install --python .feishu-preview/bin/python smm-local==0.7.0
+uv pip install --python .feishu-preview/bin/python smm-local==0.8.0
 .feishu-preview/bin/smm feishu --help
 ```
 
@@ -462,7 +464,7 @@ Agent使用所选运行环境的`smm-mcp --db <档案>`：`list_feishu_sources`�
 
 ## 飞书每日讨论与关联资料（010）
 
-本节包含在0.7.0正式版和新版搜索Skill首次安装器中；已有安装先升级实际组件并重启服务。沿用上节同一个档案、已绑定官方CLI 1.0.58用户账号和统一“飞书”项目。本机基础包即可处理这些飞书云资料，不需要安装Word/Excel/PDF解析器、OCR或外部模型。
+本节包含在0.8.0正式版和新版搜索Skill首次安装器中；已有安装先升级实际组件并重启服务。沿用上节同一个档案、已绑定官方CLI 1.0.58用户账号和统一“飞书”项目。本机基础包即可处理这些飞书云资料，不需要安装Word/Excel/PDF解析器、OCR或外部模型。
 
 ### 先整理已有消息，再明确读取关联资料
 
@@ -511,7 +513,7 @@ Agent可使用只读MCP工具`search_feishu_knowledge`、`read_feishu_knowledge`
 - 图片、画板及普通附件正文不处理；Bitable附件字段只列元信息，不下载文件，不沿关系字段递归读取其他Base。旧版飞书文档等不支持项仍在资料状态中显示。
 - 本次按天整理和文本检索均在本机完成，不向外部处理服务发送内容，也不向Hub上传飞书正文、来源或派生资料。查询只读本机快照；Hub只参与已有项目范围协商。
 
-0.7.0保留010已通过的本机真实流程、三平台受控安装和Hub边界证据；新增011及发行包的验证见[011验收报告](changes/011-feishu-storage-optimization/evidence/REPORT.md)和本版发行说明。详见[010验收报告](changes/010-feishu-context-understanding/evidence/acceptance.md)及[本版发行说明](reports/release-0.7.0/README.md)。真实飞书授权与内容在macOS验证，Windows/Ubuntu由受控CLI与实际安装路径覆盖，不声称私人真实授权也已验证。
+0.8.0保留010已通过的本机真实流程、三平台受控安装和Hub边界证据；新增011及发行包的验证见[011验收报告](changes/011-feishu-storage-optimization/evidence/REPORT.md)和本版发行说明。详见[010验收报告](changes/010-feishu-context-understanding/evidence/acceptance.md)及[本版发行说明](reports/release-0.8.0/README.md)。真实飞书授权与内容在macOS验证，Windows/Ubuntu由受控CLI与实际安装路径覆盖，不声称私人真实授权也已验证。
 
 <a id="飞书存储管理011候选"></a>
 <a id="飞书存储管理"></a>
@@ -554,7 +556,7 @@ smm --db <档案> feishu stop <返回的任务ID>
 
 ## 飞书自动增量与持久策略（012）
 
-本节针对包含012的本机组件，先运行 `smm feishu auto --help` 确认实际服务版本。沿用上文官方原生CLI 1.0.58及既有配置目录/profile，不建立机器人身份，不复制凭据。Web仍在本机“飞书”导航。以下命令统一使用 `smm --db <档案>`；使用默认档案时可省略该部分。
+本节包含在0.8.0正式版及同版搜索Skill首次安装器中；已有安装先按[升级步骤](#升级本机端)更新实际组件与整个Skill，升级不会自动开启飞书获取。先运行 `smm feishu auto --help` 确认实际服务版本。沿用上文官方原生CLI 1.0.58及既有配置目录/profile，不建立机器人身份，不复制凭据。Web仍在本机“飞书”导航。以下命令统一使用 `smm --db <档案>`；使用默认档案时可省略该部分。
 
 ### 接入与授权
 
@@ -594,6 +596,14 @@ smm --db <档案> feishu policy set <SOURCE_ID> --state sync --expected-revision
 SOURCE_ID与每来源PR来自policy list；CHAT_ID来自明确刷新后的chats，不能混用。暂停保留消息/日片段/资料查询，阻止后续正文和关联资料获取；排除撤回专属检索与原文资格而保留磁盘副本。恢复排除来源会给尚存缓存新资格，旧引用不会复活；恢复到paused不拉取。add不会偷偷恢复已有排除选择。共享资料若还有其他有效来源可继续读，不代表禁用来源仍在获取。
 
 旧库完整工作按固定读取上界迁移，不用任务完成时间冒充覆盖；旧停止含义不明时保守暂停并标记待确认。对旧私有清单或备份导入，先预览，再确认：
+
+旧排除清单、旧暂停清单都必须是UTF-8 JSON数组，不能只填写聊天名称或普通文本名单。每条记录必填`source_id`和`chat_id`，从同一账号的`feishu policy list`取得对应字段；可选字段仅为`name`、`reason`、`at`。例如下面是格式示例，提交前替换为该来源的真实ID；两份文件均需提供，没有对应规则的文件填写`[]`：
+
+```json
+[{"source_id":"<policy list中的source_id>","chat_id":"<同一条记录的chat_id>"}]
+```
+
+已有规范策略备份直接使用`--file`，不转换成旧格式。无旧清单时可逐项`policy set`，不要根据名称猜测或混用其他账号ID。
 
 ```sh
 smm --db <档案> feishu policy export --output <私有策略文件>

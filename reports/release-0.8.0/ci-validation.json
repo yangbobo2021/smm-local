@@ -1,0 +1,41 @@
+{
+  "candidate": "be64d9456c59c8b2b4f9120ffc5ed6c12c0ed1db",
+  "platforms": [
+    {
+      "platform": "ubuntu-24.04",
+      "run": 47336388174,
+      "status": "passed",
+      "commands": 28,
+      "inspection_sha256": "eeb5a56daf8853f9f56a7777a8b5c177e689cbc1c2f32bda5872ff8fc81ee287",
+      "smoke_sha256": "1a57dfd82dd6b64d697d0c7c5b45e78ddb22db5af34912ed67f62fa516f78874",
+      "source_metadata_and_skill_members_match": true
+    },
+    {
+      "platform": "windows-2022",
+      "run": 47336388174,
+      "status": "passed",
+      "commands": 28,
+      "inspection_sha256": "5dc5adaf7096cd7459328370322967d300977d42c34b91b2698fda4ff6c92356",
+      "smoke_sha256": "123ef100dc4bc85f2394a85a55eb5eeca6e423561467bd0be9d0fe1e2b686910",
+      "source_metadata_and_skill_members_match": true
+    },
+    {
+      "platform": "macos-15-intel",
+      "run": 47336741754,
+      "status": "passed",
+      "commands": 28,
+      "inspection_sha256": "6486552fbdef08abd9fd9ccdf2ffe4db56b5994fafe7f3101e334a663f79aed9",
+      "smoke_sha256": "4b88e78a2a3bc9fb362525dedbdff5398ad6749f56469c278ada17b60168ba35",
+      "source_metadata_and_skill_members_match": true
+    }
+  ],
+  "unstarted_arm_job": "47336388174 cancelled while queued; no product result",
+  "scope": "release artifacts and CLI/stdio smoke; not complete R012 acceptance",
+  "local": {
+    "scope": "local-only",
+    "commands": 20,
+    "hub_not_installed": true,
+    "status": "passed",
+    "cli_help_and_launcher_tests": 7
+  }
+}
