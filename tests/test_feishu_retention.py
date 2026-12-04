@@ -30,7 +30,7 @@ def test_unicode_retention_boundaries(tmp_path):
             normalized = text.replace('\r\n', '\n').replace('\r', '\n')
             expected[mid] = normalized[:300] if author == 'app' else normalized
     rig, source = rig_for(tmp_path, rows)
-    assert rig.sync()['status'] == 'complete'
+    assert rig.sync(full=True)['status'] == 'complete'
     rig.forbid = True
     actual = {m['feishu']['message_id']: m['text']
               for m in rig.db.read(source['conversation_id'])['messages']}
@@ -75,7 +75,7 @@ def test_card_readable_text_and_request(tmp_path):
         raw['body']['content'] = json.dumps(card, ensure_ascii=False)
         rows.append(raw)
     rig, source = rig_for(tmp_path, rows)
-    assert rig.sync()['status'] == 'complete'
+    assert rig.sync(full=True)['status'] == 'complete'
     expected_text = {mid: text for mid, _, text in values}
     expected_text.update({'robot-card': robot_text[:300], 'partial-0': '', 'partial-1': ''})
     def check_cards():
@@ -89,7 +89,7 @@ def test_card_readable_text_and_request(tmp_path):
     check_cards()
     rig.state['point'] = {'card1': copy.deepcopy(rows[0])}
     rig.state['chat']['group-a'] = [r for r in rows if r['message_id'] != 'card1']
-    assert rig.sync()['status'] == 'complete'
+    assert rig.sync(full=True)['status'] == 'complete'
     calls = [cmd for cmd in rig.calls if any(a.startswith('/open-apis/im/v1/messages') for a in cmd)]
     assert any('/open-apis/im/v1/messages/card1' in cmd for cmd in calls)
     check_cards()

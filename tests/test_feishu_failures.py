@@ -96,7 +96,7 @@ def test_exhausted_cli_error_preserves_page_and_other_source_then_resumes(
         return result
 
     rig.runner = runner
-    job = rig.sync()
+    job = rig.sync(full=True)
     state = rig.manager.status()
     by_chat = {source['chat_id']: source for source in state['sources']}
     assert job['status'] == 'failed'
@@ -115,7 +115,7 @@ def test_exhausted_cli_error_preserves_page_and_other_source_then_resumes(
     assert SECRET not in json.dumps(state)
 
     blocked = False
-    resumed = rig.sync()
+    resumed = rig.sync(full=True)
     assert resumed['id'] == job['id'] and resumed['upper_ms'] == job['upper_ms']
     assert resumed['status'] == 'complete'
     for source in sources:

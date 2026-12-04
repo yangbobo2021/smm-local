@@ -9,7 +9,7 @@ from importlib.resources import files
 from typing import Callable, Literal
 
 from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse, Response
 from pydantic import BaseModel, Field, ConfigDict, StrictInt
 
 from .core import Archive, shared_db_path, utcnow
@@ -54,6 +54,9 @@ class FeishuAdd(BaseModel):
 class FeishuSync(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     source_id: str | None = None
+    expected_revision: str = Field(max_length=4096)
+    full: bool = False
+    retry_failed: bool = False
 
 
 class FeishuStop(BaseModel):
@@ -425,6 +428,10 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     def index():
         return files("smm_local").joinpath("static/index.html").read_text(encoding="utf-8")
 
+    @app.get("/feishu-sync.js")
+    def feishu_sync_script():
+        return Response(files("smm_local").joinpath("static/feishu-sync.js").read_text(encoding="utf-8"), media_type="text/javascript")
+
     @app.get("/api/status")
     def status():
         with run_lock:
@@ -464,6 +471,9 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
         if control:
             require_local_control(request)
 
+    from .feishu_sync_api import register as register_feishu_sync
+    register_feishu_sync(app,feishu,feishu_input)
+
     @app.get("/api/feishu/status")
     def feishu_status(request: Request):
         feishu_input(request)
@@ -495,7 +505,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     @app.post("/api/feishu/sync")
     def feishu_sync(body: FeishuSync, request: Request):
         feishu_input(request, control=True)
-        task = feishu.start(body.source_id)
+        task = feishu.start(body.source_id,full=body.full,retry_failed=body.retry_failed,expected_revision=body.expected_revision)
         feishu.start_worker()
         return task
 

@@ -69,7 +69,7 @@ def test_grouped_run_ledger(tmp_path,case):
     if case=='duplicate':
         rows.insert(2,dict(rows[1]))
     rig,source=setup(tmp_path,rows)
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     result=check(rig,source,expected)
     independent_order=sorted({r['message_id']:(int(r['create_time']),r['message_id']) for r in rows},
                              key=lambda mid:next((int(r['create_time']),mid) for r in rows if r['message_id']==mid))
@@ -81,7 +81,7 @@ def test_append_replaces_previous_last(tmp_path):
     rig,source=setup(tmp_path,[r for r,_ in pairs[:4]])
     for n in [4,5,6]:
         rig.state['chat']['group-a']=[r for r,_ in pairs[:n]]
-        assert rig.sync()['status']=='complete'
+        assert rig.sync(full=True)['status']=='complete'
         expected={r['message_id']:text[:300] if n<5 or i in {0,n-1} else '' for i,(r,text) in enumerate(pairs[:n])}
         check(rig,source,expected)
     rig.forbid=True

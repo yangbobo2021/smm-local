@@ -73,9 +73,15 @@ def create_mcp(archive: Archive | None = None) -> FastMCP:
 
     @server.tool(annotations=readonly)
     def list_feishu_sources() -> str:
-        """Read cached Feishu account/project/source/task state. No network or authorization. Set up with smm feishu configure, select chats, then explicitly sync; organize days and allow/refresh associated materials in Web/CLI. One local Feishu project."""
+        """Read cached Feishu account/project/source/task state. No upstream calls or login. Configure and select chats, use one-shot incremental sync or explicitly enable auto updates; all entrances respect persistent sync/paused/excluded choices. One local project."""
         from .feishu import Feishu
         return json.dumps(Feishu(db).status(), ensure_ascii=False)
+
+    @server.tool(annotations=readonly)
+    def get_feishu_sync_status(source_id: str | None = None) -> str:
+        """Read cached auto configuration, persistent policies, message/thread coverage, lag and blockers. Optional source_id comes from policy list. Never starts pulls, changes choices or authorizes; manage explicitly via smm feishu CLI."""
+        from .feishu import Feishu
+        return json.dumps(Feishu(db).auto_status(source_id),ensure_ascii=False)
 
     @server.tool(annotations=readonly)
     def get_feishu_storage_status() -> str:

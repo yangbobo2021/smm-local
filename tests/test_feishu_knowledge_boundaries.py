@@ -13,7 +13,7 @@ def test_all_daily_matches_and_cross_day_reply_sources(tmp_path):
     rig.state['chat']['group-a']=[message('previous','group-a','previousdayunique',1704124799000),
         message('reply','group-a','twomatchesunique first',1704124800000,root='previous',parent='previous'),
         message('second','group-a','twomatchesunique second',1704124801000)]
-    rig.configure();source=rig.choose('group-a')[0];rig.sync();k=Knowledge(rig.db,rig.manager)
+    rig.configure();source=rig.choose('group-a')[0];rig.sync(full=True);k=Knowledge(rig.db,rig.manager)
     with rig.db.connect() as con: fence=k.controls(con,k.source(con,source['id']))
     k.start('organize',source['id'],**fence);KnowledgeJobs(rig.db,rig.manager).run_pending(once=True)
     hit=k.search('twomatchesunique',local=True)['results'][0]
@@ -28,12 +28,12 @@ def test_all_daily_matches_and_cross_day_reply_sources(tmp_path):
 
 def test_dirty_daily_snapshot_is_visible_as_pending(tmp_path):
     rig=Rig(Archive(tmp_path/'dirty.sqlite3'),tmp_path/'profile')
-    rig.configure();source=rig.choose('group-a')[0];rig.sync();k=Knowledge(rig.db,rig.manager)
+    rig.configure();source=rig.choose('group-a')[0];rig.sync(full=True);k=Knowledge(rig.db,rig.manager)
     with rig.db.connect() as con: fence=k.controls(con,k.source(con,source['id']))
     k.start('organize',source['id'],**fence);KnowledgeJobs(rig.db,rig.manager).run_pending(once=True)
     hit=k.search('oakrootunique',local=True)['results'][0]
     assert k.read(hit['reference'])['snapshot_state']=='ready'
-    rig.state['chat']['group-a'].append(message('new','group-a','latemessageunique',9000));rig.sync()
+    rig.state['chat']['group-a'].append(message('new','group-a','latemessageunique',9000));rig.sync(full=True)
     assert k.read(hit['reference'])['snapshot_state']=='pending_update'
     assert k.search('oakrootunique',local=True)['results'][0]['snapshot_state']=='pending_update'
 
@@ -52,7 +52,7 @@ def test_removed_embedded_table_loses_last_qualification(cloud):
     raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/documentOne'})
     cloud.cloud['blocks'][0]['children'].append('embedded-sheet')
     cloud.cloud['blocks'].append({'block_id':'embedded-sheet','sheet':{'token':'spreadsheetOne_sheet-first'}})
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     ref=cloud.k.search('sheetendunique',local=True)['results'][0]['reference']
     assert cloud.k.read(ref)['type']=='sheets'
     cloud.cloud['blocks'].pop();cloud.cloud['blocks'][0]['children'].pop();cloud.cloud['doc_revision']+=1

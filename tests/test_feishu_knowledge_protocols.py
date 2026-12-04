@@ -15,7 +15,7 @@ from feishu_knowledge_fixture import KnowledgeRig
 
 def prepared(tmp_path):
     rig=KnowledgeRig(Archive(tmp_path/'protocol.sqlite3'),tmp_path/'profile')
-    rig.configure();source=rig.choose('group-a')[0];rig.sync()
+    rig.configure();source=rig.choose('group-a')[0];rig.sync(full=True)
     knowledge=Knowledge(rig.db,rig.manager)
     with rig.db.connect() as con:control=knowledge.controls(con,knowledge.source(con,source['id']))
     knowledge.set_policy(source['id'],True,**control)

@@ -28,7 +28,7 @@ def test_archive_reads_multiframe_and_rejects_corruption(tmp_path):
     rig.state['chat']['group-a'] = [message('frame-user','group-a','original',1000)]
     rig.state['thread'] = {}
     rig.configure();source=rig.choose('group-a')[0]
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     with rig.db.connect() as con:
         mid=con.execute("SELECT id FROM feishu_message_metadata WHERE message_id='frame-user'").fetchone()[0]
     def read_encoded(data):

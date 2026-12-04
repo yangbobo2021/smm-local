@@ -443,7 +443,9 @@ def capture_source(jobs, task, source, fence):
             try:
                 current = manager.source(con, source["id"])
                 manager.fence(con,current,fence)
-                return not manager.policy(con,source["id"])["enabled"]
+                from .feishu_sync_store import permitted
+                p=con.execute('SELECT revision FROM feishu_sync_policy WHERE source=?',(source['id'],)).fetchone()
+                return not manager.policy(con,source["id"])["enabled"] or not permitted(con,source['id']) or p['revision']!=fence.get('capture_policy_revision',p['revision'])
             except FeishuError:
                 return True
     client = manager.feishu._client(cancelled=cancelled)

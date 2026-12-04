@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS feishu_capture_budget (
  task TEXT PRIMARY KEY, raw_bytes INTEGER NOT NULL DEFAULT 0,
  result_bytes INTEGER NOT NULL DEFAULT 0, resources INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS feishu_knowledge_dirty (source TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS feishu_knowledge_dirty_date(source TEXT NOT NULL,date TEXT NOT NULL,PRIMARY KEY(source,date));
 CREATE TABLE IF NOT EXISTS feishu_knowledge_tasks (
  id TEXT PRIMARY KEY, kind TEXT NOT NULL, account TEXT NOT NULL, config_revision INTEGER NOT NULL,
  sources TEXT NOT NULL, fences TEXT NOT NULL, status TEXT NOT NULL,
@@ -77,7 +78,10 @@ def index(con, key, kind, text):
     con.execute("INSERT INTO feishu_knowledge_fts VALUES(?,?,?)", (key, kind, " ".join(tokens(text))))
 
 
-def mark_dirty(con, source):
+def mark_dirty(con, source, dates=None):
     policy=con.execute("SELECT organized FROM feishu_knowledge_policy WHERE source=?", (source,)).fetchone()
     if policy and policy[0]:
         con.execute("INSERT OR IGNORE INTO feishu_knowledge_dirty VALUES(?)", (source,))
+        from .feishu_segments import date_key
+        for day in ({date_key(ms) for ms in dates} if dates is not None else {'*'}):
+            con.execute('INSERT OR IGNORE INTO feishu_knowledge_dirty_date VALUES(?,?)',(source,day))

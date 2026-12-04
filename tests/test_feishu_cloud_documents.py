@@ -12,7 +12,7 @@ from feishu_knowledge_fixture import KnowledgeRig
 @pytest.fixture
 def cloud(tmp_path):
     rig=KnowledgeRig(Archive(tmp_path/'cloud.sqlite3'),tmp_path/'profile')
-    rig.configure();rig.source=rig.choose('group-a')[0];rig.sync()
+    rig.configure();rig.source=rig.choose('group-a')[0];rig.sync(full=True)
     rig.k=Knowledge(rig.db,rig.manager);rig.jobs=KnowledgeJobs(rig.db,rig.manager)
     return rig
 

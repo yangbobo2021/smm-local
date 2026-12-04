@@ -25,7 +25,7 @@ def versions(db):
 def test_late_human_restores_from_explicit_point_reads(tmp_path):
     pairs=[bot(i,1000+i*10) for i in range(5)]
     rig,source=setup(tmp_path,[r for r,_ in pairs])
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     initial={r['message_id']:text[:300] if i in {0,4} else '' for i,(r,text) in enumerate(pairs)}
     initial_messages=rig.db.read(source['conversation_id'])['messages']
     assert {m['feishu']['message_id']:m['text'] for m in initial_messages}==initial
@@ -41,7 +41,7 @@ def test_late_human_restores_from_explicit_point_reads(tmp_path):
     rig.state['chat']['group-a']=[pairs[0][0],human,pairs[-1][0]]
     rig.state['point']={r['message_id']:copy.deepcopy(r) for r,_ in pairs[1:-1]}
     before_calls=len(rig.calls)
-    task=rig.sync();assert task['status']=='complete',task
+    task=rig.sync(full=True);assert task['status']=='complete',task
     point_paths={cmd[cmd.index('GET')+1] for cmd in rig.calls[before_calls:] if 'GET' in cmd and any('/open-apis/im/v1/messages/bot-' in arg for arg in cmd)}
     assert point_paths=={'/open-apis/im/v1/messages/bot-'+str(i) for i in [1,2,3]}
     expected={r['message_id']:text[:300] for r,text in pairs};expected['late-human']='迟到用户 保持完整'
@@ -60,6 +60,6 @@ def test_late_human_restores_from_explicit_point_reads(tmp_path):
             assert scan_files(tmp_path,'TAILONLY'+str(i))==[]
     check_after()
     first=versions(rig.db);rig.forbid=False
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     assert versions(rig.db)==first
     check_after()

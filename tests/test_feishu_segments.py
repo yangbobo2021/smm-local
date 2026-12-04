@@ -33,7 +33,7 @@ def organize(rig,k,sid):
 def test_large_day_pagination_keeps_all_messages_and_next_day_identity(tmp_path):
     rig=Rig(Archive(tmp_path/'large.sqlite3'),tmp_path/'profile')
     rig.state['chat']['group-a']=[message('msg-'+str(i).zfill(3),'group-a','daykeyword 原文 '+str(i),1000+i) for i in range(153)]
-    rig.configure();source=rig.choose('group-a')[0];rig.sync();k=Knowledge(rig.db,rig.manager);organize(rig,k,source['id'])
+    rig.configure();source=rig.choose('group-a')[0];rig.sync(full=True);k=Knowledge(rig.db,rig.manager);organize(rig,k,source['id'])
     rig.forbid=True
     hit=k.search('daykeyword',local=True)['results'];assert len(hit)==1
     ref=hit[0]['reference'];body=k.read(ref,limit=50);actual=[]
@@ -50,24 +50,24 @@ def test_large_day_pagination_keeps_all_messages_and_next_day_identity(tmp_path)
 
 
 def test_history_append_edit_move_and_unmodified_references(tmp_path):
-    rig=Rig(Archive(tmp_path/'history.sqlite3'),tmp_path/'profile');rig.configure();sources=rig.choose('group-a','group-b');rig.sync();k=Knowledge(rig.db,rig.manager)
+    rig=Rig(Archive(tmp_path/'history.sqlite3'),tmp_path/'profile');rig.configure();sources=rig.choose('group-a','group-b');rig.sync(full=True);k=Knowledge(rig.db,rig.manager)
     for source in sources:organize(rig,k,source['id'])
     old_b=k.search('poplarrootunique',local=True)['results'][0]['reference']
     old_a=k.search('oakrootunique',local=True)['results'][0]['reference']
     original=search_archive(rig.db,'oakrootunique',local=True)['results'][0]['matched_messages'][0]['reference']
     rig.state['chat']['group-a'].append(message('tomorrow','group-a','tomorrowunique',86400000))
-    rig.sync();organize(rig,k,sources[0]['id'])
+    rig.sync(full=True);organize(rig,k,sources[0]['id'])
     assert k.read(old_a)['date']=='1970-01-01' and k.read(old_b)['date']=='1970-01-01'
     assert read_archive(rig.db,reference=original)['messages'][0]['text']=='群聊橡树 原始约定 oakrootunique'
     tomorrow=k.search('tomorrowunique',local=True)['results'][0];assert tomorrow['date']=='1970-01-02'
     rig.state['chat']['group-a'].append(message('late','group-a','lateunique',500))
-    rig.sync();organize(rig,k,sources[0]['id'])
+    rig.sync(full=True);organize(rig,k,sources[0]['id'])
     with pytest.raises(ValueError):k.read(old_a)
     assert k.read(old_b)['source_id']==sources[1]['id']
     changed=k.search('lateunique',local=True)['results'][0];assert changed['date']=='1970-01-01'
     # A stable message moves from the old date into an already existing next date.
     late=rig.state['chat']['group-a'][-1];late['create_time']='86400500';late['body']['content']=json.dumps({'text':'movedunique'})
-    rig.sync();organize(rig,k,sources[0]['id'])
+    rig.sync(full=True);organize(rig,k,sources[0]['id'])
     assert k.search('lateunique',local=True)['results']==[]
     moved=k.search('movedunique',local=True)['results'][0];assert moved['date']=='1970-01-02'
     actual=k.read(moved['reference'],limit=50)

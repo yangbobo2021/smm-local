@@ -25,7 +25,7 @@ def test_saved_share_urls_hidden_targets_and_unsafe_links():
 
 def test_unsupported_reference_is_visible_without_resource_reads(cloud):
     cloud.state['chat']['group-a'].append(message('legacy','group-a','https://tenant.feishu.cn/docs/old',8000))
-    cloud.sync();calls=len(cloud.calls)
+    cloud.sync(full=True);calls=len(cloud.calls)
     resource=next(r for r in cloud.k.materials()['resources'] if r['type']=='unsupported:docs')
     assert resource['status']=='unsupported' and resource['error']
     assert len(cloud.calls)==calls
@@ -37,7 +37,7 @@ def test_unsupported_reference_is_visible_without_resource_reads(cloud):
 def test_shared_resource_survives_one_source_then_last_withdrawal(cloud):
     other=cloud.choose('group-b')[0]
     cloud.state['chat']['group-b'].append(message('shared','group-b','https://tenant.feishu.cn/docx/documentOne',9000))
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     hit=cloud.k.search('docxcellunique',local=True)['results'][0];ref=hit['reference']
     assert set(hit['source_ids'])=={cloud.source['id'],other['id']}
     cloud.manager.remove(cloud.source['id'])
@@ -47,7 +47,11 @@ def test_shared_resource_survives_one_source_then_last_withdrawal(cloud):
     with pytest.raises(ValueError):cloud.k.read(ref)
     assert cloud.k.search('docxcellunique',local=True)['results']==[]
     # A new continuous source generation cannot revive the old citation.
-    cloud.choose('group-b');cloud.sync()
+    cloud.choose('group-b')
+    policy=next(p for p in cloud.manager.policy_list() if p['source_id']==other['id'])
+    assert policy['state']=='excluded'  # add no longer clears the user's choice.
+    cloud.manager.policy_set(other['id'],'sync',policy['revision_token'])
+    cloud.sync(full=True)
     with pytest.raises(ValueError):cloud.k.read(ref)
     assert cloud.k.search('docxcellunique',local=True)['results']==[]
 
@@ -55,7 +59,7 @@ def test_shared_resource_survives_one_source_then_last_withdrawal(cloud):
 def test_association_pages_cover_all_dates_and_bind_resource(cloud):
     for i in range(4):
         cloud.state['chat']['group-a'].append(message('assoc-'+str(i),'group-a','https://tenant.feishu.cn/docx/documentOne',1704124800000+i*86400000))
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     ref=cloud.k.search('docxcellunique',local=True)['results'][0]['reference']
     page=cloud.k.read(ref,limit=2);actual=[];next_token=page['next_associations_page_token']
     while True:
@@ -72,7 +76,7 @@ def test_association_pages_cover_all_dates_and_bind_resource(cloud):
     other=cloud.k.search('sheetendunique',local=True)['results'][0]['reference']
     with pytest.raises(ValueError):cloud.k.read(other,limit=2,associations_page_token=next_token)
     changed=cloud.state['chat']['group-a'][-1];changed['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/another'})
-    cloud.sync()
+    cloud.sync(full=True)
     with pytest.raises(ValueError):cloud.k.read(ref,limit=2,associations_page_token=next_token)
 
 
@@ -81,12 +85,12 @@ def test_one_message_two_parents_keep_independent_embedded_edges(cloud):
     raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/documentOne https://tenant.feishu.cn/docx/documentTwo'})
     cloud.cloud['blocks'][0]['children'].append('embedded')
     cloud.cloud['blocks'].append({'block_id':'embedded','sheet':{'token':'spreadsheetOne_sheet-first'}})
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     hit=cloud.k.search('sheetendunique',local=True)['results'][0];ref=hit['reference']
     before=cloud.k.read(ref)['associations']
     expected_parents={digest([cloud.source['account'],'docx',t]) for t in ('documentOne','documentTwo')}
     assert len(before)==2 and {e['parent_resource_id'] for e in before}==expected_parents
-    raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/documentTwo'});cloud.sync()
+    raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/documentTwo'});cloud.sync(full=True)
     after=cloud.k.read(ref)['associations']
     assert len(after)==1 and after[0]['parent_resource_id']==digest([cloud.source['account'],'docx','documentTwo'])
     assert refresh(cloud)['status']=='complete'
@@ -107,12 +111,12 @@ def test_hidden_target_change_replaces_old_qualification_with_same_text(cloud):
     raw=next(m for m in cloud.state['chat']['group-a'] if m['message_id']=='cloud-links')
     raw['msg_type']='post'
     def body(token):return json.dumps({'content':[[{'tag':'a','text':'同名显示','href':'https://tenant.feishu.cn/docx/'+token}]]})
-    raw['body']['content']=body('documentOne');cloud.sync()
+    raw['body']['content']=body('documentOne');cloud.sync(full=True)
     cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     old=cloud.k.search('docxcellunique',local=True)['results'][0]
     with cloud.db.connect() as con:
         before=con.execute("SELECT m.text,f.version FROM feishu_message_metadata f JOIN messages m ON m.id=f.id WHERE message_id='cloud-links'").fetchone()
-    raw['body']['content']=body('documentTwo');cloud.sync()
+    raw['body']['content']=body('documentTwo');cloud.sync(full=True)
     with cloud.db.connect() as con:
         after=con.execute("SELECT m.text,f.version FROM feishu_message_metadata f JOIN messages m ON m.id=f.id WHERE message_id='cloud-links'").fetchone()
     assert before['text']==after['text']=='同名显示' and before['version']!=after['version']
@@ -130,9 +134,9 @@ def test_recalled_parent_keeps_saved_child_without_new_upstream_reads(cloud):
     cloud.state['chat']['group-a'].append(message('still-current','group-a','https://tenant.feishu.cn/docx/documentOne',9000))
     cloud.cloud['blocks'][0]['children'].append('embedded')
     cloud.cloud['blocks'].append({'block_id':'embedded','sheet':{'token':'spreadsheetOne_sheet-first'}})
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     ref=cloud.k.search('sheetendunique',local=True)['results'][0]['reference']
-    raw['deleted']=True;cloud.sync()
+    raw['deleted']=True;cloud.sync(full=True)
     cloud.cloud['blocks'].pop();cloud.cloud['blocks'][0]['children'].pop();cloud.cloud['doc_revision']+=1
     assert refresh(cloud)['status']=='complete'
     kept=cloud.k.read(ref)
@@ -145,10 +149,10 @@ def test_recalled_parent_keeps_saved_child_without_new_upstream_reads(cloud):
 def test_new_wiki_reference_is_pending_without_implicit_resolution(cloud):
     raw=next(m for m in cloud.state['chat']['group-a'] if m['message_id']=='cloud-links')
     raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/wiki/nodeOne'})
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     assert cloud.k.search('docxcellunique',local=True)['results'][0]['type']=='docx'
     cloud.state['chat']['group-a'].append(message('another-wiki','group-a','https://tenant.feishu.cn/wiki/nodeOne',9000))
-    cloud.sync();calls=len(cloud.calls)
+    cloud.sync(full=True);calls=len(cloud.calls)
     pending=next(r for r in cloud.k.materials()['resources'] if r['type']=='wiki')
     assert pending['status']=='unread' and len(cloud.calls)==calls
     assert refresh(cloud)['status']=='complete'

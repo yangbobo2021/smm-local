@@ -14,7 +14,7 @@ from test_005_contracts import pair, add_local, connect, bodies
 
 
 def test_feishu_never_uploads_with_ordinary_positive_control(pair, tmp_path):
-    rig=Rig(pair.local,tmp_path/'feishu-config');rig.configure();rig.choose('group-a','human-dm');assert rig.sync()['status']=='complete'
+    rig=Rig(pair.local,tmp_path/'feishu-config');rig.configure();rig.choose('group-a','human-dm');assert rig.sync(full=True)['status']=='complete'
     add_local(pair,'positive-control','ordinary','ordinaryuploaduniquepositive')
     connect(pair);federation.choose_upload(pair.local,'all',[]);federation.push_pending(pair.local)
     assert bodies(pair.remote)==['ordinaryuploaduniquepositive']
@@ -29,7 +29,7 @@ def test_feishu_never_uploads_with_ordinary_positive_control(pair, tmp_path):
 
 
 def test_feishu_stdio_reads_exact_text_context_and_removed_eligibility(tmp_path):
-    db=Archive(tmp_path/'stdio.sqlite3');rig=Rig(db,tmp_path/'config');rig.configure();sources=rig.choose('group-a','human-dm');assert rig.sync()['status']=='complete'
+    db=Archive(tmp_path/'stdio.sqlite3');rig=Rig(db,tmp_path/'config');rig.configure();sources=rig.choose('group-a','human-dm');assert rig.sync(full=True)['status']=='complete'
     # Any accidental CLI read now fails: saved reads must stay offline.
     with db.connect() as con:
         row=con.execute('SELECT payload FROM feishu_configuration').fetchone();config=json.loads(row[0]);config['cli']=str(tmp_path/'does-not-exist')

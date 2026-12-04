@@ -113,7 +113,7 @@ class Child:
         if self._handle:kernel().CloseHandle(self._handle);self._handle=None
 
 
-def spawn(job,args,*,stdout,stderr,cwd):
+def spawn(job,args,*,stdout,stderr,cwd,env=None):
     """Create a gated child in the Job before its first user instruction."""
     import ctypes as c
     from ctypes import wintypes as w
@@ -160,8 +160,14 @@ def spawn(job,args,*,stdout,stderr,cwd):
         startup.startup.stdin, startup.startup.stdout,startup.startup.stderr=inherited
         startup.attributes=c.cast(attributes,c.c_void_p)
         command=subprocess.list2cmdline(args)
-        sys.audit('subprocess.Popen',None,command,str(cwd),None)
-        check(k.CreateProcessW(None,c.create_unicode_buffer(command),None,None,True,0x80000,None,str(cwd),c.byref(startup),c.byref(info)))
+        environment=None
+        flags=0x80000
+        if env is not None:
+            if any('\0' in key or '\0' in value for key,value in env.items()):raise ValueError('Environment contains NUL')
+            environment=c.create_unicode_buffer('\0'.join(key+'='+value for key,value in sorted(env.items(),key=lambda item:item[0].casefold()))+'\0\0')
+            flags|=0x400
+        sys.audit('subprocess.Popen',None,command,str(cwd),env)
+        check(k.CreateProcessW(None,c.create_unicode_buffer(command),None,None,True,flags,c.cast(environment,c.c_void_p) if environment is not None else None,str(cwd),c.byref(startup),c.byref(info)))
         k.CloseHandle(info.thread)
         fd=msvcrt.open_osfhandle(write.value,os.O_WRONLY|os.O_BINARY);handles.remove(write.value)
         child=Child(info.process,info.pid,args,os.fdopen(fd,'wb'));info.process=None

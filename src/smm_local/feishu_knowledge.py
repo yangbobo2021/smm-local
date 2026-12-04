@@ -43,7 +43,7 @@ class Knowledge:
 
     def fence(self, con, source, expected):
         current = self.controls(con, source)
-        if current != expected or source["account"] != current["account_key"]:
+        if current != {k:v for k,v in expected.items() if k != "capture_policy_revision"} or source["account"] != current["account_key"]:
             raise FeishuError("conflict", "账号、来源或资料选择已变化，请刷新后重新操作")
 
     def set_policy(self, source_id, enabled, **expected):
@@ -114,12 +114,18 @@ class Knowledge:
             fences = {}
             for source in sources:
                 policy = self.policy(con, source["id"])
-                if kind == "materials" and not policy["enabled"]:
-                    continue
+                if kind == "materials":
+                    from .feishu_sync_store import permitted
+                    if not permitted(con,source['id']):
+                        if source_id:raise FeishuError('policy_blocked','会话已暂停或排除，不读取关联资料')
+                        continue
+                    if not policy["enabled"]:continue
                 if kind == "organize":
                     con.execute("INSERT INTO feishu_knowledge_policy(source,organized) VALUES(?,1) ON CONFLICT(source) DO UPDATE SET organized=1", (source["id"],))
                 selected.append(source["id"])
                 fences[source["id"]] = self.controls(con, source)
+                if kind=='materials':
+                    fences[source['id']]['capture_policy_revision']=con.execute('SELECT revision FROM feishu_sync_policy WHERE source=?',(source['id'],)).fetchone()[0]
             if not selected:
                 raise FeishuError("input", "当前范围没有可整理或已允许读取资料的来源")
             prior = con.execute("SELECT * FROM feishu_knowledge_tasks WHERE kind=? AND account=? AND sources=? AND fences=? AND status IN ('pending','running') AND cancel_requested=0", (kind, cfg["account_key"], dumps(selected), dumps(fences))).fetchone()
