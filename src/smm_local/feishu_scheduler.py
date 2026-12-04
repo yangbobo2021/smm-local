@@ -40,12 +40,18 @@ def status(manager, source_id=None):
         threads = {r['source']: dict(r) for r in con.execute('''SELECT source,COUNT(*) AS known_threads,
           SUM(upper_ms IS NULL) AS unchecked_threads,MIN(checked_at) AS oldest_checked_at,
           SUM(next_due<? AND upper_ms IS NOT NULL) AS due_threads,MIN(CASE WHEN next_due>0 AND upper_ms IS NOT NULL THEN next_due END) AS earliest_due FROM feishu_thread_coverage GROUP BY source''', (time.time(),))}
+        waiting = [r[0] for r in con.execute('''SELECT p.source FROM feishu_sync_policy p
+          JOIN feishu_sources s ON s.id=p.source JOIN feishu_sync_retry r ON r.source=p.source
+          WHERE s.account=? AND p.state='sync' AND r.waiting=1 ORDER BY p.source''', ((cfg or {}).get('account_key',''),))]
     space = shutil.disk_usage(manager.db.db_path.resolve().parent)
     result = dict(row) if row else {'enabled': 0, 'revision': 0, 'interval_seconds': 300, 'thread_check_seconds': 86400, 'min_free_mib': 3072, 'blocked': None, 'next_due': 0}
     result.update(configured=bool(cfg), enabled=bool(result['enabled']), revision_token=revision(manager, cfg, row), free_mib=space.free // MIB, tasks=tasks)
     result['state'] = 'stopping' if any(t['status']=='stopping' for t in tasks) else result['blocked'] or ('running' if tasks else 'waiting') if result['enabled'] or tasks else result['blocked'] or 'off'
     for value in threads.values():value['overdue_seconds']=max(0,int(time.time()-(value.get('earliest_due') or time.time())))
     sources = manager.policy_list()
+    result['waiting_sources'] = waiting
+    if result['state']=='waiting' and waiting and len(waiting)==sum(p['state']=='sync' for p in sources):
+        result['state']='waiting_for_user'
     if source_id is not None and not any(r['source_id'] == source_id for r in sources):
         raise FeishuError('input', '未知当前账号来源，请查看policy list')
     result['sources'] = [dict(p, threads=threads.get(p['source_id'], {'known_threads':0, 'unchecked_threads':0, 'oldest_checked_at':None, 'due_threads':0})) for p in sources if source_id is None or p['source_id'] == source_id]

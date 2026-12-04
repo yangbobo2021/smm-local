@@ -15,6 +15,7 @@ import time
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--wheels',required=True);parser.add_argument('--output',required=True)
+    parser.add_argument('--queue-only',action='store_true',help='Run only the old-thread queue/restart supplement in a new isolated installation')
     args=parser.parse_args();repo=Path(__file__).resolve().parents[2];root=Path(args.output).resolve();root.mkdir(parents=True,exist_ok=False)
     env={k:v for k,v in os.environ.items() if k!='PYTHONPATH'};env.update(PYTHONUTF8='1',PYTHONIOENCODING='utf-8')
     prefix=root/'local-env';python=prefix/('Scripts/python.exe' if os.name=='nt' else 'bin/python');commands=[]
@@ -72,6 +73,12 @@ def main():
         assert cli('feishu','auto','status')['enabled'] is False
         directory=cli('feishu','chats','--limit','50')
         while directory['has_more']:directory=cli('feishu','chats','--limit','50','--page-token',directory['page_token'])
+        if args.queue_only:
+            cli('feishu','add','--chat-id','group-a')
+            from feishu_incremental_queue import verify as verify_queue
+            verify_queue(root=root,profile=profile,db=db,cli=cli,py=py,control=control,wait=wait)
+            (root/'summary.json').write_text(json.dumps({'status':'passed','platform':sys.platform,'scope':'old-thread queue and real process restart only','wheel_sha256':hashlib.sha256(wheel.read_bytes()).hexdigest()},indent=2),encoding='utf-8')
+            return
         source=cli('feishu','add','--chat-id','human-dm');sid=source['id'];task_done(cli('feishu','sync','--source-id',sid))
         assert messages()==[['dm-1',messages()[0][1]]]
         # Actual service fairness: a long new baseline yields before exhausting its pages.
@@ -152,6 +159,10 @@ def main():
         cli('feishu','policy','import','--preview-token',preview['preview_token'])
         diagnostic=root/'diagnostics.json';cli('feishu','errors','export','--output',str(diagnostic));assert json.loads(diagnostic.read_text())['format']=='smm-feishu-diagnostics-v1'
         checks.append('private export-preview-confirm and diagnostics export through installed CLI')
+        from feishu_incremental_queue import verify as verify_queue
+        verify_queue(root=root,profile=profile,db=db,cli=cli,py=py,control=control,wait=wait)
+        control({'sync_state':synthetic})
+        checks.append('all known old threads converge; actual process restart resumes committed thread page and fixed bound')
         async def stdio():
             from mcp import ClientSession,StdioServerParameters
             from mcp.client.stdio import stdio_client

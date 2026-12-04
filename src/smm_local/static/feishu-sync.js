@@ -34,7 +34,7 @@
   window.addEventListener('smm-feishu-state',e=>{
     const d=e.detail, a=d.auto;state={...a,detail:d};window.feishuSyncRevision=a.revision_token;
     if(!loaded){el('fi-interval').value=a.interval_seconds;el('fi-thread').value=a.thread_check_seconds;el('fi-space').value=a.min_free_mib;loaded=true;}
-    el('fi-state').textContent=`自动更新：${a.enabled?'开启':'关闭'}；当前 ${{off:'关闭',running:'运行',stopping:'正在停止',waiting:'等待下次计划',space:'空间不足，等待明确继续',authorization:'授权阻塞',identity:'账号不符',dependency:'依赖不可用',internal:'后台错误，等待处理'}[a.state]||a.state}；阻塞原因 ${a.blocked||'无'}；可用 ${a.free_mib} MiB；下次计划 ${date(a.next_due? a.next_due*1000:null)}；当前消息任务 ${a.tasks.length}。${a.worker_error?'工作器错误：'+JSON.stringify(a.worker_error):''}`;
+    el('fi-state').textContent=`自动更新：${a.enabled?'开启':'关闭'}；当前 ${{off:'关闭',running:'运行',stopping:'正在停止',waiting:'等待下次计划',waiting_for_user:'等待处理（须明确重试）',space:'空间不足，等待明确继续',authorization:'授权阻塞',identity:'账号不符',dependency:'依赖不可用',internal:'后台错误，等待处理'}[a.state]||a.state}；阻塞原因 ${a.blocked||'无'}；可用 ${a.free_mib} MiB；下次计划 ${date(a.next_due? a.next_due*1000:null)}；当前消息任务 ${a.tasks.length}；等待处理来源 ${(a.waiting_sources||[]).length}。${a.worker_error?'工作器错误：'+JSON.stringify(a.worker_error):''}`;
     const auth=d.auth;el('fi-auth').textContent=`绑定 ${d.account?.user_name||'尚未接入'}；授权 ${auth.state}；官方CLI ${d.account?.cli_version||'待配置'}；最近核验 ${date(auth.last_checked_at?auth.last_checked_at*1000:null)}；缺少权限 ${auth.missing_scopes?.join('、')||(auth.missing_scopes===null?'旧权限未知，请在原profile检查':'无')}。核验成功后仍须明确继续。引用位置：${d.cli_reference?JSON.stringify(d.cli_reference):'请在终端配置'}`;
     for(const id of ['fi-start','fi-stop','fi-retry','fi-full','fi-disconnect','fi-preview'])el(id).disabled=!d.configured;
     renderPolicies();

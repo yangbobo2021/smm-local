@@ -13,6 +13,7 @@ from .feishu_scheduler import check_space
 from .feishu_sync import prepare, round_for, valid, finish
 from .feishu_sync_errors import record
 from .support import _service_lock
+from .archive_access import ArchiveBusy
 
 CONTEXT = ContextVar('smm_feishu_read_context', default=None)
 
@@ -199,6 +200,9 @@ def run_pending(manager, *, once=False):
                             progress=True
                         except (YieldCapture,WaitCapture):
                             progress=True
+                        except ArchiveBusy:
+                            # The shared archive coordinator retries after maintenance.
+                            raise
                         except Exception as exc:
                             if manager.shutdown.is_set():return
                             _failed(manager,task,source,exc);progress=True
@@ -217,6 +221,10 @@ def run_pending(manager, *, once=False):
                         row=con.execute('SELECT status FROM feishu_tasks WHERE id=?',(first,)).fetchone()
                     if row and row[0] not in {'pending','running','stopping'}:return
                 if not progress:manager.wake.wait(.1);manager.wake.clear()
+    except ArchiveBusy:
+        # A storage switch is expected exclusion, not a failed message source.
+        # Keep the existing background() wait/re-entry behavior and its grant.
+        raise
     except RuntimeError as exc:
         if str(exc)=='此档案已有同步服务正在启动或运行':return
         _fatal(manager)

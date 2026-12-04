@@ -46,7 +46,10 @@ jobs:
             feishu-incremental-results.xml
             ${{ runner.temp }}/smm012-installed/summary.json
             ${{ runner.temp }}/smm012-installed/commands.json
+            ${{ runner.temp }}/smm012-installed/queue*.json
             ${{ runner.temp }}/smm012-installed/*.stdout
             ${{ runner.temp }}/smm012-installed/*.stderr
             ${{ runner.temp }}/smm012-installed/*.jsonl
             ${{ runner.temp }}/smm012-installed/**/calls.jsonl
+            ${{ runner.temp }}/smm012-installed/logs/on-demand.log
+            ${{ runner.temp }}/smm012-installed/input-wheels/*.whl

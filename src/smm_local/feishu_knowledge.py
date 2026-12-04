@@ -83,7 +83,7 @@ class Knowledge:
                                   "associations": links})
             tasks = [dict(r) for r in con.execute("SELECT * FROM feishu_knowledge_tasks ORDER BY created_at DESC LIMIT 20")]
             for task in tasks:
-                task.pop("fences", None)
+                task['source_boundaries'] = json.loads(task.pop('fences'))
                 task["sources"] = json.loads(task["sources"])
                 task["progress"] = json.loads(task["progress"])
                 task['committed_sources']=sum(task['progress'].get(s)=='complete' for s in task['sources'])
