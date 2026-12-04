@@ -73,7 +73,7 @@ jobs:
       - name: Cleanup macOS volume
         if: always() && runner.os == 'macOS'
         shell: bash
-        run: uv run --no-sync python scripts/acceptance/feishu_storage_volume_cleanup.py --acceptance 012 --mount "$RUNNER_TEMP/smm012-volume" --output "$RUNNER_TEMP/smm012-space-business/volume-cleanup"
+        run: uv run --no-sync python scripts/acceptance/feishu_storage_volume_cleanup.py --ci-system-diagnostics --acceptance 012 --mount "$RUNNER_TEMP/smm012-volume" --output "$RUNNER_TEMP/smm012-space-business/volume-cleanup"
       - name: Cleanup Windows volume
         if: always() && runner.os == 'Windows'
         shell: pwsh

@@ -37,7 +37,7 @@ def create_round(con, task, source, *, full=False):
     upper = w[0] if w else None
     mode = 'full' if full else 'baseline' if upper is None else 'incremental'
     lower = max(0, upper - 600000) if mode == 'incremental' else 0
-    old = con.execute('''SELECT r.*,t.status,t.cancel_requested,s.phase FROM feishu_sync_round r
+    old = con.execute('''SELECT r.*,t.status,t.cancel_requested,s.phase,s.status AS source_status FROM feishu_sync_round r
       JOIN feishu_sources s ON s.id=r.source AND s.round_id=r.task
       JOIN feishu_tasks t ON t.id=r.task WHERE r.source=? AND t.id<>?
       AND t.status IN ('failed','partial') AND t.cancel_requested=0 AND t.config_revision=?
@@ -46,7 +46,10 @@ def create_round(con, task, source, *, full=False):
     con.execute('INSERT OR IGNORE INTO feishu_sync_round(task,source,mode,lower_ms,policy_revision,control_revision,completed,upper_ms) VALUES(?,?,?,?,?,?,0,?)', (task['id'], source, old['mode'] if adopt else mode, old['lower_ms'] if adopt else lower, p[0], c[0], old['upper_ms'] if adopt else task['upper_ms']))
     if adopt:
         # The new request owns its larger bound; the failed request keeps its old bound.
-        con.execute('UPDATE feishu_sources SET round_id=?,error=NULL WHERE id=?', (task['id'], source))
+        pending_verification = old['phase']=='done' and old['source_status']=='partial'
+        con.execute("UPDATE feishu_sources SET round_id=?,error=NULL,phase=CASE WHEN ? THEN 'missing' ELSE phase END WHERE id=?", (task['id'], pending_verification, source))
+        if pending_verification:
+            con.execute("UPDATE feishu_message_metadata SET checked_round=NULL WHERE source=? AND source_state='unverified'",(source,))
         con.execute('UPDATE feishu_threads SET round_id=? WHERE source=? AND round_id=?', (task['id'], source, old['task']))
         con.execute('''INSERT OR IGNORE INTO feishu_thread_round SELECT ?,source,thread_id,last_reply_ms
           FROM feishu_thread_round WHERE task=? AND source=?''', (task['id'], old['task'], source))

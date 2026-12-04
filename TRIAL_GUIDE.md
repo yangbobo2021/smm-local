@@ -560,7 +560,9 @@ smm --db <档案> feishu stop <返回的任务ID>
 
 先看 `smm --db <档案> feishu auth status`（只读缓存）。首次接入可运行 `smm --db <档案> feishu auth authorize --cli <官方原生CLI绝对路径> --config-dir <原配置目录绝对路径> --profile <原profile>`，在终端返回的官方页面自行授权。随后按上文configure引用该配置。已有绑定时从auth status取得`binding_revision_token`（BR），执行 `smm --db <档案> feishu auth authorize --expected-binding-revision <BR>`；不能同时覆盖路径/profile。补权保留原scope并集，原授权范围未知时先在原CLI检查，不覆盖已有授权。
 
-`auth check`才在线核验身份/授权；默认status、搜索和读取均不刷新云端。缺应用权限需维护者先启用相应读取权限，不能靠反复授权解决。`auth disconnect --expected-binding-revision <BR>`只停止并解除SMM接入，保留缓存/策略，不退出共享CLI。授权修复或重新接入后仍需明确继续，不自动重启消息获取。Web提供授权状态、步骤及断开，不接收令牌、不执行任意程序。
+`auth status --check`才在线核验身份/授权；默认status、搜索和读取均不刷新云端。缺应用权限需维护者先启用相应读取权限，不能靠反复授权解决。`auth disconnect --expected-binding-revision <BR>`只停止并解除SMM接入，保留缓存/策略，不退出共享CLI。授权修复或重新接入后仍需明确继续，不自动重启消息获取。Web提供授权状态、步骤及断开，不接收令牌、不执行任意程序。
+
+如需在飞书端撤销应用授权，请按[飞书官方账号安全中心指引](https://www.feishu.cn/hc/zh-CN/articles/381170146224-快速了解账号安全中心)进入“应用授权管理”。撤销会影响复用同一应用授权的CLI及其他工具；只停止SMM时使用断开功能。
 
 ### 启动、停止与一次更新
 

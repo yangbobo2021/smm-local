@@ -44,7 +44,9 @@ def test_card_permission_is_a_gap_not_complete_text(tmp_path,surface):
             raw={'ok':False,'identity':'user','error':{'type':'authorization','subtype':'missing_scope','message':'UPSTREAM_SECRET'}}
             return subprocess.CompletedProcess(command,4,b'',json.dumps(raw).encode())
         return original(command,**kwargs)
-    rig.runner=runner;task=rig.sync()
+    # The point case audits an omitted historical card, outside the new
+    # incremental lookback. Keep its old full-inspection precondition explicit.
+    rig.runner=runner;task=rig.sync(full=surface=='point')
     assert len(denied)==1 and task['status']==('partial' if surface=='point' else 'failed')
     state=next(s for s in rig.manager.status()['sources'] if s['id']==source['id'])
     assert state['status']==('partial' if surface=='point' else 'failed')

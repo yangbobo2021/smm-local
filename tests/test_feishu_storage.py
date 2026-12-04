@@ -14,7 +14,13 @@ def legacy_archive(tmp_path):
     db = Archive(tmp_path / 'mixed.sqlite3')
     rig = Rig(db, tmp_path / 'cli')
     rig.configure()
-    source = rig.choose('group-a')[0]
+    # This is a pre-retention archive fixture, not a current cloud-import
+    # test. Seed its saved directory so a deliberately sub-3GiB test volume
+    # does not need new 012 cloud reads before storage maintenance begins.
+    entry=next(row for row in rig.state['directory'] if row['chat_id']=='group-a')
+    with db.connect() as con:
+        con.execute('INSERT INTO feishu_directory VALUES(?,?,?,?)',(rig.manager.config()['account_key'],'group-a',entry['name'],'group'))
+    source = rig.manager.add('group-a')
     # The 009/010 schema, without candidate retention helpers, is the input.
     with db.connect() as con:
         for i, (kind, text) in enumerate([('user', '长用户 oldhumananchor ' * 1500),
