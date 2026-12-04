@@ -138,7 +138,10 @@ print(json.dumps({"task":t,"raw_pages":n,"budget":b}))'''
     (profile / 'barrier.json').unlink()
     control(hold_blocks=True)
     stopped_task = cli('feishu', 'materials', 'refresh')
-    held_again = until(barrier)
+    # This refresh visits Sheets and Bitable before the held Docx page too.
+    # Use the same readiness allowance as the interruption probe above;
+    # cancellation is still measured only after the actual child is held.
+    held_again = until(barrier, seconds=180)
     before_stop = committed(stopped_task['id'])
     child = process_identity(psutil.Process(held_again['pid']))
     stopped_at = time.monotonic()
