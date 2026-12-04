@@ -176,7 +176,11 @@ def test_actual_preflight_low_space_rejects_before_task(tmp_path):
         assert preview['space']['required_free_bytes']==required
         filler=owned/'allocation.bin'
         with filler.open('wb',buffering=0) as stream:
-            while shutil.disk_usage(volume).free>=required:
+            # Keep a small reserve below the rejection threshold: NTFS may
+            # reclaim deferred allocation or WAL metadata after the handle
+            # closes. The independent budget and final free-space assertion
+            # remain unchanged.
+            while shutil.disk_usage(volume).free>=required-8*1024**2:
                 assert stream.write(b'L'*(1024*1024))==1024*1024
             os.fsync(stream.fileno())
         free=shutil.disk_usage(volume).free;assert 16*1024**2<free<required

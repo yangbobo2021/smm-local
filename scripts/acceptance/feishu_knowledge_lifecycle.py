@@ -97,7 +97,10 @@ print(json.dumps({"task":t,"raw_pages":n,"budget":b}))'''
 
     control(hold_blocks=True)
     task = cli('feishu', 'materials', 'refresh')
-    held = until(barrier)
+    # 012 shares the account read budget; the three-resource frontier may
+    # require more than the former 30s to reach the injected page. This is
+    # fixture readiness, not a larger request or cancellation deadline.
+    held = until(barrier, seconds=180)
     before = committed(task['id'])
     original = service()
     owned = process_tree(original)

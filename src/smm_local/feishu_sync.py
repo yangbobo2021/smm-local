@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS feishu_sync_round(
  task TEXT NOT NULL, source TEXT NOT NULL, mode TEXT NOT NULL,
  lower_ms INTEGER NOT NULL, policy_revision INTEGER NOT NULL,
  control_revision INTEGER NOT NULL, completed INTEGER NOT NULL DEFAULT 0,
- upper_ms INTEGER NOT NULL,
+ upper_ms INTEGER NOT NULL, audit_upper_ms INTEGER,
  PRIMARY KEY(task,source));
 CREATE TABLE IF NOT EXISTS feishu_thread_turn(source TEXT NOT NULL,thread_id TEXT NOT NULL,last_turn INTEGER NOT NULL,PRIMARY KEY(source,thread_id));
 CREATE TABLE IF NOT EXISTS feishu_thread_round(
@@ -27,6 +27,8 @@ def initialize(con):
     if 'upper_ms' not in columns:
         con.execute('ALTER TABLE feishu_sync_round ADD COLUMN upper_ms INTEGER')
         con.execute('UPDATE feishu_sync_round SET upper_ms=(SELECT upper_ms FROM feishu_tasks WHERE id=task)')
+    if 'audit_upper_ms' not in columns:
+        con.execute('ALTER TABLE feishu_sync_round ADD COLUMN audit_upper_ms INTEGER')
 
 
 def create_round(con, task, source, *, full=False):
@@ -43,7 +45,7 @@ def create_round(con, task, source, *, full=False):
       AND t.status IN ('failed','partial') AND t.cancel_requested=0 AND t.config_revision=?
       AND r.policy_revision=? AND r.control_revision=?''', (source, task['id'], task['config_revision'], p[0], c[0])).fetchone()
     adopt = old and (not full or old['mode'] in {'full','baseline'})
-    con.execute('INSERT OR IGNORE INTO feishu_sync_round(task,source,mode,lower_ms,policy_revision,control_revision,completed,upper_ms) VALUES(?,?,?,?,?,?,0,?)', (task['id'], source, old['mode'] if adopt else mode, old['lower_ms'] if adopt else lower, p[0], c[0], old['upper_ms'] if adopt else task['upper_ms']))
+    con.execute('INSERT OR IGNORE INTO feishu_sync_round(task,source,mode,lower_ms,policy_revision,control_revision,completed,upper_ms,audit_upper_ms) VALUES(?,?,?,?,?,?,0,?,?)', (task['id'], source, old['mode'] if adopt else mode, old['lower_ms'] if adopt else lower, p[0], c[0], old['upper_ms'] if adopt else task['upper_ms'], old['audit_upper_ms'] if adopt else None))
     if adopt:
         # The new request owns its larger bound; the failed request keeps its old bound.
         pending_verification = old['phase']=='done' and old['source_status']=='partial'
@@ -162,8 +164,15 @@ def finish(con, task, source):
     if not r or live['phase'] != 'done':
         return
     con.execute('UPDATE feishu_sync_round SET completed=1,result_status=? WHERE task=? AND source=?', (live['status'],task['id'],source['id']))
-    if r['mode'] != 'incremental' and live['status'] == 'complete':
-        con.execute('UPDATE feishu_sync_coverage SET last_full_upper_ms=MAX(COALESCE(last_full_upper_ms,0),?) WHERE source=?', (r['upper_ms'], source['id']))
+    if r['mode'] != 'incremental' and live['status'] == 'partial':
+        # Preserve the original historical obligation independently of the
+        # next main window, so unavailable history cannot stall new messages.
+        con.execute('UPDATE feishu_sync_round SET audit_upper_ms=COALESCE(audit_upper_ms,?) WHERE task=? AND source=?',(r['upper_ms'],task['id'],source['id']))
+    if live['status'] == 'complete':
+        audit_upper = r['upper_ms'] if r['mode'] != 'incremental' else r['audit_upper_ms']
+        if audit_upper is not None:
+            con.execute('UPDATE feishu_sync_coverage SET last_full_upper_ms=MAX(COALESCE(last_full_upper_ms,0),?) WHERE source=?', (audit_upper, source['id']))
+            con.execute('UPDATE feishu_sync_round SET audit_upper_ms=NULL WHERE task=? AND source=?',(task['id'],source['id']))
 
 
 def advance(con, task, source):

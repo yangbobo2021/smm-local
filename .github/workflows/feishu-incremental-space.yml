@@ -7,6 +7,9 @@ on:
     paths: ['scripts/acceptance/feishu_incremental_space*.py', 'scripts/acceptance/feishu_storage_standard_user.ps1', '.github/workflows/feishu-incremental-space.yml']
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'code' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   bounded:
     strategy:

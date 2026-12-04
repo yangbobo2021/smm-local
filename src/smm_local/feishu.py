@@ -244,7 +244,7 @@ class Feishu:
             tasks = [dict(row) for row in con.execute("SELECT * FROM feishu_tasks ORDER BY created_at DESC LIMIT 20")]
             for task in tasks:
                 task["sources"] = json.loads(task["sources"])
-                task['work']=[dict(r) for r in con.execute("""SELECT r.source AS source_id,r.mode,r.lower_ms,r.upper_ms,r.completed,r.wait_until,r.result_status,r.error,
+                task['work']=[dict(r) for r in con.execute("""SELECT r.source AS source_id,r.mode,r.lower_ms,r.upper_ms,r.audit_upper_ms AS historical_verification_upper_ms,r.completed,r.wait_until,r.result_status,r.error,
                   CASE WHEN s.round_id=r.task THEN s.phase WHEN r.completed THEN 'done' ELSE 'queued' END AS phase,
                   (SELECT COUNT(*) FROM feishu_message_metadata f WHERE f.source=r.source AND f.last_seen_round=r.task) AS committed_messages,
                   (SELECT COUNT(*) FROM feishu_threads t WHERE t.source=r.source AND t.round_id=r.task AND t.done=0) AS pending_threads,
@@ -715,10 +715,11 @@ class Feishu:
                         self._fence(con, task, source)
                         con.execute("UPDATE feishu_sources SET phase='missing' WHERE id=?", (source["id"],))
             elif current["phase"] == "missing":
-                from .feishu_sync import incremental
+                from .feishu_sync import incremental, round_for
                 with self.db.connect() as con:
                     is_incremental = incremental(con, task['id'], source['id'])
-                if is_incremental:
+                    historical_debt = round_for(con, task['id'], source['id'])['audit_upper_ms'] is not None
+                if is_incremental and not historical_debt:
                     with self.db.connect() as con:
                         con.execute('BEGIN IMMEDIATE')
                         self._fence(con, task, source)
@@ -732,7 +733,10 @@ class Feishu:
                         return self._run_source(task, source)
                     return
                 with self.db.connect() as con:
-                    missing = con.execute("SELECT id,message_id FROM feishu_message_metadata WHERE source=? AND last_seen_round IS NOT ? AND checked_round IS NOT ? ORDER BY id LIMIT 1", (source["id"], task["id"], task["id"])).fetchone()
+                    if is_incremental:
+                        missing = con.execute("SELECT id,message_id FROM feishu_message_metadata WHERE source=? AND source_state='unverified' AND checked_round IS NOT ? ORDER BY id LIMIT 1",(source['id'],task['id'])).fetchone()
+                    else:
+                        missing = con.execute("SELECT id,message_id FROM feishu_message_metadata WHERE source=? AND last_seen_round IS NOT ? AND checked_round IS NOT ? ORDER BY id LIMIT 1", (source["id"], task["id"], task["id"])).fetchone()
                 if missing:
                     try:
                         raw = client.message(missing["message_id"])
