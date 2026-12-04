@@ -71,7 +71,10 @@ def main():
     expected={'docx':('docxcellunique','表内原文 docxcellunique'),'sheets':('sheetendunique','末页末列 sheetendunique\n第二行'),'bitable':('bitableendunique','多维表末页 bitableendunique')}
     refs={}
     def wait(task,knowledge=False):
-        deadline=time.monotonic()+90
+        # Native CLI startup + the shared account quota can legitimately keep
+        # a multi-page materials task active beyond 90s on Intel CI. This is
+        # only the harness completion budget; request/stop deadlines are intact.
+        deadline=time.monotonic()+240
         while time.monotonic()<deadline:
             status=cli('feishu','status');items=status['knowledge']['tasks'] if knowledge else status['tasks']
             current=next(t for t in items if t['id']==task['id'])

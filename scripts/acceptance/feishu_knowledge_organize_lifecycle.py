@@ -76,7 +76,9 @@ def verify(*,root,profile,db,cli,py,source,wait):
     assert cli('feishu','read','--reference',old_big_ref)['total_messages']==4000
     assert cli('read','--reference',original_ref)['messages'][0]['text']=='beforemidnightprobe'
     control(organize_chat=chat,organize_changed=True)
-    wait(cli('feishu','sync','--source-id',large['id']))
+    # This fixture rewrites a historical message outside the incremental
+    # lookback. Request the explicit full audit now required by 012.
+    wait(cli('feishu','sync','--source-id',large['id'],'--full'))
     # The changed saved message makes real dirty work. This call reuses the
     # applicable automatic task rather than inventing a task table/cursor.
     stopped=cli('feishu','organize','--source-id',large['id'])

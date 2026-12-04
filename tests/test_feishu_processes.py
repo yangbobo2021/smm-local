@@ -18,9 +18,10 @@ def wait_for(condition, seconds=10):
     raise AssertionError('bounded process observation timed out')
 
 
-def test_actual_process_restart_and_running_stop(tmp_path):
+def test_actual_process_restart_and_running_stop(tmp_path,monkeypatch):
+    monkeypatch.setattr("smm_local.feishu.time.time",lambda:1700000000)
     db=Archive(tmp_path/'archive.sqlite3');rig=Rig(db,tmp_path/'config');rig.configure();source=rig.choose('group-a')[0]
-    first=rig.manager.start();barrier=tmp_path/'barrier';release=tmp_path/'release'
+    first=rig.manager.start(full=True);barrier=tmp_path/'barrier';release=tmp_path/'release'
     script=tmp_path/'worker.py'
     script.write_text('''import json,sys,time
 from pathlib import Path
@@ -52,9 +53,9 @@ rig.manager.run_pending(once=True)
             saved={r[0] for r in con.execute('SELECT message_id FROM feishu_message_metadata')}
         assert saved==rig.expected('group-a')
         reference=__import__('smm_local.federation',fromlist=['search_archive']).search_archive(db,'oakrootunique',local=True)['results'][0]['matched_messages'][0]['reference']
-        barrier.unlink();second=rig.manager.start();child=worker('barrier');wait_for(barrier.exists)
+        barrier.unlink();second=rig.manager.start(full=True);child=worker('barrier');wait_for(barrier.exists)
         assert Feishu(db).task(second['id'])['status']=='running'
-        assert Feishu(db).start()['id']==second['id']
+        assert Feishu(db).start(full=True)['id']==second['id']
         start=time.monotonic();Feishu(db).stop(second['id']);release.write_text('finish held response')
         out,err=child.communicate(timeout=5);assert child.returncode==0,err
         assert time.monotonic()-start<5

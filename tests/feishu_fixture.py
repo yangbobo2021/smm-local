@@ -69,7 +69,9 @@ def respond(state, argv):
                 return error(230001)
             rows = state[kind].get(container, [])
             if kind == 'chat':
-                rows = [m for m in rows if not (isinstance(m.get('create_time'),str) and m['create_time'].isdecimal()) or int(m['create_time']) < int(params['end_time'])*1000]
+                rows = [m for m in rows if not (isinstance(m.get('create_time'),str) and m['create_time'].isdecimal()) or int(params.get('start_time','0'))*1000 <= int(m['create_time']) < int(params['end_time'])*1000]
+            if not state.get('presorted_messages'):
+                rows = sorted(rows, key=lambda m:int(m['create_time']) if isinstance(m.get('create_time'),str) and m['create_time'].isdecimal() else 0, reverse=params.get('sort_type')=='ByCreateTimeDesc')
             offset = int(token or 0); size = state['page_size']
         else:
             mid = path.rsplit('/', 1)[-1]
@@ -111,8 +113,8 @@ class Rig:
             page = self.manager.chats(page['page_token'], limit=50)
         return [self.manager.add(cid) for cid in ids]
 
-    def sync(self, sid=None):
-        job = self.manager.start(sid)
+    def sync(self, sid=None, *, full=False):
+        job = self.manager.start(sid, full=True) if full else self.manager.start(sid)
         self.manager.run_pending(once=True)
         return self.manager.task(job['id'])
 

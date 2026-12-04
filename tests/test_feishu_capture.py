@@ -40,7 +40,7 @@ def test_account_directory_and_single_project(rig):
     assert {s['kind'] for s in chosen} == {'group','p2p'}
     with pytest.raises(FeishuError):rig.manager.add('bot-dm')
     assert rig.manager.add('group-a')['id'] == chosen[0]['id']
-    assert rig.sync()['status'] == 'complete'
+    assert rig.sync(full=True)['status'] == 'complete'
     for source in chosen:
         assert ids(rig.db,source) == rig.expected(source['chat_id'])
         body = rig.db.read(source['conversation_id'])
@@ -69,27 +69,27 @@ def test_account_directory_and_single_project(rig):
     assert all(s['status']=='account_changed' for s in changed['sources'])
     new_source = rig.choose('human-dm')[0]
     assert new_source['id'] not in old_sources
-    assert rig.sync(new_source['id'])['status']=='complete'
+    assert rig.sync(new_source['id'], full=True)['status']=='complete'
     assert rig.db.read(new_source['conversation_id'])['project_id']==pid
     assert len(rig.manager.status()['sources'])==4
     assert all(c[1:] != ['auth','login'] for c in rig.calls)
 
 
 def test_old_thread_append_edit_and_unchanged_reference(rig):
-    rig.configure(); source=rig.choose('group-a')[0];rig.sync()
+    rig.configure(); source=rig.choose('group-a')[0];rig.sync(full=True)
     initial=hit(rig.db,'mapleoldunique')['matched_messages']
     target=next(m for m in initial if m['feishu']['message_id']=='a-1')
     reference=target['reference']
     rig.state['chat']['group-a'].append(message('earlier','group-a','更早补入 旧时间消息',500))
     rig.state['thread']['thread-a'].append(message('reply-new','group-a','新回复紫杉 旧话题追加',6000,thread='thread-a',root='root-a',parent='reply-a3'))
-    rig.sync()
+    rig.sync(full=True)
     assert read_archive(rig.db,reference=reference)['messages'][0]['text']=='重复锚点 杏树甲 mapleoldunique'
     assert hit(rig.db,'新回复紫杉')['source']=='feishu'
     assert ids(rig.db,source)==rig.expected('group-a')
     changed=next(m for m in rig.state['chat']['group-a'] if m['message_id']=='a-1')
     changed['body']['content']=json.dumps({'text':'修改后金杉 新内容'},ensure_ascii=False)
     changed['updated']=True;changed['update_time']='8000'
-    rig.sync()
+    rig.sync(full=True)
     assert not search_archive(rig.db,'mapleoldunique',local=True)['results']
     assert hit(rig.db,'修改后金杉')['matched_messages']
     with pytest.raises(ValueError):read_archive(rig.db,reference=reference)
@@ -134,15 +134,15 @@ def test_invalid_cursor_replays_fixed_range(rig):
 
 
 def test_recall_unknown_and_offline_are_distinct(rig):
-    rig.configure();sources=rig.choose('group-a','human-dm');rig.sync()
+    rig.configure();sources=rig.choose('group-a','human-dm');rig.sync(full=True)
     target=hit(rig.db,'桦树')['matched_messages'][0];ref=target['reference']
     rig.state['chat']['human-dm'][0]['deleted']=True
-    rig.sync()
+    rig.sync(full=True)
     recalled=read_archive(rig.db,reference=ref)['messages'][0]
     assert recalled['text']=='单聊桦树 私人依据'
     assert recalled['feishu']['source_state']=='recalled'
     rig.state['chat']['human-dm']=[]
-    result=rig.sync()
+    result=rig.sync(full=True)
     assert result['status']=='partial'
     assert read_archive(rig.db,reference=ref)['messages'][0]['feishu']['source_state']=='unverified'
     rig.forbid=True
@@ -151,7 +151,7 @@ def test_recall_unknown_and_offline_are_distinct(rig):
 
 
 def test_remove_read_bypass_and_readd_reference(rig):
-    rig.configure();one,two=rig.choose('group-a','group-b');rig.sync()
+    rig.configure();one,two=rig.choose('group-a','group-b');rig.sync(full=True)
     ref=hit(rig.db,'oakrootunique')['matched_messages'][0]['reference'];pid=rig.manager.project()['id']
     rig.manager.remove(one['id'])
     assert not search_archive(rig.db,'oakrootunique',local=True)['results']
@@ -161,14 +161,18 @@ def test_remove_read_bypass_and_readd_reference(rig):
     assert hit(rig.db,'poplarrootunique')['source']=='feishu'
     assert rig.manager.add('group-a')['id']==one['id']
     with pytest.raises(ValueError):rig.db.read(one['conversation_id'])
-    rig.sync()
+    # 012: adding an excluded source must not silently reauthorize capture.
+    policy=next(p for p in rig.manager.policy_list() if p['source_id']==one['id'])
+    assert policy['state']=='excluded'
+    rig.manager.policy_set(one['id'],'sync',policy['revision_token'])
+    rig.sync(full=True)
     assert rig.manager.project()['id']==pid
     assert hit(rig.db,'oakrootunique')['source']=='feishu'
     with pytest.raises(ValueError):read_archive(rig.db,reference=ref)
 
 
 def test_context_threads_pagination_and_revision(rig):
-    rig.configure();rig.choose('group-a','group-b');rig.sync()
+    rig.configure();rig.choose('group-a','group-b');rig.sync(full=True)
     matches=hit(rig.db,'回复雪松')['matched_messages']
     anchor=next(m for m in matches if m['feishu']['message_id']=='reply-a1')
     first=rig.manager.context(anchor['reference'],limit=2)
@@ -181,12 +185,12 @@ def test_context_threads_pagination_and_revision(rig):
     other=hit(rig.db,'杉树')['matched_messages'][0]['reference']
     with pytest.raises(ValueError):rig.manager.context(other,first['next_page_token'],2)
     rig.state['thread']['thread-a'].append(message('reply-four','group-a','第四回复',7000,thread='thread-a',root='root-a',parent='reply-a3'))
-    rig.sync()
+    rig.sync(full=True)
     with pytest.raises(ValueError):rig.manager.context(anchor['reference'],first['next_page_token'],2)
 
 
 def test_project_protection_identity_and_failed_config(rig):
-    rig.configure();source=rig.choose('group-a')[0];rig.sync();pid=rig.manager.project()['id']
+    rig.configure();source=rig.choose('group-a')[0];rig.sync(full=True);pid=rig.manager.project()['id']
     other=rig.db.create_project('另一个项目')['id']
     rig.db.rename_project(pid,'飞书资料')
     assert rig.manager.project()['id']==pid
@@ -203,21 +207,26 @@ def test_project_protection_identity_and_failed_config(rig):
     assert rig.manager.config()==old
     rig.state['scopes']='im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access'
     rig.state['user']='other-user'
-    assert rig.sync()['status']=='failed'
+    assert rig.sync(full=True)['status']=='failed'
     assert rig.db.read(source['conversation_id'])['messages']
     assert 'secret-fixture-token-never-log' not in json.dumps(rig.manager.status())
 
 
-def test_coalescing_stop_and_no_implicit_pull(rig):
+def test_coalescing_stop_and_no_implicit_pull(rig,monkeypatch):
+    monkeypatch.setattr('smm_local.feishu.time.time',lambda:1700000000)
     rig.configure();one,two=rig.choose('group-a','group-b')
     a=rig.manager.start(one['id']);b=rig.manager.start(two['id'])
-    assert a['id']==b['id'];assert set(b['sources'])=={one['id'],two['id']}
+    assert a['id']!=b['id']  # 012 never expands the first request's source scope.
+    assert a['sources']==[one['id']] and b['sources']==[two['id']]
+    assert rig.manager.start(one['id'])['id']==a['id']
     revision=rig.manager.config()['revision']
     rig.configure()
     assert rig.manager.config()['revision']==revision
     assert rig.manager.task(a['id'])['cancel_requested']==0
     rig.manager.stop(a['id']);rig.manager.run_pending(once=True)
     assert rig.manager.task(a['id'])['status']=='stopped'
+    assert rig.manager.task(b['id'])['status']=='stopped'
+    assert rig.manager.auto_status()['enabled'] is False
     rig.calls.clear();rig.forbid=True
     assert rig.manager.status()['tasks'][0]['status']=='stopped'
     assert not search_archive(rig.db,'never-seen',local=True)['results']
@@ -225,12 +234,12 @@ def test_coalescing_stop_and_no_implicit_pull(rig):
 
 
 def test_known_thread_updates_when_root_not_in_chat_pages(rig):
-    rig.configure();source=rig.choose('group-a')[0];assert rig.sync()['status']=='complete'
+    rig.configure();source=rig.choose('group-a')[0];assert rig.sync(full=True)['status']=='complete'
     root=rig.state['chat']['group-a'].pop(0)
     rig.state['point']={root['message_id']:root}
     added=message('old-root-new-reply','group-a','knownrootmissingunique 新回复',6500,thread='thread-a',root='root-a',parent='reply-a3')
     rig.state['thread']['thread-a'].append(added)
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     assert ids(rig.db,source)=={'root-a','a-1','a-2','reply-a1','reply-a2','reply-a3','old-root-new-reply'}
     actual=next(m for h in search_archive(rig.db,'knownrootmissingunique',local=True)['results'] for m in h['matched_messages'])
     saved=read_archive(rig.db,reference=actual['reference'])['messages'][0]
@@ -244,7 +253,7 @@ def test_incomplete_timestamp_does_not_invent_epoch_or_commit_page(rig,created):
     raw=rig.state['chat']['human-dm'][0]
     if created is None:raw.pop('create_time')
     else:raw['create_time']=created
-    assert rig.sync()['status']=='failed'
+    assert rig.sync(full=True)['status']=='failed'
     assert rig.db.status()['messages']==0
     state=rig.manager.status()['sources'][0]
     with rig.db.connect() as con:

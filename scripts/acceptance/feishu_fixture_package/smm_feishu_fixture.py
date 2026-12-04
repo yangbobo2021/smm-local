@@ -14,7 +14,7 @@ def main():
     control=json.loads(control_path.read_text(encoding="utf-8")) if control_path.exists() else {}
     args=sys.argv[1:]
     with (root/'calls.jsonl').open('a',encoding='utf-8') as stream:
-        stream.write(json.dumps({'pid':os.getpid(),'ppid':os.getppid(),'argv':args},ensure_ascii=False)+'\n')
+        stream.write(json.dumps({'pid':os.getpid(),'ppid':os.getppid(),'time':time.time(),'monotonic_ns':time.monotonic_ns(),'argv':args},ensure_ascii=False)+'\n')
     if control.get('deny_cli'):
         sys.stderr.buffer.write(b'{"error":{"code":"fixture-forbidden"}}');return 1
     if control.get('hold_blocks') and '/open-apis/docx/v1/documents/documentOne/blocks' in args and '--params' in args:
@@ -42,6 +42,31 @@ def main():
         chat=control['storage_chat']
         rig.state['directory'].append({'chat_id':chat,'name':'存储合成群','chat_mode':'group'})
         rig.state['chat'][chat]=control['storage_messages'];rig.state['page_size']=3
+    if control.get('sync_state') is not None:rig.state=control['sync_state']
+    normalized=args[2:] if args[:1]==['--profile'] else args
+    if normalized==['auth','status','--json','--verify']:
+        args=[a for a in args if a!='--verify']
+    if '/open-apis/im/v1/messages' in args:
+        hold = control.get('hold_thread_page')
+        params = json.loads(args[args.index('--params')+1])
+        if hold and params.get('container_id_type') == 'thread' and params.get('container_id') == hold['thread'] and params.get('page_token') == hold['page_token']:
+            (root/'thread-barrier.json').write_text(json.dumps({'pid':os.getpid(),'ppid':os.getppid(),'params':params}),encoding='utf-8')
+            until=time.monotonic()+55
+            while time.monotonic()<until:
+                if not json.loads(control_path.read_text(encoding='utf-8')).get('hold_thread_page'):break
+                time.sleep(.03)
+        if control.get('hold_messages'):
+            (root/'message-barrier.json').write_text(json.dumps({'pid':os.getpid(),'ppid':os.getppid()}),encoding='utf-8')
+            until=time.monotonic()+55
+            while time.monotonic()<until:
+                latest=json.loads(control_path.read_text(encoding='utf-8'))
+                if not latest.get('hold_messages'):break
+                time.sleep(.03)
+        fault=control.get('message_error')
+        if fault:
+            sys.stderr.buffer.write(json.dumps({'error':fault}).encode());return 17
+        if control.get('malformed_message'):
+            sys.stdout.buffer.write(b'SYNTHETIC MALFORMED MESSAGE');return 0
     result=rig.runner(['lark-cli-fixture',*args])
     sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr)
     return result.returncode

@@ -30,7 +30,7 @@ def test_bot_tail_locators_keep_materials_without_hidden_body(tmp_path):
     raw['sender']={'id':'fixture-app','id_type':'app_id','sender_type':'app'}
     rig.state['chat']['group-a']=[raw];rig.state['thread']={}
     rig.configure();source=rig.choose('group-a')[0]
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     assert rig.db.read(source['conversation_id'])['messages'][0]['text']==text[:300]
     state=Knowledge(rig.db,rig.manager).materials()
     assert {(r['type'],a['target_token'],a['message_id']) for r in state['resources'] for a in r['associations']}=={

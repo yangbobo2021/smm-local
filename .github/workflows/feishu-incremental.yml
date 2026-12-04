@@ -1,0 +1,55 @@
+name: Feishu incremental installed contracts
+on:
+  push:
+    paths: ['src/**', 'tests/**', 'pyproject.toml', 'uv.lock', 'scripts/acceptance/feishu*', '.github/workflows/feishu-incremental.yml']
+  pull_request:
+    paths: ['src/**', 'tests/**', 'pyproject.toml', 'uv.lock', 'scripts/acceptance/feishu*', '.github/workflows/feishu-incremental.yml']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'code' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+jobs:
+  incremental:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: '3.14'}
+          - {os: macos-15, python: '3.14'}
+          - {os: windows-2022, python: '3.14'}
+          - {os: ubuntu-24.04, python: '3.11'}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: ${{ matrix.python }}
+      - run: uv sync --extra test
+      - name: Component policy, incremental, process and protocol assertions
+        shell: bash
+        run: uv run --no-sync python -m pytest -q tests/test_feishu_sync_*.py --basetemp="${{ runner.temp }}/smm012-pytest" --junitxml=feishu-incremental-results.xml
+      - name: Build independent wheels
+        run: uv run --no-sync python scripts/build_packages.py
+      - name: Installed Local, native upstream and actual service restart
+        run: uv run --no-sync python scripts/acceptance/feishu_incremental_installed.py --wheels dist/packages --output "${{ runner.temp }}/smm012-installed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feishu-incremental-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            feishu-incremental-results.xml
+            ${{ runner.temp }}/smm012-installed/summary.json
+            ${{ runner.temp }}/smm012-installed/commands.json
+            ${{ runner.temp }}/smm012-installed/queue*.json
+            ${{ runner.temp }}/smm012-installed/*.stdout
+            ${{ runner.temp }}/smm012-installed/*.stderr
+            ${{ runner.temp }}/smm012-installed/*.jsonl
+            ${{ runner.temp }}/smm012-installed/**/calls.jsonl
+            ${{ runner.temp }}/smm012-installed/logs/on-demand.log
+            ${{ runner.temp }}/smm012-installed/input-wheels/*.whl

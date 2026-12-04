@@ -75,6 +75,7 @@ class KnowledgeJobs:
                     with self.db.connect() as con:
                         con.execute("UPDATE feishu_knowledge_tasks SET status='running' WHERE id=? AND cancel_requested=0", (task["id"],))
                     errors = []
+                    pending=False
                     progress = json.loads(task["progress"])
                     fences = json.loads(task["fences"])
                     try:
@@ -88,8 +89,9 @@ class KnowledgeJobs:
                                     con.execute("BEGIN IMMEDIATE")
                                     source = self.knowledge.source(con, sid)
                                     self.knowledge.fence(con, source, fences[sid])
-                                    for row in con.execute("SELECT raw FROM feishu_message_metadata WHERE source=?", (sid,)).fetchall():
-                                        sync_message(con, source, json.loads(row[0]))
+                                    if task['kind']=='materials':
+                                        for row in con.execute("SELECT raw FROM feishu_message_metadata WHERE source=?", (sid,)).fetchall():
+                                            sync_message(con, source, json.loads(row[0]))
                                 if task["kind"] == "organize":
                                     organize(self.knowledge, sid, fences[sid], cancelled=lambda: self.cancelled(task))
                                 else:
@@ -98,6 +100,9 @@ class KnowledgeJobs:
                                 progress[sid] = "complete"
                             except Exception as exc:
                                 error = exc if isinstance(exc, FeishuError) else FeishuError("internal", "资料处理失败，已保留可恢复状态")
+                                if task['kind']=='organize' and error.code=='organize_pending':
+                                    progress.pop(sid,None);pending=True
+                                    continue
                                 errors.append({"source_id":sid, **error.result()})
                                 progress[sid] = "failed"
                                 if task['kind']=='organize':
@@ -111,9 +116,9 @@ class KnowledgeJobs:
                         errors.append({"code": "internal", "message": "任务处理失败，已保留检查点"})
                     if self.shutdown.is_set():
                         return  # Persist running work for the next actual service process.
-                    state = "stopped" if self.cancelled(task) else "failed" if errors else "complete"
+                    state = "stopped" if self.cancelled(task) else "failed" if errors else "pending" if pending else "complete"
                     with self.db.connect() as con:
-                        con.execute("UPDATE feishu_knowledge_tasks SET status=?,finished_at=?,error=? WHERE id=?", (state, utcnow(), dumps(errors) if errors else None, task["id"]))
+                        con.execute("UPDATE feishu_knowledge_tasks SET status=?,finished_at=?,error=? WHERE id=?", (state, None if state=="pending" else utcnow(), dumps(errors) if errors else None, task["id"]))
                     if once:
                         return
         except RuntimeError:

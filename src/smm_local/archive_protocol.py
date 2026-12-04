@@ -83,7 +83,26 @@ def verify(reference: str, key: str) -> dict:
         raise ValueError("原文引用无效或已经损坏，请重新检索") from exc
 
 
-def atomic_json(path: Path, value: dict, *, shared_readers: bool = False) -> None:
+def _metadata_io(operation):
+    """Bound brief Windows sharing denial; never change ACLs or swallow failure."""
+    deadline = time.monotonic() + 1
+    while True:
+        try:
+            return operation()
+        except PermissionError:
+            if os.name != 'nt' or time.monotonic() >= deadline:
+                raise
+            time.sleep(.01)
+
+
+def read_control_json(path: Path):
+    # Each attempt opens and reads a complete atomic file. Invalid JSON is a
+    # real error, outside the I/O retry; a permanent denial still propagates.
+    return json.loads(_metadata_io(lambda: path.read_text(encoding='utf-8')))
+
+
+def atomic_json(path: Path, value: dict, *, shared_readers: bool = False,
+                retry_sharing: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)
     temporary = Path(temporary)
@@ -109,6 +128,7 @@ def atomic_json(path: Path, value: dict, *, shared_readers: bool = False) -> Non
                     failure=ctypes.WinError(error);failure.filename=str(temporary);failure.filename2=str(path)
                     raise failure
                 os.replace(temporary,path)  # First lease creation, no old file.
+        elif retry_sharing:_metadata_io(lambda: os.replace(temporary, path))
         else:os.replace(temporary, path)
         if os.name != "nt":
             directory = os.open(path.parent, os.O_RDONLY)

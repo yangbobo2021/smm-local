@@ -82,7 +82,7 @@ def test_thousand_independent_resources_and_cumulative_pages(cloud):
     tokens=['boundedDoc'+str(i).zfill(4) for i in range(1000)]
     raw=next(m for m in cloud.state['chat']['group-a'] if m['message_id']=='cloud-links')
     raw['body']['content']=json.dumps({'text':' '.join('https://tenant.feishu.cn/docx/'+t for t in tokens)})
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud))
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud))
     task=refresh(cloud);assert task['status']=='complete'
     with cloud.db.connect() as con:
         rows=con.execute('SELECT token,status,payload FROM feishu_resources WHERE payload IS NOT NULL').fetchall()
@@ -97,7 +97,7 @@ def test_thousand_independent_resources_and_cumulative_pages(cloud):
     result=cloud.k.search('docxtailunique',local=True,limit=50)
     assert result['candidate_counts']['resource']==100 and len(result['results'])==50
     raw['body']['content']=json.dumps({'text':json.loads(raw['body']['content'])['text']+' https://tenant.feishu.cn/docx/overflowDoc'})
-    cloud.sync();task=refresh(cloud);assert task['status']=='failed'
+    cloud.sync(full=True);task=refresh(cloud);assert task['status']=='failed'
     resources=cloud.k.materials()['resources']
     failed=[r for r in resources if r['status']=='failed']
     assert len(failed)==1 and json.loads(failed[0]['error'])['code']=='budget'

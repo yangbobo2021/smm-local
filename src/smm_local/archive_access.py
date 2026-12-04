@@ -13,7 +13,7 @@ import sqlite3
 import sys
 import time
 
-from .archive_protocol import atomic_json,control_lock
+from .archive_protocol import atomic_json,control_lock,read_control_json
 
 _owner = ContextVar('smm_archive_maintenance_owner', default=None)
 ACTIVE_PHASES = {'preparing', 'copying', 'converting', 'validating', 'switching', 'committed', 'verifying'}
@@ -92,17 +92,17 @@ def maintenance_root(path):
 
 def state_for(path):
     state = maintenance_root(path)/'state.json'
-    return json.loads(state.read_text(encoding='utf-8')) if state.exists() else None
+    return read_control_json(state) if state.exists() else None
 
 
 def task_states(path):
     root=maintenance_root(path)
     legacy=root/'tasks.json'
-    tasks=json.loads(legacy.read_text(encoding='utf-8')).get('tasks',{}) if legacy.exists() else {}
+    tasks=read_control_json(legacy).get('tasks',{}) if legacy.exists() else {}
     directory=root/'tasks'
     if directory.exists():
         for record in sorted(directory.glob('st_*.json')):
-            value=json.loads(record.read_text(encoding='utf-8'))
+            value=read_control_json(record)
             if record.stem!=value.get('id'):
                 raise ValueError('存储任务历史身份不一致')
             tasks[value['id']]=value
@@ -122,9 +122,9 @@ def save_state(path,state):
     root=maintenance_root(path)
     previous=state_for(path)
     if previous and previous['id']!=state['id']:
-        atomic_json(root/'tasks'/(previous['id']+'.json'),previous)
-    atomic_json(root/'state.json',state)
-    atomic_json(root/'tasks'/(state['id']+'.json'),state)
+        atomic_json(root/'tasks'/(previous['id']+'.json'),previous,retry_sharing=True)
+    atomic_json(root/'state.json',state,retry_sharing=True)
+    atomic_json(root/'tasks'/(state['id']+'.json'),state,retry_sharing=True)
 
 
 def sync_directory(path):

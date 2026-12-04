@@ -24,7 +24,7 @@ def test_saved_share_urls_hidden_targets_and_unsafe_links():
 
 def test_unsupported_reference_is_visible_without_resource_reads(cloud):
     cloud.state['chat']['group-a'].append(message('legacy','group-a','https://tenant.feishu.cn/docs/old',8000))
-    cloud.sync();calls=len(cloud.calls)
+    cloud.sync(full=True);calls=len(cloud.calls)
     resource=next(r for r in cloud.k.materials()['resources'] if r['type']=='unsupported:docs')
     assert resource['status']=='unsupported' and resource['error']
     assert len(cloud.calls)==calls
@@ -36,7 +36,7 @@ def test_unsupported_reference_is_visible_without_resource_reads(cloud):
 def test_shared_resource_survives_one_source_then_last_withdrawal(cloud):
     other=cloud.choose('group-b')[0]
     cloud.state['chat']['group-b'].append(message('shared','group-b','https://tenant.feishu.cn/docx/documentOne',9000))
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     hit=cloud.k.search('docxcellunique',local=True)['results'][0];ref=hit['reference']
     assert set(hit['source_ids'])=={cloud.source['id'],other['id']}
     cloud.manager.remove(cloud.source['id'])
@@ -46,7 +46,10 @@ def test_shared_resource_survives_one_source_then_last_withdrawal(cloud):
     with pytest.raises(ValueError):cloud.k.read(ref)
     assert cloud.k.search('docxcellunique',local=True)['results']==[]
     # A new continuous source generation cannot revive the old citation.
-    cloud.choose('group-b');cloud.sync()
+    cloud.choose('group-b')
+    p=next(p for p in cloud.manager.policy_list() if p['source_id']==other['id'])
+    cloud.manager.policy_set(other['id'],'sync',p['revision_token'])
+    cloud.sync(full=True)
     with pytest.raises(ValueError):cloud.k.read(ref)
     assert cloud.k.search('docxcellunique',local=True)['results']==[]
 
@@ -54,7 +57,7 @@ def test_shared_resource_survives_one_source_then_last_withdrawal(cloud):
 def test_association_pages_cover_all_dates_and_bind_resource(cloud):
     for i in range(4):
         cloud.state['chat']['group-a'].append(message('assoc-'+str(i),'group-a','https://tenant.feishu.cn/docx/documentOne',1704124800000+i*86400000))
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     ref=cloud.k.search('docxcellunique',local=True)['results'][0]['reference']
     page=cloud.k.read(ref,limit=2);actual=[];next_token=page['next_associations_page_token']
     while True:
@@ -71,7 +74,7 @@ def test_association_pages_cover_all_dates_and_bind_resource(cloud):
     other=cloud.k.search('sheetendunique',local=True)['results'][0]['reference']
     with pytest.raises(ValueError):cloud.k.read(other,limit=2,associations_page_token=next_token)
     changed=cloud.state['chat']['group-a'][-1];changed['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/another'})
-    cloud.sync()
+    cloud.sync(full=True)
     with pytest.raises(ValueError):cloud.k.read(ref,limit=2,associations_page_token=next_token)
 
 
@@ -80,11 +83,11 @@ def test_one_message_two_parents_keep_independent_embedded_edges(cloud):
     raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/documentOne https://tenant.feishu.cn/docx/documentTwo'})
     cloud.cloud['blocks'][0]['children'].append('embedded')
     cloud.cloud['blocks'].append({'block_id':'embedded','sheet':{'token':'spreadsheetOne_sheet-first'}})
-    cloud.sync();cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
+    cloud.sync(full=True);cloud.k.set_policy(cloud.source['id'],True,**controls(cloud));assert refresh(cloud)['status']=='complete'
     hit=cloud.k.search('sheetendunique',local=True)['results'][0];ref=hit['reference']
     before=cloud.k.read(ref)['associations']
     assert len(before)==2 and len({e['parent_resource_id'] for e in before})==2
-    raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/documentTwo'});cloud.sync()
+    raw['body']['content']=json.dumps({'text':'https://tenant.feishu.cn/docx/documentTwo'});cloud.sync(full=True)
     after=cloud.k.read(ref)['associations']
     assert len(after)==1 and after[0]['parent_resource_id'] in {e['parent_resource_id'] for e in before}
     assert refresh(cloud)['status']=='complete'

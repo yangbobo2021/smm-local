@@ -14,7 +14,7 @@ def test_daily_api_boundary_full_members_and_offline_refs(tmp_path, monkeypatch)
                     message('tie-b', 'group-a', 'dailysharedunique second', 1704124800001),
                     message('tie-a', 'group-a', 'dailysharedunique first', 1704124800001)],
         'group-b': [message('other', 'group-b', 'otherconversationunique', 1704124800000)]}
-    rig.configure(); sources = rig.choose('group-a', 'group-b'); rig.sync()
+    rig.configure(); sources = rig.choose('group-a', 'group-b'); rig.sync(full=True)
     monkeypatch.setattr('smm_local.feishu.FeishuCLI', rig.factory)
     rig.forbid = True
     with TestClient(create_app(rig.db, auto_sync=False, sync_on_start=False)) as api:

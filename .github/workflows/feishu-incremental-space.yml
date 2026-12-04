@@ -1,0 +1,95 @@
+name: Feishu incremental bounded-space contracts
+on:
+  workflow_dispatch:
+  push:
+    paths: ['scripts/acceptance/feishu_incremental_space*.py', 'scripts/acceptance/feishu_storage_standard_user.ps1', '.github/workflows/feishu-incremental-space.yml']
+  pull_request:
+    paths: ['scripts/acceptance/feishu_incremental_space*.py', 'scripts/acceptance/feishu_storage_standard_user.ps1', '.github/workflows/feishu-incremental-space.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'code' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+jobs:
+  bounded:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.8'
+          python-version: '3.14'
+      - run: uv run --frozen --extra test python scripts/build_packages.py
+      - name: Prepare bounded Linux volume
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smm012-volume"
+          truncate -s 4G "$RUNNER_TEMP/smm012-volume.img"
+          mkfs.ext4 -q -m 0 "$RUNNER_TEMP/smm012-volume.img"
+          sudo mount -o loop "$RUNNER_TEMP/smm012-volume.img" "$RUNNER_TEMP/smm012-volume"
+          sudo chown "$(id -u):$(id -g)" "$RUNNER_TEMP/smm012-volume"
+          echo 'SMM012_VOLUME='"$RUNNER_TEMP/smm012-volume" >> "$GITHUB_ENV"
+      - name: Prepare bounded macOS volume
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smm012-volume"
+          hdiutil create -size 4g -type SPARSE -fs HFS+ -volname SMM012 "$RUNNER_TEMP/smm012-volume.sparseimage"
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/smm012-volume" "$RUNNER_TEMP/smm012-volume.sparseimage"
+          touch "$RUNNER_TEMP/smm012-volume/.metadata_never_index"
+          echo 'SMM012_VOLUME='"$RUNNER_TEMP/smm012-volume" >> "$GITHUB_ENV"
+      - name: Prepare bounded Windows volume
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $letter=@('R','S','T','U')|Where-Object {!(Test-Path ($_+':\'))}|Select-Object -First 1
+          if (!$letter) {throw 'No free bounded-volume drive letter'}
+          $vhd=Join-Path $env:RUNNER_TEMP 'smm012-volume.vhd'
+          @("create vdisk file=`"$vhd`" maximum=4096 type=expandable","select vdisk file=`"$vhd`"",'attach vdisk','create partition primary','format fs=ntfs quick label=SMM012',"assign letter=$letter")|Set-Content -Encoding ascii (Join-Path $env:RUNNER_TEMP 'smm012-diskpart.txt')
+          diskpart.exe /s (Join-Path $env:RUNNER_TEMP 'smm012-diskpart.txt')
+          if (!(Test-Path ($letter+':\'))) {throw 'Bounded volume not mounted'}
+          'SMM012_VOLUME='+$letter+':\'|Out-File -Append $env:GITHUB_ENV
+      - name: Mark owned volume before business setup
+        shell: bash
+        run: uv run --no-sync python -c "import os,json,pathlib;pathlib.Path(os.environ['SMM012_VOLUME'],'.smm012-volume.json').write_text(json.dumps({'purpose':'012 isolated bounded-volume acceptance'}),encoding='utf-8')"
+      - name: Installed ordinary POSIX quota recovery
+        if: runner.os != 'Windows'
+        shell: bash
+        run: uv run --frozen --extra test python scripts/acceptance/feishu_incremental_space_installed.py --wheels dist/packages --mount "$SMM012_VOLUME" --output "$RUNNER_TEMP/smm012-space-business"
+      - name: Installed ordinary Windows quota recovery
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $python=(uv python find).Trim()
+          & scripts/acceptance/feishu_storage_standard_user.ps1 -Mode '012-space' -Python $python -Workspace $env:GITHUB_WORKSPACE -Work (Join-Path $env:RUNNER_TEMP 'smm012-space-business') -Volume $env:SMM012_VOLUME
+      - name: Cleanup Linux volume
+        if: always() && runner.os == 'Linux'
+        shell: bash
+        run: sudo umount "$RUNNER_TEMP/smm012-volume"
+      - name: Cleanup macOS volume
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: uv run --no-sync python scripts/acceptance/feishu_storage_volume_cleanup.py --ci-system-diagnostics --acceptance 012 --mount "$RUNNER_TEMP/smm012-volume" --output "$RUNNER_TEMP/smm012-space-business/volume-cleanup"
+      - name: Cleanup Windows volume
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vhd=Join-Path $env:RUNNER_TEMP 'smm012-volume.vhd'
+          @("select vdisk file=`"$vhd`"",'detach vdisk')|Set-Content -Encoding ascii (Join-Path $env:RUNNER_TEMP 'smm012-detach.txt')
+          diskpart.exe /s (Join-Path $env:RUNNER_TEMP 'smm012-detach.txt')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: incremental-space-${{ runner.os }}
+          path: |
+            ${{ runner.temp }}/smm012-space-business/**/*.json
+            ${{ runner.temp }}/smm012-space-business/**/*.stdout
+            ${{ runner.temp }}/smm012-space-business/**/*.stderr
+            ${{ runner.temp }}/smm012-space-business/*.log

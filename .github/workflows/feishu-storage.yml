@@ -35,6 +35,9 @@ permissions:
 env:
   PYTHONUTF8: '1'
   PYTHONIOENCODING: utf-8
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'code' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   installed:
     if: ${{ !inputs.exchange_from_run }}

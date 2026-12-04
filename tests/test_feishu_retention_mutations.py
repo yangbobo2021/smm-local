@@ -15,7 +15,7 @@ from feishu_retention_scan import scan_db
 def test_mutated_run_retains_correct_scope(tmp_path,case):
     pairs=[bot(i,1000+i*10,thread='topic-a' if case=='thread' else None) for i in range(5)]
     rig,source=setup(tmp_path,[copy.deepcopy(r) for r,_ in pairs])
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     k=Knowledge(rig.db,rig.manager);organize(rig,source,k)
     initial={r['message_id']:text[:300] if i in {0,4} else '' for i,(r,text) in enumerate(pairs)}
     assert {m['feishu']['message_id']:m['text'] for m in rig.db.read(source['conversation_id'])['messages']}==initial
@@ -34,7 +34,7 @@ def test_mutated_run_retains_correct_scope(tmp_path,case):
         rows=[rows[0],message('late-human','group-a','迟到用户，补取失败不得发布',1015),rows[-1]]
     rig.state['chat']['group-a']=rows;old_versions=versions(rig.db)
     before_calls=len(rig.calls)
-    task=rig.sync()
+    task=rig.sync(full=True)
     if case=='denied_point':
         assert task['status']=='failed',task
         requested={cmd[cmd.index('GET')+1] for cmd in rig.calls[before_calls:] if 'GET' in cmd}
@@ -91,6 +91,6 @@ def test_mutated_run_retains_correct_scope(tmp_path,case):
                 if i==2 and case in {'user','unknown','system'}:continue
                 assert scan_db(rig.db.db_path,'TAILONLY'+str(i))==[]
         check();first=versions(rig.db)
-        assert rig.sync()['status']=='complete'
+        assert rig.sync(full=True)['status']=='complete'
         assert versions(rig.db)==first
         rig.forbid=True;check()

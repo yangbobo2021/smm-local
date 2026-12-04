@@ -24,7 +24,7 @@ from test_005_contracts import add_local
 
 def test_real_hub_excludes_days_materials_and_derivatives(tmp_path):
     local=Archive(tmp_path/'local'/'archive.sqlite3');remote=Archive(tmp_path/'hub'/'archive.sqlite3')
-    rig=KnowledgeRig(local,tmp_path/'profile');rig.configure();source=rig.choose('group-a')[0];rig.sync()
+    rig=KnowledgeRig(local,tmp_path/'profile');rig.configure();source=rig.choose('group-a')[0];rig.sync(full=True)
     k=Knowledge(local,rig.manager)
     def controls():
         with local.connect() as con:return k.controls(con,k.source(con,source['id']))

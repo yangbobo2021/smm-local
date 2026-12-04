@@ -61,7 +61,7 @@ class Clock:
 def clock_for(monkeypatch):
     clock = Clock()
     monkeypatch.setattr(feishu_cli, 'time', SimpleNamespace(
-        monotonic=clock.monotonic, sleep=clock.sleep))
+        monotonic=clock.monotonic, sleep=clock.sleep, time=lambda:1700000000+clock.value))
     return clock
 
 
@@ -74,6 +74,7 @@ def clock_for(monkeypatch):
 def test_exhausted_cli_error_preserves_page_and_other_source_then_resumes(
         tmp_path, monkeypatch, category, subtype, expected, attempts, retryable):
     clock = clock_for(monkeypatch)
+    monkeypatch.setattr('smm_local.feishu.time.time',lambda:1700000000)
     rig = Rig(Archive(tmp_path/'archive.sqlite3'), tmp_path/'config')
     rig.configure()
     sources = rig.choose('group-a', 'human-dm')
@@ -96,7 +97,7 @@ def test_exhausted_cli_error_preserves_page_and_other_source_then_resumes(
         return result
 
     rig.runner = runner
-    job = rig.sync()
+    job = rig.sync(full=True)
     state = rig.manager.status()
     by_chat = {source['chat_id']: source for source in state['sources']}
     assert job['status'] == 'failed'
@@ -115,7 +116,7 @@ def test_exhausted_cli_error_preserves_page_and_other_source_then_resumes(
     assert SECRET not in json.dumps(state)
 
     blocked = False
-    resumed = rig.sync()
+    resumed = rig.sync(full=True)
     assert resumed['id'] == job['id'] and resumed['upper_ms'] == job['upper_ms']
     assert resumed['status'] == 'complete'
     for source in sources:

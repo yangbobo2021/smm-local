@@ -7,7 +7,7 @@ from feishu_fixture import Rig, message
 
 def setup(tmp_path):
     rig = Rig(Archive(tmp_path/'recovery.sqlite3'), tmp_path/'profile')
-    rig.configure();source=rig.choose('group-a')[0];rig.sync()
+    rig.configure();source=rig.choose('group-a')[0];rig.sync(full=True)
     knowledge=Knowledge(rig.db,rig.manager)
     with rig.db.connect() as con:
         controls=knowledge.controls(con,knowledge.source(con,source['id']))
@@ -18,7 +18,7 @@ def setup(tmp_path):
 def test_stopped_organize_does_not_recreate_dirty_work(tmp_path):
     rig,k,task,source=setup(tmp_path)
     rig.state['chat']['group-a'].append(message('new','group-a','late_stop_unique',9000))
-    rig.sync()
+    rig.sync(full=True)
     assert k.stop(task['id'])['status']=='stopped'
     before=k.materials()['tasks']
     KnowledgeJobs(rig.db,rig.manager).run_pending(once=True)
@@ -47,7 +47,7 @@ def test_inflight_organize_cannot_publish_after_explicit_stop(tmp_path,monkeypat
 def test_failed_dirty_revision_does_not_retry_without_new_input(tmp_path,monkeypatch):
     from smm_local.feishu_cli import FeishuError
     rig,k,task,source=setup(tmp_path)
-    rig.state['chat']['group-a'].append(message('bad-round','group-a','retained_dirty_unique',9000));rig.sync()
+    rig.state['chat']['group-a'].append(message('bad-round','group-a','retained_dirty_unique',9000));rig.sync(full=True)
     def fail(*args,**kwargs):raise FeishuError('protocol','Controlled invalid input')
     monkeypatch.setattr('smm_local.feishu_knowledge_jobs.organize',fail)
     KnowledgeJobs(rig.db,rig.manager).run_pending(once=True)

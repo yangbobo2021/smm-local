@@ -64,7 +64,7 @@ def reconcile(con, source, task, groups=None):
         con.execute('INSERT OR IGNORE INTO feishu_retention_gc VALUES(?)',('publish:'+task+':'+source,))
         con.execute('UPDATE feishu_sources SET revision=revision+1 WHERE id=?',(source,))
         from .feishu_knowledge_store import mark_dirty
-        mark_dirty(con,source)
+        mark_dirty(con,source,dates={r[0] for r in con.execute('SELECT created_ms FROM feishu_message_metadata WHERE source=? AND id IN ('+','.join('?' for _ in changed)+')',[source,*changed])})
     con.execute('DELETE FROM feishu_retention_prefixes WHERE task=? AND id IN (SELECT id FROM feishu_message_metadata WHERE source=?)',(task,source))
     return changed
 

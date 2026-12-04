@@ -30,7 +30,7 @@ def test_doctor_reports_optional_feishu_without_probing_it(tmp_path, monkeypatch
         rig = Rig(db, tmp_path / "controlled-cli")
         rig.configure()
         rig.choose("group-a")
-        rig.sync()
+        rig.sync(full=True)
     expected_config = manager.config()
     with db.connect() as con:
         before = {table: [tuple(row) for row in con.execute(f"SELECT * FROM {table}")]

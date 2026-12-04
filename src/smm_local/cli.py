@@ -187,7 +187,7 @@ def main() -> None:
     assign.add_argument("conversation_id", type=int)
     assign.add_argument("--project-id", type=int, required=True, help="smm projects 返回的目标本机项目 ID")
     assign.add_argument("--confirm", help="上次预览返回的 confirmation，归属/范围/规则变化后须重取")
-    feishu = sub.add_parser("feishu", help="只读接入飞书，统一项目并在本机检索；不自动获取新轮次")
+    feishu = sub.add_parser("feishu", help="只读接入飞书；持久会话策略、增量更新与明确开启的自动同步")
     fa = feishu.add_subparsers(dest="feishu_action", required=True)
     fc = fa.add_parser("configure", help="在终端引用已授权的官方CLI1.0.58；不复制凭据")
     fc.add_argument("--cli", required=True, help="当前账户可执行的官方CLI绝对路径")
@@ -200,13 +200,18 @@ def main() -> None:
     fl.add_argument("--limit", type=int, default=20, help="1至50，默认20")
     add = fa.add_parser("add", help="选择chats返回的会话ID；自动归统一飞书项目，随后sync")
     add.add_argument("--chat-id", required=True)
-    sync_feishu = fa.add_parser("sync", help="明确启动/继续更新，返回任务ID；用status观察完成")
+    sync_feishu = fa.add_parser("sync", help="一次增量，不改变自动开关；--full完整核对历史；返回任务ID不表示完成")
     sync_feishu.add_argument("--source-id", help="status中的来源ID；省略更新全部当前账号已选来源")
+    sync_mode=sync_feishu.add_mutually_exclusive_group()
+    sync_mode.add_argument('--full',action='store_true',help='明确全量核对，可能耗时较长，仍遵守暂停/排除')
+    sync_mode.add_argument('--retry-failed',action='store_true',help='仅重试仍允许的失败来源，不解除任何会话策略')
+    from .feishu_sync_cli import arguments as feishu_sync_arguments
+    feishu_sync_arguments(fa)
     fc = fa.add_parser("context", help="按单条消息reference展开本地前后/话题，不访问飞书")
     fc.add_argument("--reference", required=True, help="搜索返回的matched_messages中的单消息reference")
     fc.add_argument("--page-token", help="原样取上下文previous_page_token或next_page_token")
     fc.add_argument("--limit", type=int, default=20, help="1至50，默认20，续页保持一致")
-    fa.add_parser("stop", help="主动中止任务，重启后不自动恢复").add_argument("task_id")
+    fa.add_parser("stop", help="消息任务会关闭当前账号自动并停拉；其他任务只停自身").add_argument("task_id")
     fa.add_parser("remove", help="来源移出检索/读取；归档保留，不改飞书").add_argument("source_id")
     storage = fa.add_parser('storage',help='查看空间、预览和主动整理；默认保护旧内容，仅在明确选择后缩减旧机器人')
     storage_actions = storage.add_subparsers(dest='storage_action',required=True)
@@ -288,10 +293,17 @@ def main() -> None:
                         raise FeishuError(error['code'],error['message']) from None
             elif action == "configure":
                 result = manager.configure(args.cli, args.config_dir, args.profile)
+            elif action in {'auth','auto','policy','errors'}:
+                from .feishu_sync_cli import dispatch
+                result=dispatch(manager,args)
             elif action == "status":
-                result = manager.status(args.check)
-                state = knowledge.materials()
-                result['knowledge'] = {k: state[k] for k in ('sources','tasks','update_mode')}
+                from .feishu_sync_cli import request as feishu_request
+                if args.check:feishu_request(db,'/api/feishu/auth/check',method='POST',data={})
+                result=feishu_request(db,'/api/feishu/status',start=False)
+                if result is None:
+                    result = manager.status()
+                    state = knowledge.materials()
+                    result['knowledge'] = {k: state[k] for k in ('sources','tasks','update_mode')}
             elif action == 'search':
                 result = knowledge.search(args.query, scope=args.scope, project_id=args.project_id, local=args.local, limit=args.limit)
             elif action == 'read':
@@ -327,11 +339,13 @@ def main() -> None:
             elif action == "context":
                 result = manager.context(args.reference, args.page_token, args.limit)
             elif action == "sync":
+                from .feishu_sync_cli import request as feishu_request
+                observed=feishu_request(db,'/api/feishu/auto/status')
                 from .service import _request as local_request
                 from urllib.error import HTTPError
                 from .feishu_cli import FeishuError
                 try:
-                    result = local_request(ensure_service(db, sync_on_start=False), "/api/feishu/sync", method="POST", data={"source_id": args.source_id}, timeout=10)
+                    result = local_request(ensure_service(db, sync_on_start=False), "/api/feishu/sync", method="POST", data={"source_id": args.source_id,'full':args.full,'retry_failed':args.retry_failed,'expected_revision':observed['revision_token']}, timeout=10)
                 except HTTPError as exc:
                     try:
                         error = json.load(exc)["error"]

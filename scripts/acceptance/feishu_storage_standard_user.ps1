@@ -1,5 +1,5 @@
 # Bootstrap only: the probe and every product process run as a non-admin user.
-param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][string]$Work,[Parameter(Mandatory=$true)][string]$Workspace,[string]$Volume='', [ValidateSet('installed','exchange','edges','codec','recovery')][string]$Mode='installed', [string]$Inputs='')
+param([Parameter(Mandatory=$true)][string]$Python,[Parameter(Mandatory=$true)][string]$Work,[Parameter(Mandatory=$true)][string]$Workspace,[string]$Volume='', [ValidateSet('installed','exchange','edges','codec','recovery','012-space')][string]$Mode='installed', [string]$Inputs='')
 function Get-Smm011ExchangeResults([string]$Root) {
  $outputs=@(Get-ChildItem -Directory $Root)
  if ($outputs.Count -ne 3) {throw 'Missing consumer results'}
@@ -87,7 +87,10 @@ $env:SMM011_BOUNDED_VOLUME='__VOLUME__'
 $env:TMP=Join-Path $PSScriptRoot 'tmp';$env:TEMP=$env:TMP
 New-Item -ItemType Directory -Force -Path $env:TMP|Out-Null
 Set-Location $PSScriptRoot
-if ('__MODE__' -eq 'exchange') {
+if ('__MODE__' -eq '012-space') {
+ & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_incremental_space_installed.py' --wheels '__WHEELS__' --mount '__VOLUME__' --output (Join-Path $PSScriptRoot 'installed') *> (Join-Path $PSScriptRoot 'probe.log')
+ $code=$LASTEXITCODE
+} elseif ('__MODE__' -eq 'exchange') {
  & '__PYTHON__' -I -X utf8 '__REPO__\scripts\acceptance\feishu_storage_installed.py' --wheels '__WHEELS__' --suite environment --output (Join-Path $PSScriptRoot 'runtime') *> (Join-Path $PSScriptRoot 'probe.log')
  $code=$LASTEXITCODE
  if ($code -eq 0) {

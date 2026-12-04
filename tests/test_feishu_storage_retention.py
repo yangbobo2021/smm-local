@@ -78,13 +78,13 @@ def test_legacy_explicit_retention_is_offline_and_scoped(tmp_path,monkeypatch):
 def test_middle_versions_collected_and_old_quote_explained(tmp_path):
     pairs=[bot(i,1000+i*10) for i in range(5)]
     rig,source=setup(tmp_path,[r for r,_ in pairs[:4]])
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     k=Knowledge(rig.db,rig.manager);organize(rig,source,k)
     old_day=k.search('prefixanchor1',local=True)['results'][0]['reference']
     messages=rig.db.read(source['conversation_id'],include_message_ids=True)['messages']
     old={m['feishu']['message_id']:references.issue(rig.db,source['conversation_id'],[m]) for m in messages}
     rig.state['chat']['group-a']=[r for r,_ in pairs]
-    assert rig.sync()['status']=='complete'
+    assert rig.sync(full=True)['status']=='complete'
     rig.forbid=True
     assert {m['feishu']['message_id']:m['text'] for m in rig.db.read(source['conversation_id'])['messages']}=={
         r['message_id']:text[:300] if i in {0,4} else '' for i,(r,text) in enumerate(pairs)}

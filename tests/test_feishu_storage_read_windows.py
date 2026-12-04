@@ -33,7 +33,7 @@ def observe(monkeypatch,forbidden):
 def test_daily_read_only_materializes_selected_bodies(tmp_path,monkeypatch):
     texts=[f'windowanchor{i} '+('完整用户 👩🏽\u200d💻 '+str(i)+' ')*700 for i in range(3)]
     rows=[message('window-'+str(i),'group-a',text,1000+i) for i,text in enumerate(texts)]
-    rig,source=rig_for(tmp_path,rows);assert rig.sync()['status']=='complete'
+    rig,source=rig_for(tmp_path,rows);assert rig.sync(full=True)['status']=='complete'
     k=Knowledge(rig.db,rig.manager);organize(rig,source,k)
     references=[]
     for i in range(3):

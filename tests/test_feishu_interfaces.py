@@ -34,7 +34,7 @@ def test_api_selection_guards_status_and_async_task(tmp_path,monkeypatch):
         assert {c['chat_id'] for c in second['items']}=={'human-dm'}
         source=client.post('/api/feishu/sources',json={'chat_id':'group-a'}).json()
         assert db.status()['messages']==0
-        task=client.post('/api/feishu/sync',json={'source_id':source['id']}).json()
+        task=client.post('/api/feishu/sync',json={'source_id':source['id'],'expected_revision':client.get('/api/feishu/auto/status').json()['revision_token']}).json()
         deadline=time.monotonic()+10
         while time.monotonic()<deadline:
             state=client.get('/api/feishu/status').json()
@@ -65,7 +65,7 @@ def test_api_control_origin_and_extra_identity_carriers(tmp_path,monkeypatch):
     monkeypatch.setattr('smm_local.feishu.FeishuCLI',rig.factory)
     rig.choose('group-a')
     with TestClient(create_app(db,auto_sync=False,sync_on_start=False,service_token='local-control'),base_url='http://127.0.0.1:8766') as client:
-        assert client.post('/api/feishu/sync',json={}).status_code==403
+        assert client.post('/api/feishu/sync',json={'expected_revision':'unauthorized-request'}).status_code==403
         assert client.post('/api/feishu/sources',headers={'Origin':'https://other.invalid','X-SMM-UI':'1'},json={'chat_id':'group-a'}).status_code==403
         headers={'Origin':'http://127.0.0.1:8766','X-SMM-UI':'1'}
         assert client.post('/api/feishu/sources?account=other',headers=headers,json={'chat_id':'group-a'}).status_code==400
@@ -107,7 +107,7 @@ def test_identity_change_during_request_discards_page(tmp_path):
         if command.count('/open-apis/im/v1/messages'):
             rig.state['user']='changed-during-call'
     rig.after=change
-    assert rig.sync()['status']=='failed'
+    assert rig.sync(full=True)['status']=='failed'
     assert rig.db.status()['messages']==0
     assert not search_archive(rig.db,'oakrootunique',local=True)['results']
 
@@ -118,7 +118,7 @@ def test_remove_during_page_cannot_publish_or_restore(tmp_path):
         if command.count('/open-apis/im/v1/messages'):
             rig.manager.remove(source['id']);rig.after=None
     rig.after=remove
-    rig.sync()
+    rig.sync(full=True)
     assert rig.db.status()['messages']==0
     assert not search_archive(rig.db,'oakrootunique',local=True)['results']
     assert rig.manager.status()['sources'][0]['active']==0
@@ -132,7 +132,7 @@ def test_fresh_tokens_cannot_hide_repeated_history_pages(tmp_path,failed_chat):
     def factory(config=None,cancelled=None):
         client=original(config,cancelled)
         read=client.messages
-        def messages(kind,container,token=None,upper_ms=None):
+        def messages(kind,container,token=None,upper_ms=None,**kwargs):
             if kind=='chat' and container==failed_chat:
                 pages.append(token)
                 assert len(pages)<5, 'unbounded repeated pages'
@@ -141,7 +141,7 @@ def test_fresh_tokens_cannot_hide_repeated_history_pages(tmp_path,failed_chat):
         client.messages=messages
         return client
     rig.manager._client=factory
-    task=rig.sync()
+    task=rig.sync(full=True)
     states={s['chat_id']:s for s in rig.manager.status()['sources']}
     assert task['status']=='failed'
     readable='human-dm' if failed_chat=='group-a' else 'group-a'

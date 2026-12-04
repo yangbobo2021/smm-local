@@ -44,7 +44,9 @@ def test_card_permission_is_a_gap_not_complete_text(tmp_path,surface):
             raw={'ok':False,'identity':'user','error':{'type':'authorization','subtype':'missing_scope','message':'UPSTREAM_SECRET'}}
             return subprocess.CompletedProcess(command,4,b'',json.dumps(raw).encode())
         return original(command,**kwargs)
-    rig.runner=runner;task=rig.sync()
+    # The point case audits an omitted historical card, outside the new
+    # incremental lookback. Keep its old full-inspection precondition explicit.
+    rig.runner=runner;task=rig.sync(full=surface=='point')
     assert len(denied)==1 and task['status']==('partial' if surface=='point' else 'failed')
     state=next(s for s in rig.manager.status()['sources'] if s['id']==source['id'])
     assert state['status']==('partial' if surface=='point' else 'failed')
@@ -174,7 +176,11 @@ def test_actual_preflight_low_space_rejects_before_task(tmp_path):
         assert preview['space']['required_free_bytes']==required
         filler=owned/'allocation.bin'
         with filler.open('wb',buffering=0) as stream:
-            while shutil.disk_usage(volume).free>=required:
+            # Keep a small reserve below the rejection threshold: NTFS may
+            # reclaim deferred allocation or WAL metadata after the handle
+            # closes. The independent budget and final free-space assertion
+            # remain unchanged.
+            while shutil.disk_usage(volume).free>=required-8*1024**2:
                 assert stream.write(b'L'*(1024*1024))==1024*1024
             os.fsync(stream.fileno())
         free=shutil.disk_usage(volume).free;assert 16*1024**2<free<required
