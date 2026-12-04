@@ -4,11 +4,19 @@ from pathlib import Path
 from smm_local.core import Archive
 from smm_local.feishu import Feishu
 from feishu_fixture import Rig,message
-parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--mount',type=Path,required=True);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args();root=args.output.resolve();root.mkdir(parents=True,exist_ok=False);mount=args.mount.resolve();assert mount.is_mount();assert shutil.disk_usage(root).free>8*1024**3
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--mount',type=Path,required=True);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args();root=args.output.resolve();root.mkdir(parents=True,exist_ok=False);mount=args.mount.resolve()
+# Refuse unmarked, oversized or host volumes before creating any test data.
+assert mount.is_mount()
+assert os.stat(mount).st_dev!=os.stat(root).st_dev, 'host volume is not a test quota'
+assert 3072*1024**2<shutil.disk_usage(mount).total<=5*1024**3
+marker=json.loads((mount/'.smm012-volume.json').read_text(encoding='utf-8'))
+assert marker.get('purpose')=='012 isolated bounded-volume acceptance'
+assert not (mount/'archive.sqlite3').exists(), 'test volume already contains an archive'
+assert shutil.disk_usage(root).free>8*1024**3
 def no_network(event,args):
  if event in {'socket.connect','socket.getaddrinfo'}:raise AssertionError('bounded fixture must not use network')
 sys.addaudithook(no_network)
-(mount/'.smm012-volume.json').write_text(json.dumps({'purpose':'012 isolated bounded-volume acceptance'}));rig=Rig(Archive(mount/'archive.sqlite3'),mount/'profile');rig.configure();s=rig.choose('human-dm')[0];assert rig.sync()['status']=='complete';old=rig.manager.policy_list()[0]['main_upper_ms'];old_ids=rig.db.status()['messages'];actual_errors=[];filler=mount/'quota-fill.bin';original=rig.manager._upsert;injected=[]
+rig=Rig(Archive(mount/'archive.sqlite3'),mount/'profile');rig.configure();s=rig.choose('human-dm')[0];assert rig.sync()['status']=='complete';old=rig.manager.policy_list()[0]['main_upper_ms'];old_ids=rig.db.status()['messages'];actual_errors=[];filler=mount/'quota-fill.bin';original=rig.manager._upsert;injected=[]
 # Deterministic high-entropy synthetic text remains human content, never trimmed.
 text='quotanativeunique '+''.join(hashlib.sha256(str(i).encode()).hexdigest() for i in range(32768));rig.state['chat']['human-dm'].append(message('new-quota','human-dm',text,10000))
 def trigger(con,*args,**kwargs):
