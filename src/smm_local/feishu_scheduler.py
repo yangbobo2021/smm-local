@@ -16,7 +16,8 @@ def control(manager, con):
 
 
 def revision(manager, cfg, row):
-    return manager._issue({'kind': 'feishu_auto_revision', 'account': cfg['account_key'] if cfg else None, 'binding': cfg['revision'] if cfg else 0, 'revision': row['revision'] if row else 0})
+    from .feishu_space_guard import blocked
+    return manager._issue({'kind': 'feishu_auto_revision', 'account': cfg['account_key'] if cfg else None, 'binding': cfg['revision'] if cfg else 0, 'revision': row['revision'] if row else 0, 'blocked':'space' if blocked(manager) else row['blocked'] if row else None})
 
 
 def verify_control(manager, con, token):
@@ -48,25 +49,29 @@ def status(manager, source_id=None):
     if source_id is not None and not any(r['source_id'] == source_id for r in sources):
         raise FeishuError('input', '未知当前账号来源，请查看policy list')
     result['sources'] = [dict(p, threads=threads.get(p['source_id'], {'known_threads':0, 'unchecked_threads':0, 'oldest_checked_at':None, 'due_threads':0})) for p in sources if source_id is None or p['source_id'] == source_id]
+    from .feishu_space_guard import blocked
+    if blocked(manager):result.update(blocked='space',state='space')
     result['worker_error']=getattr(manager,'_worker_error',None)
     return result
 
 
 def check_space(manager, *, explicit=False, con=None):
-    if con is None:
-        with manager.db.connect() as owned:
-            cfg, row = control(manager, owned)
-            threshold = row['min_free_mib'] if row else 3072
-            free = shutil.disk_usage(manager.db.db_path.resolve().parent).free
-            low = free < threshold * MIB
-            if cfg and (low or explicit and row['blocked'] == 'space'):
-                owned.execute('UPDATE feishu_sync_control SET blocked=? WHERE account=?', ('space' if low else None, cfg['account_key']))
+    from contextlib import nullcontext
+    from .feishu_space_guard import blocked,set_blocked
+    low=False;held=False
+    with (nullcontext(con) if con is not None else manager.db.connect()) as current:
+        # Serialize a request's space decision with an explicit resume commit.
+        if con is None:current.execute('BEGIN IMMEDIATE')
+        cfg,row=control(manager,current)
+        low=shutil.disk_usage(manager.db.db_path.resolve().parent).free < (row['min_free_mib'] if row else 3072)*MIB
         if low:
-            raise FeishuError('space', '档案卷空间不足，已停止新增获取；释放空间后明确继续')
-        return
-    cfg, row = control(manager, con)
-    if shutil.disk_usage(manager.db.db_path.resolve().parent).free < (row['min_free_mib'] if row else 3072) * MIB:
-        raise FeishuError('space', '档案卷空间不足，本页未提交')
+            set_blocked(manager,True);manager._space_blocked=True
+            if cfg:
+                try:current.execute("UPDATE feishu_sync_control SET blocked='space' WHERE account=?",(cfg['account_key'],))
+                except Exception:pass
+        held=not explicit and (blocked(manager) or row and row['blocked']=='space')
+    if low:raise FeishuError('space','档案卷空间不足，已保留进度；释放空间后明确继续')
+    if held:raise FeishuError('space','空间阻塞尚未明确解除；释放空间后用auto start或sync继续')
 
 
 def start(manager, token, *, interval_seconds=None, thread_check_seconds=None, min_free_mib=None):
@@ -86,10 +91,21 @@ def start(manager, token, *, interval_seconds=None, thread_check_seconds=None, m
     with manager.db.connect() as con:
         con.execute('BEGIN IMMEDIATE')
         cfg, row = verify_control(manager, con, token)
-        changed = not row['enabled'] or row['blocked'] or any(row[k] != v for k,v in values.items())
+        from .feishu_space_guard import blocked,set_blocked
+        recovering=blocked(manager) or row['blocked']=='space'
+        changed = recovering or not row['enabled'] or row['blocked'] or any(row[k] != v for k,v in values.items())
         # Explicit continue is the user's recovery decision, including source-level waits.
         con.execute("UPDATE feishu_sync_retry SET attempts=0,due=NULL,waiting=0 WHERE source IN (SELECT s.id FROM feishu_sources s JOIN feishu_sync_policy p ON p.source=s.id WHERE s.account=? AND p.state='sync')",(cfg['account_key'],))
         con.execute('UPDATE feishu_sync_control SET enabled=1,revision=revision+?,blocked=NULL,next_due=0,interval_seconds=?,thread_check_seconds=?,min_free_mib=? WHERE account=?', (int(bool(changed)), values['interval_seconds'], values['thread_check_seconds'], values['min_free_mib'], cfg['account_key']))
+        if values['interval_seconds']!=row['interval_seconds'] or values['thread_check_seconds']!=row['thread_check_seconds']:
+            con.execute('''UPDATE feishu_thread_coverage SET next_due=CASE WHEN upper_ms IS NULL OR checked_at IS NULL THEN 0 ELSE checked_at + CASE WHEN (SELECT MAX(f.created_ms) FROM feishu_message_metadata f WHERE f.source=feishu_thread_coverage.source AND f.thread_id=feishu_thread_coverage.thread_id AND (f.root_id IS NOT NULL OR f.parent_id IS NOT NULL))>=? THEN ? ELSE ? END END WHERE source IN (SELECT id FROM feishu_sources WHERE account=?)''',(time.time()*1000-7*86400000,values['interval_seconds'],values['thread_check_seconds'],cfg['account_key']))
+        if changed:
+            from .feishu_sync_store import reauthorize_work
+            reauthorize_work(con,cfg,row['revision']+1)
+        if recovering:
+            try:set_blocked(manager,False);con.commit()
+            except BaseException:set_blocked(manager,True);raise
+    manager._space_blocked=False
     manager.wake.set()
     manager._worker_error=None
     tick(manager)

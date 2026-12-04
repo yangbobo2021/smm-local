@@ -355,7 +355,7 @@ def create_app(archive: Archive | None = None, *, auto_sync: bool = True,
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         stop.clear()
-        feishu.start_worker()  # Only persisted, explicitly requested tasks; no new pull round.
+        feishu.start_worker()  # Resume permitted work and the explicitly enabled persistent scheduler.
         knowledge_jobs.start_worker()
         storage_jobs.start_worker()
         processing_worker = threading.Thread(target=lambda: background(native_uploads.run_pending,stop), name="smm-document-resume", daemon=True)

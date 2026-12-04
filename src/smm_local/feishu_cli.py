@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import os
 from pathlib import Path
 import re
@@ -98,9 +99,9 @@ class FeishuCLI:
             code = str(remote_error.get("code") or "")
             if code.isdecimal() and len(code)<=20:details['platform_code']=code
             category = remote_error.get('type')
-            if category in {'network','authentication','authorization','config','api','validation','internal'}:details['remote_type']=category
+            if isinstance(category,str) and category in {'network','authentication','authorization','config','api','validation','internal'}:details['remote_type']=category
             subtype = remote_error.get('subtype')
-            if subtype in {'rate_limit','unknown','invalid_argument','token_expired','insufficient_scope','permission_denied','identity_not_found','connection_error','timeout'}:details['remote_subtype']=subtype
+            if isinstance(subtype,str) and subtype in {'rate_limit','unknown','invalid_argument','token_expired','insufficient_scope','permission_denied','identity_not_found','connection_error','timeout'}:details['remote_subtype']=subtype
             for field in ('http_status','status_code'):
                 value=remote_error.get(field)
                 if type(value) is int and 100<=value<=599:details['http_status']=value
@@ -183,8 +184,11 @@ class FeishuCLI:
                     raise
                 maximum = 3 if exc.retryable else 1 if exc.code=='upstream' else 0
                 if attempt >= maximum:
+                    exc.details.update(request_attempts=attempt+1,last_retry_at=time.time() if attempt else None)
                     raise
-                deadline = time.monotonic() + (2 ** attempt)
+                retry_after=exc.details.get('retry_after')
+                delay=retry_after if type(retry_after) in (int,float) and 0<=retry_after<2**31 else 2**attempt+random.uniform(0,.1)
+                deadline = time.monotonic() + delay
                 while time.monotonic() < deadline:
                     if self.cancelled():
                         raise FeishuError("stopped", "飞书任务已中止")

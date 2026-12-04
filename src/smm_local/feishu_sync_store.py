@@ -59,3 +59,26 @@ def permitted(con, source):
     row = con.execute('SELECT state FROM feishu_sync_policy WHERE source=?', (source,)).fetchone()
     # Missing controls must never silently widen the old active flag.
     return bool(row and row[0] == 'sync')
+
+
+def reauthorize_work(con,cfg,revision):
+    # Carry legitimate checkpoints across explicit continue, never a prior stop.
+    eligible="SELECT t.id FROM feishu_tasks t WHERE t.account=? AND t.config_revision=? AND t.cancel_requested=0 AND t.status IN ('pending','running','failed','partial')"
+    values=(cfg['account_key'],cfg['revision'])
+    predicate=" AND EXISTS(SELECT 1 FROM feishu_sync_policy p WHERE p.source=feishu_sync_round.source AND p.state='sync' AND p.revision=feishu_sync_round.policy_revision)"
+    con.execute('UPDATE feishu_sync_round SET control_revision=? WHERE task IN ('+eligible+')'+predicate,[revision,*values])
+    con.execute('UPDATE feishu_sync_task SET control_revision=? WHERE task IN ('+eligible+')',[revision,*values])
+
+
+def initialize_turns(con):
+    con.execute('CREATE TABLE IF NOT EXISTS feishu_source_turn(source TEXT PRIMARY KEY,last_turn INTEGER NOT NULL)')
+    con.execute('CREATE TABLE IF NOT EXISTS feishu_turn_clock(singleton INTEGER PRIMARY KEY,sequence INTEGER NOT NULL)')
+    largest=max(con.execute('SELECT COALESCE(MAX(last_turn),0) FROM feishu_source_turn').fetchone()[0],con.execute('SELECT COALESCE(MAX(last_turn),0) FROM feishu_thread_turn').fetchone()[0])
+    con.execute('INSERT OR IGNORE INTO feishu_turn_clock VALUES(1,?)',(largest,))
+    con.execute('UPDATE feishu_turn_clock SET sequence=MAX(sequence,?) WHERE singleton=1',(largest,))
+
+
+def claim_turn(con,source,thread=None):
+    sequence=con.execute('UPDATE feishu_turn_clock SET sequence=sequence+1 WHERE singleton=1 RETURNING sequence').fetchone()[0]
+    con.execute('INSERT OR REPLACE INTO feishu_source_turn VALUES(?,?)',(source,sequence))
+    if thread is not None:con.execute('INSERT OR REPLACE INTO feishu_thread_turn VALUES(?,?,?)',(source,thread,sequence))

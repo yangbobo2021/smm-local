@@ -111,17 +111,17 @@ def fetch(manager, client, task, source, kind, container, row):
         created = milliseconds(item)
         root = kind == 'thread' and not item.get('root_id') and not item.get('parent_id')
         if descending and not root:
-            if last_time is not None and created > last_time:
-                raise FeishuError('protocol', '话题回复不符合倒序，未推进覆盖')
+            if last_time is not None and created // 1000 > last_time // 1000:
+                raise FeishuError('protocol', '话题回复跨秒顺序不符合倒序，未推进覆盖')
             last_time = created
-            if created < lower:
+            if created // 1000 < lower // 1000:
                 crossed = True
         if lower <= created <= task['upper_ms']:
             kept.append(item)
     result = dict(page, items=kept)
     result['_original_ids'] = [item.get('message_id') for item in original]
     if crossed:
-        # All tied timestamps and the complete boundary page have been checked.
+        # The complete boundary second, including ties across pages, has been checked.
         result['has_more'] = False
         result['page_token'] = None
     result['_sync'] = {'last_reply_ms': last_time}

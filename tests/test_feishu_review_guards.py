@@ -66,9 +66,9 @@ def test_changed_account_does_not_read_or_write_old_source(rig):
     assert {m['feishu']['message_id']:m['text'] for m in actual}==truth_for(rig.state,'group-a')
 
 
-def test_agent_import_does_not_create_feishu_round(rig,tmp_path):
+def test_agent_import_does_not_create_feishu_round(rig,tmp_path,monkeypatch):
     # TC-009-IMPLICIT: no test may accidentally read daily Agent archives.
-    capture.test_coalescing_stop_and_no_implicit_pull(rig)
+    capture.test_coalescing_stop_and_no_implicit_pull(rig,monkeypatch)
     empty=tmp_path/'empty-agent';empty.mkdir();rig.db.set_settings(codex_root=str(empty),claude_root=str(empty))
     def ledger():
         with rig.db.connect() as con:return [tuple(r) for r in con.execute('SELECT * FROM feishu_tasks ORDER BY id')]

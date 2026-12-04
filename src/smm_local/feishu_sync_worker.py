@@ -2,6 +2,7 @@
 from contextvars import ContextVar
 import errno
 import json
+import random
 import sqlite3
 import time
 
@@ -29,6 +30,8 @@ def initialize(con):
     for name, declaration in [('wait_until','REAL NOT NULL DEFAULT 0'),('error','TEXT'),('result_status','TEXT')]:
         if name not in columns:con.execute(f'ALTER TABLE feishu_sync_round ADD COLUMN {name} {declaration}')
     con.execute('CREATE TABLE IF NOT EXISTS feishu_read_budget(account TEXT PRIMARY KEY,events TEXT NOT NULL)')
+    from .feishu_sync_store import initialize_turns
+    initialize_turns(con)
 
 
 def _wait(manager, ctx, due):
@@ -68,7 +71,15 @@ def before_request(manager, args, cancelled=lambda:False):
                     if cancelled() or manager.shutdown.is_set():raise FeishuError('stopped','获取已取消')
                     manager.shutdown.wait(min(.05,max(0,due-time.time())))
                 return before_request(manager,args,cancelled)
-    if ctx:ctx['remaining']-=1
+    if ctx:
+        ctx['remaining']-=1
+        thread=None
+        if args[:3]==['api','GET','/open-apis/im/v1/messages'] and '--params' in args:
+            params=json.loads(args[args.index('--params')+1])
+            if params.get('container_id_type')=='thread':thread=params['container_id']
+        from .feishu_sync_store import claim_turn
+        with manager.db.connect() as con:
+            con.execute('BEGIN IMMEDIATE');claim_turn(con,ctx['source'],thread)
 
 
 def request_failed(manager, args, error):
@@ -81,10 +92,11 @@ def request_failed(manager, args, error):
         row = con.execute('SELECT failures FROM feishu_sync_request WHERE source=? AND request_key=?',(ctx['source'],key)).fetchone()
         count = (row[0] if row else 0)+1
         if count > maximum:
+            error.details.update(request_attempts=count,last_retry_at=time.time() if count>1 else None)
             con.execute('DELETE FROM feishu_sync_request WHERE source=? AND request_key=?',(ctx['source'],key))
             return False
         delay = error.details.get('retry_after')
-        delay = delay if type(delay) in (int,float) and 0 <= delay < 2**31 else 2**(count-1)
+        delay = delay if type(delay) in (int,float) and 0 <= delay < 2**31 else 2**(count-1)+random.uniform(0,.1)
         due = time.time()+delay
         con.execute('INSERT OR REPLACE INTO feishu_sync_request VALUES(?,?,?,?)',(ctx['source'],key,count,due))
         con.execute('UPDATE feishu_sync_round SET wait_until=? WHERE task=? AND source=?',(due,ctx['task'],ctx['source']))
@@ -104,14 +116,19 @@ def _failed(manager,task,source,exc):
         exc = FeishuError('space','写入空间不足，未推进未提交进度')
     error = exc if isinstance(exc,FeishuError) else FeishuError('internal','处理发生内部错误，已保留检查点')
     with manager.db.connect() as con:
+        con.execute('BEGIN IMMEDIATE')
         live=con.execute('SELECT phase FROM feishu_sources WHERE id=?',(source['id'],)).fetchone()
         if live:source={**source,'phase':live[0]}
         if not valid(con,task,source['id']):
             con.execute("UPDATE feishu_sync_round SET completed=1,result_status='stopped',error=? WHERE task=? AND source=?",(json.dumps({'code':'policy_blocked','message':'会话或控制选择已变化，本轮已停止'}),task['id'],source['id']))
             return
-    eid = record(manager,error,task=task['id'],source=source['id'],phase=source['phase'])
-    now=time.time()
-    with manager.db.connect() as con:
+        if error.code=='space':
+            from .feishu_space_guard import set_blocked
+            set_blocked(manager,True)
+            manager._space_blocked=True
+            manager._worker_error={'code':'space','phase':source['phase'],'message':'写入空间不足，需明确继续','diagnostic_persisted':False}
+        eid=record(manager,error,task=task['id'],source=source['id'],phase=source['phase'],con=con)
+        now=time.time()
         con.execute("UPDATE feishu_sync_round SET completed=1,result_status='failed',error=? WHERE task=? AND source=?",(json.dumps(dict(error.result(),error_id=eid),ensure_ascii=False),task['id'],source['id']))
         con.execute('UPDATE feishu_sources SET status=?,error=? WHERE id=?',('needs_authorization' if error.code=='authorization' else 'failed',json.dumps(dict(error.result(),error_id=eid),ensure_ascii=False),source['id']))
         row=con.execute('SELECT attempts FROM feishu_sync_retry WHERE source=?',(source['id'],)).fetchone()
@@ -120,6 +137,8 @@ def _failed(manager,task,source,exc):
         waiting=not recoverable or attempts>=3
         due=None if waiting else now+[60,300,1800][attempts]
         con.execute('INSERT OR REPLACE INTO feishu_sync_retry VALUES(?,?,?,?)',(source['id'],attempts,due,int(waiting)))
+        observed=con.execute('SELECT last_retry_at FROM feishu_sync_retry_observed WHERE source=?',(source['id'],)).fetchone()
+        con.execute("UPDATE feishu_sync_errors SET payload=json_set(payload,'$.source_retries',?,'$.next_retry_at',?,'$.waiting_for_user',?,'$.last_source_retry_at',?) WHERE id=?",(attempts,due,int(waiting),observed[0] if observed else None,eid))
         if error.code in {'space','authorization','identity','dependency'}:
             con.execute('UPDATE feishu_sync_control SET blocked=? WHERE account=?',(error.code,task['account']))
 
@@ -134,6 +153,13 @@ def run_pending(manager, *, once=False):
                     manager.auto_tick()
                 with manager.db.connect() as con:
                     tasks=[dict(r) for r in con.execute("SELECT * FROM feishu_tasks WHERE status IN ('pending','running','stopping') ORDER BY created_at,id")]
+                    turns={r['source']:r['last_turn'] for r in con.execute('SELECT * FROM feishu_source_turn')}
+                    unfinished={}
+                    for r in con.execute('SELECT task,source FROM feishu_sync_round WHERE completed=0'):unfinished.setdefault(r['task'],set()).add(r['source'])
+                    def priority(task):
+                        sources=unfinished.get(task['id'],set(json.loads(task['sources'])))
+                        return min((turns.get(sid,0) for sid in sources),default=float('inf')),task['created_at'],task['id']
+                    tasks.sort(key=priority)
                 if not tasks:
                     if once:return
                     manager.wake.wait(.25);manager.wake.clear();continue
@@ -145,7 +171,7 @@ def run_pending(manager, *, once=False):
                         with manager.db.connect() as con:con.execute("UPDATE feishu_tasks SET status='stopped',finished_at=? WHERE id=?",(utcnow(),task['id']))
                         continue
                     with manager.db.connect() as con:con.execute("UPDATE feishu_tasks SET status='running' WHERE id=?",(task['id'],))
-                    for sid in json.loads(task['sources']):
+                    for sid in sorted(json.loads(task['sources']),key=lambda sid:(turns.get(sid,0),sid)):
                         if manager._cancelled(task):break
                         with manager.db.connect() as con:
                             source=con.execute('SELECT * FROM feishu_sources WHERE id=?',(sid,)).fetchone()
@@ -160,6 +186,7 @@ def run_pending(manager, *, once=False):
                             retry=con.execute('SELECT * FROM feishu_sync_retry WHERE source=?',(sid,)).fetchone()
                             if retry and retry['due'] is not None and retry['due']<=time.time() and not retry['waiting']:
                                 con.execute('UPDATE feishu_sync_retry SET attempts=attempts+1,due=NULL WHERE source=?',(sid,))
+                                con.execute('INSERT OR REPLACE INTO feishu_sync_retry_observed VALUES(?,?)',(sid,time.time()))
                         context={'task':task['id'],'source':sid,'remaining':10,'deadline':time.monotonic()+15,'asynchronous':not once}
                         token=CONTEXT.set(context)
                         try:
@@ -167,7 +194,8 @@ def run_pending(manager, *, once=False):
                             with manager.db.connect() as con:
                                 finish(con,task,source)
                                 con.execute('UPDATE feishu_sync_retry SET attempts=0,due=NULL,waiting=0 WHERE source=?',(sid,))
-                                con.execute('UPDATE feishu_sync_errors SET resolved=1 WHERE account=? AND source=? AND resolved=0',(task['account'],sid))
+                                live=con.execute('SELECT status FROM feishu_sources WHERE id=?',(sid,)).fetchone()
+                                con.execute("UPDATE feishu_sync_errors SET resolved=1 WHERE account=? AND source=? AND resolved=0 AND (? OR json_extract(payload,'$.code') NOT IN ('permission','unverified','pagination','protocol'))",(task['account'],sid,bool(live and live[0]=='complete')))
                             progress=True
                         except (YieldCapture,WaitCapture):
                             progress=True
@@ -197,6 +225,7 @@ def run_pending(manager, *, once=False):
 
 
 def _fatal(manager):
+    if getattr(manager,'_space_blocked',False):return
     manager._worker_error={'code':'internal','phase':'scheduler','message':'后台调度异常，已保留检查点；请查看错误后明确继续'}
     try:
         eid=record(manager,FeishuError('internal',manager._worker_error['message']),phase='scheduler')

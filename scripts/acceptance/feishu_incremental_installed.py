@@ -28,7 +28,8 @@ def main():
     run('venv',['uv','venv','--python',sys.executable,prefix]);requirements=root/'requirements.txt'
     run('locked-requirements',['uv','export','--frozen','--no-emit-project','--no-hashes','--output-file',requirements],cwd=repo)
     run('install-base',['uv','pip','sync','--python',python,requirements])
-    wheel=next(Path(args.wheels).resolve().glob('smm_local-*.whl'));run('install-local',['uv','pip','install','--no-deps','--python',python,wheel])
+    wheel=next(Path(args.wheels).resolve().glob('smm_local-*.whl'));inputs=root/'input-wheels';inputs.mkdir();shutil.copyfile(wheel,inputs/wheel.name);wheel=inputs/wheel.name
+    run('install-local',['uv','pip','install','--no-deps','--python',python,wheel])
     fixture=root/'fixture';shutil.copytree(repo/'scripts/acceptance/feishu_fixture_package',fixture)
     for name in ['feishu_fixture.py','feishu_knowledge_fixture.py','document_formats_platform.py']:shutil.copyfile(repo/'tests'/name,fixture/name)
     run('install-fixture',['uv','pip','install','--no-deps','--python',python,fixture])
@@ -61,6 +62,11 @@ def main():
     try:
         imported=py('identity','import sys,json,smm_local;print(json.dumps({"module":smm_local.__file__,"prefix":sys.prefix}))')
         assert str(prefix) in imported['module']
+        site=Path(imported['module']).parent.parent
+        (site/'smm010_acceptance.pth').write_text('import smm_feishu_acceptance_guard\n',encoding='utf-8')
+        (site/'smm010_acceptance_scope.json').write_text(json.dumps({'root':str(root),'archive':str(db)}),encoding='utf-8')
+        calibrated=py('network-preflight','import json,os,socket;os.environ["SMM010_AUDIT_SELFTEST"]="1";a,b=socket.socketpair();a.send(b"ok");assert b.recv(2)==b"ok";a.close();b.close();checks=[]\nfor kind in ("resolve","connect"):\n try:\n  if kind=="resolve":socket.getaddrinfo("example.invalid",443)\n  else:\n   with socket.socket() as s:s.connect(("198.51.100.7",443))\n except OSError as e:\n  assert "isolated probe denied external network" in str(e);checks.append(kind)\n else:raise AssertionError("external network allowed")\nprint(json.dumps({"socketpair":True,"denied":checks}))')
+        assert calibrated=={'socketpair':True,'denied':['resolve','connect']}
         py('isolate-agent-import','import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1]);d.set_settings(sync_paused=True);print(json.dumps({"agent_import_paused":True}))',str(db))
         cli('feishu','configure','--cli',str(native),'--config-dir',str(profile))
         assert cli('feishu','auto','status')['enabled'] is False
@@ -68,6 +74,31 @@ def main():
         while directory['has_more']:directory=cli('feishu','chats','--limit','50','--page-token',directory['page_token'])
         source=cli('feishu','add','--chat-id','human-dm');sid=source['id'];task_done(cli('feishu','sync','--source-id',sid))
         assert messages()==[['dm-1',messages()[0][1]]]
+        # Actual service fairness: a long new baseline yields before exhausting its pages.
+        dm_policy=next(p for p in cli('feishu','policy','list') if p['source_id']==sid)
+        cli('feishu','policy','set',sid,'--state','paused','--expected-revision',dm_policy['revision_token'])
+        fair_input=py('fairness-input','import json;from feishu_fixture import dataset;print(json.dumps(dataset()))')
+        fair_input['chat']['group-b']=[{'message_id':'large-'+str(i),'chat_id':'group-b','create_time':str(1000+i),'update_time':str(1000+i),'msg_type':'text','deleted':False,'updated':False,'sender':{'id_type':'open_id','id':'synthetic-large-member','sender_type':'user'},'body':{'content':json.dumps({'text':'large baseline '+str(i)})}} for i in range(60)]
+        control({'sync_state':fair_input})
+        large=cli('feishu','add','--chat-id','group-b');healthy=cli('feishu','add','--chat-id','group-a')
+        assert large['id']<healthy['id'], 'fixture requires large source to be selected first'
+        start_lines=len((profile/'calls.jsonl').read_text(encoding='utf-8').splitlines())
+        task_done(cli('feishu','sync'))
+        observed=[json.loads(line) for line in (profile/'calls.jsonl').read_text(encoding='utf-8').splitlines()[start_lines:]]
+        pages=[json.loads(r['argv'][r['argv'].index('--params')+1]) for r in observed if '/open-apis/im/v1/messages' in r['argv']]
+        first_healthy=next(i for i,p in enumerate(pages) if p['container_id']=='group-a')
+        large_positions=[i for i,p in enumerate(pages) if p['container_id']=='group-b']
+        assert first_healthy<large_positions[-1] and sum(i<first_healthy for i in large_positions)<=10
+        ids=py('fairness-stored','import json,sys;from smm_local.core import Archive;d=Archive(sys.argv[1]);\nwith d.connect() as c:r=[x[0] for x in c.execute("SELECT message_id FROM feishu_message_metadata WHERE source=?",(sys.argv[2],))]\nprint(json.dumps(r))',str(db),large['id'])
+        assert set(ids)=={'large-'+str(i) for i in range(60)}
+        result=cli('search','oakrootunique','--local');ref=result['results'][0]['matched_messages'][0]['reference'];assert cli('read','--reference',ref)['messages'][0]['text']=='群聊橡树 原始约定 oakrootunique'
+        for group in [large,healthy]:
+            policy=next(p for p in cli('feishu','policy','list') if p['source_id']==group['id'])
+            cli('feishu','policy','set',group['id'],'--state','paused','--expected-revision',policy['revision_token'])
+        policy=next(p for p in cli('feishu','policy','list') if p['source_id']==sid)
+        cli('feishu','policy','set',sid,'--state','sync','--expected-revision',policy['revision_token'])
+        control({})
+        checks.append('actual native service interleaves healthy source before large baseline completion')
         p=cli('feishu','policy','list')[0];cli('feishu','policy','set',sid,'--state','paused','--expected-revision',p['revision_token'])
         assert cli('feishu','sync')['status']=='no_work'
         cli('feishu','sync','--source-id',sid,expected=1)
@@ -80,7 +111,7 @@ def main():
         assert started['enabled'] is True
         # Modify only the controlled upstream after automatic start. No CLI update call follows.
         current=int(time.time()*1000)
-        synthetic={'user':'fixture-user','app':'fixture-app','scopes':'im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access','page_size':2,'directory':[], 'chat':{'human-dm':[{'message_id':'new-incremental','chat_id':'human-dm','create_time':str(current),'update_time':str(current),'msg_type':'text','sender':{'id_type':'open_id','id':'synthetic-user','sender_type':'user'},'body':{'content':json.dumps({'text':'installedincrementalunique 中文原文'})}}]},'thread':{}}
+        synthetic={'user':'fixture-user','app':'fixture-app','scopes':'im:chat:read im:message:readonly im:message.group_msg:get_as_user im:message.p2p_msg:get_as_user offline_access','page_size':2,'directory':[], 'chat':{'human-dm':[{'message_id':'dm-1','chat_id':'human-dm','create_time':'1700','update_time':'1700','msg_type':'text','deleted':False,'updated':False,'sender':{'id_type':'open_id','id':'sender-human-dm','sender_type':'user'},'body':{'content':json.dumps({'text':'单聊桦树 私人依据'})}},{'message_id':'new-incremental','chat_id':'human-dm','create_time':str(current),'update_time':str(current),'msg_type':'text','sender':{'id_type':'open_id','id':'synthetic-user','sender_type':'user'},'body':{'content':json.dumps({'text':'installedincrementalunique 中文原文'})}}]},'thread':{}}
         control({'sync_state':synthetic})
         found=wait(lambda: next((r for r in messages() if r[0]=='new-incremental'),None),seconds=85)
         result=cli('search','installedincrementalunique','--local');hit=result['results'][0]['matched_messages'][0]
@@ -93,6 +124,7 @@ def main():
         cli('feishu','auto','start','--expected-revision',old,expected=1)
         cli('stop-on-demand');assert cli('feishu','auto','status')['enabled'] is False
         cli('feishu','sync','--source-id',sid);task_done(cli('feishu','sync','--source-id',sid));assert cli('feishu','auto','status')['enabled'] is False
+        task_done(cli('feishu','sync','--source-id',sid,'--full'))
         control({'sync_state':synthetic,'hold_messages':True});ar=cli('feishu','auto','status')['revision_token']
         cli('feishu','auto','start','--expected-revision',ar)
         wait(lambda:(profile/'message-barrier.json').exists(),seconds=15)
@@ -101,6 +133,20 @@ def main():
         assert time.monotonic()-start<=60
         checks.append('global stop cancels actual in-flight native request within 60 seconds')
         control({'sync_state':synthetic});cli('stop-on-demand');assert cli('feishu','auto','status')['enabled'] is False
+        control({'sync_state':synthetic,'malformed_message':True})
+        broken=cli('feishu','sync','--source-id',sid)
+        def failed_task():
+            t=next(t for t in cli('feishu','status')['tasks'] if t['id']==broken['id'])
+            if t['status'] in {'pending','running','stopping'}:return None
+            assert t['status']=='failed',t
+            return t
+        wait(failed_task)
+        failure=cli('feishu','errors','list','--unresolved')[0]
+        assert failure['code']=='protocol' and failure['exit_code']==0
+        assert cli('feishu','errors','show',failure['error_id'])['error_id']==failure['error_id']
+        control({'sync_state':synthetic});task_done(cli('feishu','sync','--retry-failed'))
+        assert cli('feishu','errors','show',failure['error_id'])['resolved']==1
+        checks.append('full inspection, raw malformed response diagnostics and explicit retry recovery')
         # Both policy and anonymized errors use their actual installed CLI paths.
         policy_file=root/'private-policy.json';cli('feishu','policy','export','--output',str(policy_file));preview=cli('feishu','policy','import','--file',str(policy_file))
         cli('feishu','policy','import','--preview-token',preview['preview_token'])
@@ -120,7 +166,12 @@ def main():
         checks.append('actual stdio read-only state makes no native calls')
         calls=[json.loads(line) for line in (profile/'calls.jsonl').read_text(encoding='utf-8').splitlines()]
         reads=[r for r in calls if '/open-apis/im/v1/messages' in r['argv']]
-        assert any(json.loads(r['argv'][r['argv'].index('--params')+1])['start_time']!='0' for r in reads)
+        main_params=[json.loads(r['argv'][r['argv'].index('--params')+1]) for r in reads]
+        main_params=[p for p in main_params if p['container_id_type']=='chat']
+        assert main_params and any(p['start_time']!='0' for p in main_params)
+        audit=[json.loads(line) for line in (root/'network-audit.jsonl').read_text(encoding='utf-8').splitlines()]
+        assert any(r['accepted'] and not r['selftest'] for r in audit)
+        assert all(r['accepted'] for r in audit if not r['selftest'])
         (root/'summary.json').write_text(json.dumps({'status':'passed','platform':sys.platform,'checks':checks,'native_reads':len(reads),'wheel_sha256':hashlib.sha256(wheel.read_bytes()).hexdigest()},indent=2),encoding='utf-8')
     finally:
         control({})
